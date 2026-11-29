@@ -71,8 +71,14 @@
     c.save(); rr(c, cardX, cardY, cardW, cardH, 46); c.clip();
     c.fillStyle = '#F1F5FF'; for(var ex = cardX + 20; ex < cardX + cardW; ex += 32) for(var ey = cardY + 20; ey < cardY + cardH; ey += 32){ c.beginPath(); c.arc(ex, ey, 1.8, 0, 6.2832); c.fill(); }
     if(o.watermark !== false){
-      c.save(); c.translate(W / 2, cardY + cardH / 2); c.rotate(-0.5); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(109,40,217,0.07)';
-      c.font = '800 150px ' + FONT; c.fillText('Health Loksewa', 0, -10); c.font = '700 52px ' + FONT; c.fillText(location.host || 'Health Loksewa app', 0, 90); c.restore();
+      /* v614: a tiled diagonal watermark 'HEALTH LOKSEWA APP' over the whole card (soft, behind the text). Tiled so a crop still keeps the name. */
+      c.save(); c.translate(W / 2, cardY + cardH / 2); c.rotate(-0.42); c.textAlign = 'center'; c.textBaseline = 'middle';
+      var wmT = 'HEALTH LOKSEWA APP', wmF = '800 34px ' + FONT; c.font = wmF; try{ c.letterSpacing = '6px'; }catch(e){}
+      var wmW = c.measureText(wmT).width + 150, wmH = 150, span = Math.ceil(Math.sqrt(cardW * cardW + cardH * cardH) / 2) + wmW;
+      c.fillStyle = 'rgba(79,70,229,0.075)';
+      for(var wy = -span, wr = 0; wy < span; wy += wmH, wr++){ for(var wx = -span + (wr % 2 ? wmW / 2 : 0); wx < span; wx += wmW){ c.fillText(wmT, wx, wy); } }
+      try{ c.letterSpacing = '0px'; }catch(e){}
+      c.restore();
     }
     /* 3. the content, centred in the card (story) or from the top (square) */
     var bodyTop = cardY + innerV, bandY = cardY + cardH - innerV - L.bandH, region = bandY - 26 * s0 - bodyTop, off = bodyTop + Math.max(0, Math.round((region - L.body) / 2));
