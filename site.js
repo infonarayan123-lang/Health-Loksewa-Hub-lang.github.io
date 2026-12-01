@@ -10,7 +10,7 @@
     lang:     true,   /* true = every visitor sees the English / नेपाली button (turn on after the Nepali has been checked) */
     apkUrl:   '',                                                            /* a direct link to the APK file, when you have one */
     playUrl:  '',                                                            /* your Google Play link, when you have one */
-    api:      'https://script.google.com/macros/s/AKfycbzQOc8DqEOdd-X7OLEG5z4VRoWpVBOd_bHjYUk2tVngdp9LkFN_W3VqmHkKdfLfqifHOw/exec'
+    api:      'https://script.google.com/macros/s/AKfycbyieZI953AAFalUBdum3i4T60b5JRDLftdtd4VzrdSD0eSm0icg13LxEOEH92437oeU0w/exec'
   };
   /* ======= nothing below needs editing ======= */
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
