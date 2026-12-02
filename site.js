@@ -4,8 +4,8 @@
   /* ======= EASY SETTINGS: change these when you have your own domain ======= */
   var SITE = {
     mail:     'healthloksewa026@gmail.com',   /* used by "Found a mistake? Tell us" under the shared question; the Contact page uses App Settings */
-    appUrl:   'https://infonarayan123-lang.github.io/Health-loksewa-app/',   /* where "Open the app" goes */
-    legalUrl: 'https://infonarayan123-lang.github.io/Health-loksewa-app/',   /* where privacy.html, terms.html ... live */
+    appUrl:   'https://healthloksewa.com/app/',   /* where "Open the app" goes */
+    legalUrl: 'https://healthloksewa.com/app/',   /* where privacy.html, terms.html ... live */
     signIn:   true,                                                          /* true = every visitor sees "Sign in" in the menu (keep false until you have tested it; open the site once with ?signin=1 to test on your own phone) */
     lang:     true,   /* true = every visitor sees the English / नेपाली button (turn on after the Nepali has been checked) */
     apkUrl:   '',                                                            /* a direct link to the APK file, when you have one */
