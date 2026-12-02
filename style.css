@@ -856,3 +856,5 @@ main>section:not(.vivid)::after{content:"";position:absolute;left:8%;right:8%;bo
 .wpn-date{font-size:.84rem;color:var(--muted);font-weight:650}
 @media (max-width:600px){.wpn-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion: no-preference){.wpn-card{animation:hlIRise .45s ease-out backwards}}
+
+.brand img{width:38px;height:38px;flex:none;border-radius:10px;display:block}

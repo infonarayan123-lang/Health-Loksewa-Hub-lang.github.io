@@ -485,7 +485,7 @@
     if(window.HLCard) return Promise.resolve(window.HLCard);
     if(!cardP) cardP = new Promise(function(res, rej){
       var sc = document.createElement('script'); sc.src = 'qcard.js';
-      sc.onload = function(){ if(window.HLCard) res(window.HLCard); else { cardP = null; rej(new Error('card')); } };
+      sc.onload = function(){ var lg = window.__hlQLogo, wt = (lg && !lg.complete) ? new Promise(function(r){ lg.onload = lg.onerror = r; setTimeout(r, 1500); }) : Promise.resolve(); wt.then(function(){ if(window.HLCard) res(window.HLCard); else { cardP = null; rej(new Error('card')); } }); };
       sc.onerror = function(){ cardP = null; rej(new Error('card')); };
       document.head.appendChild(sc);
     });
