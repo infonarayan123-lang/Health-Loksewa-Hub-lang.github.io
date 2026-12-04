@@ -4,7 +4,7 @@
 // Uses only what Node already has. Nothing is installed.
 'use strict';
 const fs = require('fs');
-const API = process.env.HL_API || 'https://script.google.com/macros/s/AKfycbyieZI953AAFalUBdum3i4T60b5JRDLftdtd4VzrdSD0eSm0icg13LxEOEH92437oeU0w/exec';
+const API = process.env.HL_API || 'https://script.google.com/macros/s/AKfycbzi3jXFZBOLPef9lA2--JT4ApsbTEG44ekplM8o1axL7K5mY4NPyCeEDX8PWaiyB3Dj2w/exec';
 const FILE = process.env.HL_FILE || 'library.html';
 const MAX = 120;   // the page stays small; the live page still shows every document
 const START = '<!--HL-STATIC-START-->', END = '<!--HL-STATIC-END-->';
