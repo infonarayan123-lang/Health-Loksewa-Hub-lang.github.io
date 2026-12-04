@@ -41,3 +41,5 @@
   ['lang-ne-1.js', 'lang-ne-2.js'].forEach(function(f){ var s = d.createElement('script'); s.src = f; s.async = true; s.onload = function(){ left--; go(); }; s.onerror = function(){ left = 99; reveal(); }; d.head.appendChild(s); });
   ready(function(){ dom = true; go(); });
 })();
+/* v65: the footer visitor numbers live in views.js (counts only; hides itself if the backend does not answer). */
+(function(){ try{ var s = document.createElement('script'); s.src = 'views.js'; s.defer = true; s.async = true; (document.head || document.documentElement).appendChild(s); }catch(e){} })();
