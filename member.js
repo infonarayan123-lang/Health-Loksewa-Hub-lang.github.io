@@ -58,10 +58,31 @@
   if(d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
   if(name) show(name);
   var btn = d.getElementById('siBtn'); if(!btn) return;
+  /* LOGIN FIRST (Dec 2026): a visitor who is NOT signed in and taps a link that opens a study feature in the app (Syllabus, MCQs, Mock Test, Notes ...) sees the sign-in box first.
+     The tapped link is remembered for 10 minutes; right after a successful sign-in the visitor is taken straight to that feature (the app and this website share the same
+     sign-in on this address, so the app opens without asking again). Plain information pages are NOT hidden, and the generic "Open the app" button is not touched. */
+  var PEND = 'hl_after_login';
+  function isIn(){ return /^Hi, /.test(btn.textContent.trim()); }
+  function appOk(h){ try{ var base = window.HLSite && window.HLSite.https && window.HLSite.https(window.HLSite.SITE.appUrl); return !!(base && typeof h === 'string' && h.indexOf(base) === 0); }catch(e){ return false; } }
+  function hint(){
+    if(d.getElementById('mdNeed')) return; var b = d.createElement('div'), p = d.createElement('p'), c = d.createElement('button');
+    b.id = 'mdNeed'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:2147483000;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:14px;background:#0F172A;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;font:600 14px/1.4 inherit';
+    p.style.cssText = 'margin:0;flex:1'; p.textContent = 'Please sign in first. After you sign in, you will go straight to what you tapped.';
+    c.type = 'button'; c.textContent = 'OK'; c.className = 'btn btn-primary btn-sm'; c.addEventListener('click', function(){ if(b.parentNode) b.parentNode.removeChild(b); });
+    b.appendChild(p); b.appendChild(c); d.body.appendChild(b); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); }, 15000);
+  }
+  d.addEventListener('click', function(ev){
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[data-app][data-go]') : null; if(!a) return;
+    var g = a.getAttribute('data-go'); if(g === 'signup' || isIn()) return;
+    var h = a.getAttribute('href'); if(!appOk(h)) return;
+    ev.preventDefault(); try{ sessionStorage.setItem(PEND, JSON.stringify({ h: h, t: Date.now() })); }catch(e){}
+    hint(); btn.click();
+  }, true);
+  function pendingGo(){ try{ var o = JSON.parse(sessionStorage.getItem(PEND) || 'null'); sessionStorage.removeItem(PEND); if(o && Date.now() - o.t < 600000 && appOk(o.h)) return o.h; }catch(e){} return ''; }
   var was = btn.textContent.trim();
   new MutationObserver(function(){
     var now = btn.textContent.trim(), inNow = /^Hi, /.test(now), inWas = /^Hi, /.test(was);
-    if(inNow){ show(now.slice(4)); if(!inWas){ whenReady(function(){ claim().then(begin); }); if(page !== 'dashboard.html'){ setTimeout(function(){ location.href = 'dashboard.html'; }, 900); } } }
+    if(inNow){ show(now.slice(4)); if(!inWas){ whenReady(function(){ claim().then(begin); }); var go = pendingGo(); var nd = d.getElementById('mdNeed'); if(nd && nd.parentNode) nd.parentNode.removeChild(nd); if(go){ setTimeout(function(){ location.href = go; }, 900); } else if(page !== 'dashboard.html'){ setTimeout(function(){ location.href = 'dashboard.html'; }, 900); } } }
     else { remove(); goHide(false); stop(); }
     was = now;
   }).observe(btn, { childList: true, characterData: true, subtree: true });
