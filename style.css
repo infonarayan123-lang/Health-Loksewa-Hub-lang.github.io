@@ -858,3 +858,41 @@ main>section:not(.vivid)::after{content:"";position:absolute;left:8%;right:8%;bo
 @media (prefers-reduced-motion: no-preference){.wpn-card{animation:hlIRise .45s ease-out backwards}}
 
 .brand img{width:38px;height:38px;flex:none;border-radius:10px;display:block}
+
+/* ---- Health Loksewa in numbers (Home page). Real totals; hidden until the numbers arrive. ---- */
+.numbers{padding:56px 0 40px}
+.numbers .head{margin-bottom:26px}
+.ngrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ncard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:22px 14px 20px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.ncard[hidden]{display:none}
+.ncard .si{width:48px;height:48px;border-radius:14px;margin-bottom:4px}
+.ncard .nb{font-size:clamp(1.8rem,4.6vw,2.6rem);line-height:1.1;font-weight:800;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.ncard .nl{font-weight:700;color:var(--ink2);font-size:1rem}
+.ncard .ns{color:var(--muted);font-size:.86rem;line-height:1.35}
+.nnote{margin-top:16px;text-align:center;color:var(--muted);font-size:.84rem}
+@media (max-width:900px){.ngrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:380px){.ncard{padding:18px 10px}.ncard .nl{font-size:.92rem}}
+
+/* ---- Top learners this week (Home page). Opt-in students only; hidden until there are at least 3. ---- */
+.toplearners{padding:12px 0 40px}
+.toplearners[hidden]{display:none}
+.tl-list{list-style:none;margin:0 auto;padding:0;max-width:560px;display:flex;flex-direction:column;gap:10px}
+.tl-row{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.tl-rank{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:#64748b}
+.tl-1 .tl-rank{background:#d4a017}.tl-2 .tl-rank{background:#8a94a3}.tl-3 .tl-rank{background:#b4703c}
+.tl-name{flex:1 1 auto;min-width:0;font-weight:700;color:var(--ink);font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-pts{flex:0 0 auto;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums;font-size:.92rem}
+.tl-cta{text-align:center;margin-top:14px}
+
+/* ---- Next exams countdown (Home page). Hidden when no future date is in the Sheet. ---- */
+.examcount{padding:36px 0 12px}
+.examcount[hidden]{display:none}
+.ec-list{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ec-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:20px 14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);color:var(--ink);text-decoration:none}
+a.ec-card:hover{border-color:var(--c-teal)}
+.ec-first{border-color:var(--c-teal)}
+.ec-num{font-size:clamp(2rem,6vw,2.8rem);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.ec-unit{color:var(--muted);font-weight:600;font-size:.9rem;min-height:1.2em}
+.ec-name{font-weight:700;font-size:1rem;margin-top:6px;overflow-wrap:anywhere}
+.ec-date{color:var(--muted);font-size:.86rem}
+@media (max-width:760px){.ec-list{grid-template-columns:1fr}.ec-card{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 10px}.ec-name,.ec-date{flex-basis:100%;margin-top:0}}
