@@ -3077,6 +3077,46 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   body.light-mode .home-stat-card{ background:linear-gradient(160deg,#FFFFFF 0%,#FBF8F2 100%); border:1px solid var(--line); --ink-on-elevated:#2A2420; box-shadow:0 2px 8px rgba(42,36,32,.08); }
   body.light-mode .home-stat-card .hsc-trend.trend-up{ color:#047857; }
   body.light-mode .home-stat-card .hsc-trend.trend-down{ color:#DC2626; }
+
+  /* ===== v746: Home carousel + quote of the day, matched to the app colours (navy #14233A, teal #0D9488, gold).
+     Light mode: white cards with dark text and a teal edge (same as every other card). Dark mode: navy-to-teal instead of purple. ===== */
+  .quote-banner{
+    background:
+      radial-gradient(circle at 8% 14%, rgba(255,255,255,0.07) 0, rgba(255,255,255,0) 30%),
+      radial-gradient(circle at 96% 104%, rgba(255,213,74,0.14) 0, rgba(255,213,74,0) 34%),
+      linear-gradient(135deg, #14233A 0%, #0F4C5C 55%, #0D9488 100%);
+    box-shadow:0 8px 22px rgba(11,40,60,0.35), inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+  /* an image slide whose picture is missing or slow still shows a branded navy card, never a grey box */
+  .carousel-slide.cs-image-slide{ background-color:#14233A; }
+  .carousel-slide.cs-image-slide::before{ background:linear-gradient(to top, rgba(10,22,40,0.82), rgba(10,22,40,0.15)); }
+  body.light-mode .carousel-wrap, body.light-mode .carousel-track{ background:transparent; }
+  body.light-mode .carousel-slide:not(.cs-image-slide){
+    background:linear-gradient(160deg,#FFFFFF 0%,#EEF7F6 100%) !important;
+    color:#14233A; border:1px solid #CFE3E1; border-left:4px solid #0D9488;
+    box-shadow:0 4px 12px rgba(20,35,58,0.10);
+  }
+  body.light-mode .carousel-slide:not(.cs-image-slide) h4{ color:#14233A; }
+  body.light-mode .carousel-slide:not(.cs-image-slide) p{ color:#4B5B66; opacity:1; }
+  body.light-mode .carousel-slide:not(.cs-image-slide) .cs-icon{ background:#D9F0EE; }
+  body.light-mode .carousel-slide:not(.cs-image-slide) .cs-chip{ color:#0B5F58; background:#D9F0EE; border-color:#0D9488; }
+  body.light-mode .carousel-slide:not(.cs-image-slide) .cs-chip-prem{ color:#3B2A00; background:linear-gradient(135deg,#FFD54A,#F5B301); border-color:#F5B301; }
+  body.light-mode .carousel-slide:not(.cs-image-slide) .cs-chip-disc{ color:#fff; background:#DC2626; border-color:#FCA5A5; }
+  body.light-mode .carousel-slide.cs-image-slide{ border:1px solid #CFE3E1; box-shadow:0 4px 12px rgba(20,35,58,0.14); }
+  body.light-mode .carousel-slide:not(.cs-image-slide):active{ background:#14233A !important; border-color:#14233A; border-left-color:#0D9488; }
+  body.light-mode .carousel-slide:not(.cs-image-slide):active h4, body.light-mode .carousel-slide:not(.cs-image-slide):active p{ color:#fff; }
+  body.light-mode .carousel-slide:not(.cs-image-slide):active .cs-icon{ background:rgba(255,255,255,0.2); }
+  body.light-mode .carousel-dot.active{ background:#0D9488; }
+  body.light-mode .quote-banner{
+    background:linear-gradient(160deg,#FFFFFF 0%,#EEF7F6 100%) !important; animation:none;
+    border:1px solid #CFE3E1; border-left:4px solid #0D9488;
+    box-shadow:0 4px 12px rgba(20,35,58,0.10);
+  }
+  body.light-mode .quote-text{ color:#14233A; text-shadow:none; }
+  body.light-mode .quote-text-shimmer{ display:none; }
+  body.light-mode .quote-mark{ color:#C9A227; text-shadow:none; }
+  body.light-mode .quote-banner:active{ background:#14233A !important; }
+  body.light-mode .quote-banner:active .quote-text{ color:#fff; }
 </style>
 </head>
 <body>
@@ -32847,7 +32887,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v745'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v746'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
