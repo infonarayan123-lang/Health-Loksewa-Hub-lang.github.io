@@ -3117,6 +3117,31 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   body.light-mode .quote-mark{ color:#C9A227; text-shadow:none; }
   body.light-mode .quote-banner:active{ background:#14233A !important; }
   body.light-mode .quote-banner:active .quote-text{ color:#fff; }
+  body.light-mode .quote-banner:active .quote-label{ color:#E3B93C; }
+  /* ===== v747: the two Home cards and the quote card are ONE family. Same surface, same teal edge, same corners in light and dark; the quote card has a gold edge and a small label so it reads as the quote.
+     The colour typed in the Sheet column BgColor is no longer used for picture-less cards (a pale colour with white text could not be read). ===== */
+  .carousel-slide:not(.cs-image-slide){
+    background:linear-gradient(160deg,#1C3150 0%,#12243C 100%) !important;
+    color:#fff; border:1px solid rgba(255,255,255,0.10); border-left:4px solid #14B8A6;
+    box-shadow:0 4px 14px rgba(0,0,0,0.28); border-radius:14px;
+  }
+  .carousel-slide:not(.cs-image-slide) h4{ color:#fff; }
+  .carousel-slide:not(.cs-image-slide) p{ color:#C5D3DF; opacity:1; }
+  .carousel-slide:not(.cs-image-slide) .cs-icon{ background:rgba(20,184,166,0.22); }
+  .carousel-slide.cs-image-slide{ border:1px solid rgba(255,255,255,0.10); border-left:4px solid #14B8A6; }
+  .quote-banner{
+    background:linear-gradient(160deg,#1C3150 0%,#12243C 100%) !important; animation:none;
+    border:1px solid rgba(255,255,255,0.10); border-left:4px solid #C9A227; border-radius:14px;
+    padding:14px 16px; box-shadow:0 4px 14px rgba(0,0,0,0.28);
+  }
+  .quote-label{ font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; text-align:center; color:#E3B93C; margin-bottom:4px; }
+  .quote-text{ color:#fff; text-shadow:none; font-size:14px; line-height:1.55; }
+  .quote-text-shimmer{ display:none; }
+  .quote-mark{ color:#E3B93C; font-size:30px; text-shadow:none; }
+  body.light-mode .quote-banner{ border-left-color:#C9A227; }
+  body.light-mode .quote-label{ color:#8A6A00; }
+  .carousel-wrap, .carousel-track{ background:transparent; }
+  .carousel-slide:has(.cs-chip) h4{ padding-top:13px; }
 </style>
 </head>
 <body>
@@ -3410,6 +3435,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
       <div class="quote-banner" id="quoteBanner">
         <div class="quote-mark quote-mark-left">"</div>
         <div class="quote-text-wrap">
+          <div class="quote-label" aria-hidden="true">Thought for today</div>
           <div class="quote-text" id="quoteText">Loading today's quote…</div>
           <div class="quote-text-shimmer" id="quoteTextShimmer" aria-hidden="true">Loading today's quote…</div>
         </div>
@@ -26493,6 +26519,19 @@ function renderCarousel(){
       </div>
     `;
   }).join('');
+  // v747: a picture card whose picture is missing, blocked or broken becomes a normal card (icon + title), never a blank dark box
+  document.querySelectorAll('.carousel-slide.cs-image-slide').forEach(el => {
+    const s = CAROUSEL_SLIDES[+el.getAttribute('data-index')]; if(!s || !s.image) return;
+    const im = new Image();
+    im.onerror = () => {
+      try{
+        el.classList.remove('cs-image-slide'); el.style.backgroundImage = '';
+        const box = el.querySelector('div');
+        if(box && !el.querySelector('.cs-icon')){ const ic = document.createElement('div'); ic.className = 'cs-icon'; ic.textContent = s.icon || '📢'; el.insertBefore(ic, box); }
+      }catch(e){}
+    };
+    im.src = s.image;
+  });
   document.getElementById('carouselDots').innerHTML = CAROUSEL_SLIDES.map((_, i) =>
     `<div class="carousel-dot ${i===0?'active':''}"></div>`
   ).join('');
@@ -32887,7 +32926,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v746'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v747'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
