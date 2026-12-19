@@ -896,3 +896,18 @@ a.ec-card:hover{border-color:var(--c-teal)}
 .ec-name{font-weight:700;font-size:1rem;margin-top:6px;overflow-wrap:anywhere}
 .ec-date{color:var(--muted);font-size:.86rem}
 @media (max-width:760px){.ec-list{grid-template-columns:1fr}.ec-card{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 10px}.ec-name,.ec-date{flex-basis:100%;margin-top:0}}
+
+/* ---- Today strip (top of Home page): Nepali date, Nepal time, health day, time on this website. ---- */
+.todaystrip{padding:14px 0 4px}
+.todaystrip[hidden]{display:none}
+.ts-grid{display:grid;grid-template-columns:1.25fr 1fr 1.4fr 1fr;gap:10px}
+.ts-box{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none}
+a.ts-box:hover{border-color:var(--c-teal)}
+.ts-k{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ts-v{font-size:1.05rem;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ts-ne{font-size:1.02rem}
+.ts-clock{letter-spacing:.01em}
+.ts-title{font-size:.95rem}
+.ts-s{font-size:.8rem;color:var(--muted)}
+@media (max-width:900px){.ts-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:380px){.ts-box{padding:9px 10px}.ts-v{font-size:.95rem}}
