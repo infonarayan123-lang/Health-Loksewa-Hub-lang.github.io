@@ -3046,6 +3046,37 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   .dash-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .dash-grid > #cardWhatsNew{ grid-column:1 / -1; }
 }
+
+  /* ===== v745: LIGHT MODE ONLY - one uniform look for every card: white surface, dark text, coloured edge; while a card is pressed it turns dark with white text.
+     Dark mode is untouched (every rule below starts with body.light-mode). The cards used to stay dark in both themes. ===== */
+  body.light-mode .group-card, body.light-mode .healthday-item, body.light-mode .dict-item, body.light-mode .calc-card, body.light-mode .faq-item, body.light-mode .mnemonic-item, body.light-mode .video-item,
+  body.light-mode .formula-item, body.light-mode .note-item, body.light-mode .stat-tile, body.light-mode .progress-detail-card, body.light-mode .leaderboard-row, body.light-mode .bookmark-item,
+  body.light-mode .pricing-plan-tile, body.light-mode .flashcard, body.light-mode .badge-tile, body.light-mode .swipe-card, body.light-mode .promo-banner, body.light-mode .focus-row,
+  body.light-mode .resource-row .rcard, body.light-mode .set-card, body.light-mode .pay-method-card, body.light-mode .content-card, body.light-mode .profile-status-row,
+  body.light-mode .breakdown-wrap, body.light-mode .result-chart-card, body.light-mode .rv-card, body.light-mode .profile-accordion, body.light-mode .profile-logout-card{
+    --bg:#E8F4F4; --panel:#FFFFFF; --ink:#2A2420; --ink-soft:#6B6055;
+    --correct-bg:#E8F3EE; --wrong-bg:#FBEAE8; --line:#E4DDD1;
+    --gold:#8A6A00; --correct:#047857; --wrong:#DC2626;
+    color:var(--ink); background:linear-gradient(160deg,#FFFFFF 0%,#FBF8F2 100%);
+    -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 2px 8px rgba(42,36,32,.08);
+  }
+  body.light-mode .dash-card:not(.qotd-card), body.light-mode .hub-tile{ background:linear-gradient(160deg,#FFFFFF 0%,#FBF8F2 100%); }
+  body.light-mode .dash-card:not(.qotd-card){ color:var(--ink); border:1px solid var(--line); border-left:5px solid var(--accent,#14B8A6); -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 2px 8px rgba(42,36,32,.08); transition:background .12s,color .12s; }
+  body.light-mode .dash-card:not(.qotd-card)::before{ display:none; }
+  body.light-mode .dash-card:not(.qotd-card) .dc-icon{ background:color-mix(in srgb,var(--accent,#14B8A6) 16%,transparent); color:var(--accent,#0F766E); }
+  body.light-mode .dash-card:not(.qotd-card) .dc-icon i{ color:var(--accent,#0F766E); }
+  body.light-mode .dash-card .dc-sub, body.light-mode .hub-tile .dc-sub{ color:var(--ink-soft); opacity:1; }
+  body.light-mode .dash-card:not(.qotd-card):active, body.light-mode .hub-tile:active{ background:#14233A; color:#fff; border-color:#14233A; }
+  body.light-mode .dash-card:not(.qotd-card):active .dc-sub{ color:rgba(255,255,255,.82); }
+  body.light-mode .dash-card:not(.qotd-card):active .dc-icon i{ color:#fff; }
+  body.light-mode .tool-tile{ background:linear-gradient(160deg,#FFFFFF 0%,#FBF8F2 100%); border:1px solid var(--line); -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 2px 8px rgba(42,36,32,.08); transition:background .12s,color .12s; }
+  body.light-mode .tool-tile .tt-icon{ background:color-mix(in srgb,var(--accent,#14B8A6) 16%,transparent); color:var(--accent,#0F766E); }
+  body.light-mode .tool-tile .tt-label{ color:var(--ink); }
+  body.light-mode .tool-tile:active{ background:#14233A; border-color:#14233A; }
+  body.light-mode .tool-tile:active .tt-label, body.light-mode .tool-tile:active .tt-icon{ color:#fff; }
+  body.light-mode .home-stat-card{ background:linear-gradient(160deg,#FFFFFF 0%,#FBF8F2 100%); border:1px solid var(--line); --ink-on-elevated:#2A2420; box-shadow:0 2px 8px rgba(42,36,32,.08); }
+  body.light-mode .home-stat-card .hsc-trend.trend-up{ color:#047857; }
+  body.light-mode .home-stat-card .hsc-trend.trend-down{ color:#DC2626; }
 </style>
 </head>
 <body>
@@ -32816,7 +32847,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v744'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v745'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
