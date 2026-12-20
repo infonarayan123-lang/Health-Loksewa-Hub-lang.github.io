@@ -194,7 +194,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Health Loksewa Hub — MCQ Practice</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B1426">
@@ -3140,6 +3140,9 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   .quote-mark{ color:#E3B93C; font-size:30px; text-shadow:none; }
   body.light-mode .quote-banner{ border-left-color:#C9A227; }
   body.light-mode .quote-label{ color:#8A6A00; }
+  /* v750: pinch zoom is allowed again (helps students with weak eyesight). Double-tap zoom stays off so buttons answer at once; on iPhone, fields are 16px so the page does not jump when a field is tapped. */
+  html, body, button, a, .screen{ touch-action:manipulation; }
+  @supports (-webkit-touch-callout:none){ input, select, textarea{ font-size:16px !important; } }
   /* ===== v748: Pro status. Home shows nothing for a Pro member; Profile shows it in gold. A free user gets a small "Do you want to go Pro?" line from time to time. ===== */
   .profile-status-row.is-pro{ background:linear-gradient(135deg,#FFF4C7 0%,#FFD54A 55%,#F5B301 100%) !important; border:1px solid #E0A800 !important; box-shadow:0 4px 14px rgba(245,179,1,0.35); }
   .profile-status-row.is-pro .status-label, .profile-status-row.is-pro .status-sub{ color:#5C4400 !important; }
@@ -9713,7 +9716,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   window.pdfjsLib = pdfjsLib;
 </script>
 
-<!-- v749: the 5 helper scripts below (date converter 3.4.2, Tesseract 5.1.1, jsPDF 2.5.1, QRCode 1.0.0, Three.js r128) are now kept in this folder as hl-lib-*.js, so no outside website can change the code that runs inside the app. -->
+<!-- v749/v750: the 5 helper scripts (date converter 3.4.2, Tesseract 5.1.1, jsPDF 2.5.1, QRCode 1.0.0, Three.js r128) are now kept in this folder as hl-lib-*.js, so no outside website can change the code that runs inside the app. -->
 <!-- Nepali (Bikram Sambat) date converter — shows today's Nepali date with day on the home
      screen, and powers the central BS↔AD date service used throughout the app. Loaded with
      `defer` so a slow/unreachable CDN can never block the app itself from loading — the date
@@ -9722,18 +9725,18 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
 
 <!-- Tesseract.js — OCR for Scan Document's "Extract Text" feature. Loaded with `defer` (same
      lesson as the date converter above — never let an external CDN block the app itself). -->
-<script src="hl-lib-tesseract.js" defer></script>
+<!-- v750: hl-lib-tesseract.js is loaded only when its feature is opened (see hlLib_) -->
 
 <!-- jsPDF — used for the Premium "Download Set as PDF" feature -->
-<script src="hl-lib-jspdf.js" defer></script>
+<!-- v750: hl-lib-jspdf.js is loaded only when its feature is opened (see hlLib_) -->
 
 <!-- QRCode.js — used for the Smart Tools QR Generator -->
-<script src="hl-lib-qrcode.js" defer></script>
+<!-- v750: hl-lib-qrcode.js is loaded only when its feature is opened (see hlLib_) -->
 
 <!-- Three.js r128 (pinned — same version already verified working in an earlier CPR demo build;
      newer versions use CapsuleGeometry which r128 doesn't have) — powers the CPR 3D Demo.
      Loaded with `defer` so a slow/unreachable CDN can never block the app itself from loading. -->
-<script src="hl-lib-three.js" defer></script>
+<!-- v750: hl-lib-three.js is loaded only when its feature is opened (see hlLib_) -->
 
 <script>
   // EXAM_MARKS_BY_POST: placed here, at the very top of the script, specifically because
@@ -13814,7 +13817,7 @@ function renderWorldClock(){
 
 // ---------- QR Code Generator: uses the CDN-loaded QRCode.js library. Guards against the
 // script failing to load (e.g. no internet on first load) rather than throwing a silent error. ----------
-safeOn('calcQrBtn', 'click', () => {
+safeOn('calcQrBtn', 'click', async () => {
   const text = document.getElementById('qrTextInput').value.trim();
   const displayEl = document.getElementById('qrCodeDisplay');
   const downloadLink = document.getElementById('qrDownloadLink');
@@ -13823,7 +13826,7 @@ safeOn('calcQrBtn', 'click', () => {
     displayEl.innerHTML = `<p style="color:var(--wrong); font-size:12.5px;">Please enter some text or a URL.</p>`;
     return;
   }
-  if(typeof QRCode === 'undefined'){
+  if(!(await hlLib_('qrcode'))){
     displayEl.innerHTML = `<p style="color:var(--wrong); font-size:12.5px;">QR code library failed to load — check your internet connection and try again.</p>`;
     return;
   }
@@ -16313,7 +16316,7 @@ function hlHgPaint_(){
     ev.stopPropagation(); const [k, s] = btn.dataset.hga.split(':'), r = rows[+s]; if(!r) return; const plain = hlHgPlain_(String(r.Content));
     if(k === 'listen'){ speakText(String(r.Title) + '. ' + plain, btn); }
     else if(k === 'share'){ const text = String(r.Title) + '\n\n' + plain.slice(0, 1500) + '\n\nHealth Loksewa app: https://healthloksewa.com/app/'; try{ if(navigator.share) await navigator.share({ title:String(r.Title), text }); else { await navigator.clipboard.writeText(text); btn.textContent = 'Copied ✓'; } }catch(e){} }
-    else openAiChatWithPrompt('Explain this health topic in simple English for a Nepal Loksewa (PHO / Health Inspector) exam candidate, with key points to remember and 2 likely exam questions.\n\nTopic: ' + String(r.Title) + '\n\n' + plain.slice(0, 1200));
+    else openAiChatWithPrompt('Explain this health topic in simple English for a Nepal Loksewa health exam candidate, with key points to remember and 2 likely exam questions.\n\nTopic: ' + String(r.Title) + '\n\n' + plain.slice(0, 1200));
   }));
 }
 async function renderHealthGuide(){
@@ -17078,6 +17081,7 @@ function openCprDemoScreen(){
   loadingMsg.style.display = 'flex';
   loadingMsg.textContent = 'Loading 3D scene…';
   let attempts = 0;
+  hlLib_('three');
   const tryInit = () => {
     if(typeof THREE !== 'undefined'){
       cprInitScene();
@@ -21815,9 +21819,9 @@ safeOn('noteExportMdBtn', 'click', () => {
   const body = document.getElementById('noteBodyInput').value;
   downloadTextFile(`${title}.md`, `# ${title}\n\n${body}`);
 });
-safeOn('noteExportPdfBtn', 'click', () => {
-  if(typeof window.jspdf === 'undefined'){
-    alert('PDF tool is still loading — please try again in a moment.');
+safeOn('noteExportPdfBtn', 'click', async () => {
+  if(!(await hlLib_('jspdf'))){
+    alert('PDF tool could not load — check your internet connection and try again.');
     return;
   }
   const title = document.getElementById('noteTitleInput').value || 'Untitled Note';
@@ -22261,8 +22265,9 @@ safeOn('scanApplyCropBtn', 'click', () => {
 
 safeOn('scanExtractTextBtn', 'click', async () => {
   const resultEl = document.getElementById('scanOcrResult');
-  if(typeof Tesseract === 'undefined'){
-    resultEl.innerHTML = `<p style="color:var(--wrong); font-size:11.5px;">OCR is still loading — please try again in a moment.</p>`;
+  resultEl.innerHTML = `<p style="color:var(--ink-soft); font-size:11.5px;">Preparing the text reader…</p>`;
+  if(!(await hlLib_('tesseract'))){
+    resultEl.innerHTML = `<p style="color:var(--wrong); font-size:11.5px;">The text reader could not load — check your internet connection and try again.</p>`;
     return;
   }
   resultEl.innerHTML = `<p style="color:var(--ink-soft); font-size:11.5px;">Reading text… this can take a little while, especially on older phones.</p>`;
@@ -25162,7 +25167,7 @@ safeOn('menuFeedback', 'click', async () => {
 
 /* v615: Share app (Profile > Support and About). Web only: the Android app shows no website addresses. Opens in the same page style as About Us. */
 function hlShareAppUrl_(){ try{ return /\.github\.io$/i.test(location.hostname) || /^(localhost|127\.)/.test(location.hostname) || location.protocol === 'file:' ? 'https://healthloksewa.com/app/' : location.origin + location.pathname.replace(/index\.html$/i, ''); }catch(e){ return ''; } }
-safeOn('menuShareApp', 'click', () => {
+safeOn('menuShareApp', 'click', async () => {
   const url = hlShareAppUrl_(); if(!url) return;
   const msg = 'Health Loksewa: free MCQs, mock tests and study notes for Nepal Loksewa health exams.';
   const full = msg + ' ' + url;
@@ -25199,7 +25204,7 @@ safeOn('menuShareApp', 'click', () => {
   };
   const qr = $('hlShQr');
   try{
-    if(typeof QRCode === 'undefined') throw new Error('no lib');
+    if(!(await hlLib_('qrcode'))) throw new Error('no lib');
     new QRCode(qr, { text: url, width: 200, height: 200, colorDark: '#0B1C3D', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
     setTimeout(() => { try{ const cv = qr.querySelector('canvas'), im = qr.querySelector('img'); const src = (cv && cv.toDataURL) ? cv.toDataURL('image/png') : (im ? im.src : ''); if(src){ const s = $('hlShQrSave'); s.href = src; s.style.display = 'inline-block'; $('hlShPoster').style.display = 'flex'; } }catch(e){} }, 250);
     /* v616: a ready poster picture (brand colours + QR + link) to post in groups or print */
@@ -26990,7 +26995,8 @@ function updateLiveClock(){
     `${dateStr} &nbsp;·&nbsp; ${h}:${m}:<span class="clock-seconds">${s}</span> ${ampm}`;
 }
 try{ updateLiveClock(); }catch(err){ if(window.showDebugError) showDebugError('Startup step failed: updateLiveClock();\n\n' + (err && err.message ? err.message : String(err))); }
-setInterval(updateLiveClock, 1000); // genuinely live — ticks every single second
+setInterval(() => { if(!document.hidden) updateLiveClock(); }, 1000); // v750: live every second while the app is on screen; paused (saves battery) while hidden, and refreshed at once when it comes back
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ try{ updateLiveClock(); }catch(e){} } });
 
 // ---------- Quote of the Day (changes every day at midnight, same quote for everyone that day) ----------
 // Kept ONLY as a fallback if there's no internet — normally quotes are freshly
@@ -27003,6 +27009,22 @@ FALLBACK_QUOTES = [
   { quote:"Small daily improvements lead to stunning results.", author:"Robin Sharma" },
 ];
 }catch(err){ FALLBACK_QUOTES = undefined; if(window.showDebugError) showDebugError("A required setting (" + "FALLBACK_QUOTES" + ") failed to initialize.\n\nReal error: " + (err && err.message ? err.message : String(err))); }
+// v750: the heavy helper scripts (QR, PDF, text scanner, 3D) are fetched only when a student opens the feature that needs them, so the app starts faster on cheap phones.
+// After the first use the phone keeps a saved copy, so they also work offline later.
+const HL_LIBS_ = { qrcode:['hl-lib-qrcode.js', () => typeof QRCode !== 'undefined'], jspdf:['hl-lib-jspdf.js', () => !!(window.jspdf && window.jspdf.jsPDF)], tesseract:['hl-lib-tesseract.js', () => typeof Tesseract !== 'undefined'], three:['hl-lib-three.js', () => typeof THREE !== 'undefined'] };
+const hlLibP_ = {};
+function hlLib_(name){
+  const d = HL_LIBS_[name]; if(!d) return Promise.resolve(false);
+  if(d[1]()) return Promise.resolve(true);
+  if(hlLibP_[name]) return hlLibP_[name];
+  hlLibP_[name] = new Promise((resolve) => {
+    const s = document.createElement('script'); s.src = d[0];
+    s.onload = () => { resolve(!!d[1]()); }; s.onerror = () => { hlLibP_[name] = null; resolve(false); };
+    document.head.appendChild(s);
+  });
+  return hlLibP_[name];
+}
+window.hlLib_ = hlLib_;
 async function showQuoteOfDay(){
   let quote, author;
   try{
@@ -27919,7 +27941,7 @@ function renderNewsArticleCards(articles, sourceName){
     btn.addEventListener('click', () => {
       const article = articles[parseInt(btn.dataset.idx, 10)];
       if(!article) return;
-      openAiChatWithPrompt(`Explain this health news in simple English for a Nepal Loksewa (PHO / Health Inspector) exam candidate: what happened, why it matters for public health in Nepal, and 2 points that could come in the exam.\n\nTitle: ${aiPromptPlainText_(article.Title, 300)}\nSummary: ${aiPromptPlainText_(article.Snippet, 600)}`);
+      openAiChatWithPrompt(`Explain this health news in simple English for a Nepal Loksewa health exam candidate: what happened, why it matters for public health in Nepal, and 2 points that could come in the exam.\n\nTitle: ${aiPromptPlainText_(article.Title, 300)}\nSummary: ${aiPromptPlainText_(article.Snippet, 600)}`);
     });
   });
   document.querySelectorAll('.news-save-btn').forEach(btn => {
@@ -29717,8 +29739,8 @@ async function downloadSetAsPdf(subject, setNumber){
     return;
   }
 
-  if(typeof window.jspdf === 'undefined'){
-    alert('PDF tool is still loading — please try again in a moment.');
+  if(!(await hlLib_('jspdf'))){
+    alert('PDF tool could not load — check your internet connection and try again.');
     return;
   }
 
@@ -32945,7 +32967,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v749'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v750'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
