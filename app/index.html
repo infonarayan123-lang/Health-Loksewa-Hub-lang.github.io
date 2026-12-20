@@ -3140,6 +3140,13 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   .quote-mark{ color:#E3B93C; font-size:30px; text-shadow:none; }
   body.light-mode .quote-banner{ border-left-color:#C9A227; }
   body.light-mode .quote-label{ color:#8A6A00; }
+  /* ===== v748: Pro status. Home shows nothing for a Pro member; Profile shows it in gold. A free user gets a small "Do you want to go Pro?" line from time to time. ===== */
+  .profile-status-row.is-pro{ background:linear-gradient(135deg,#FFF4C7 0%,#FFD54A 55%,#F5B301 100%) !important; border:1px solid #E0A800 !important; box-shadow:0 4px 14px rgba(245,179,1,0.35); }
+  .profile-status-row.is-pro .status-label, .profile-status-row.is-pro .status-sub{ color:#5C4400 !important; }
+  .profile-status-row.is-pro .status-value{ color:#3B2A00 !important; font-weight:900; font-size:16px; }
+  .header-status-line.hl-pro-nudge{ position:relative; padding-right:38px; cursor:pointer; }
+  .hl-pro-nudge-x{ position:absolute; right:6px; top:50%; transform:translateY(-50%); width:28px; height:28px; border:none; border-radius:50%; background:rgba(255,255,255,0.14); color:inherit; font-size:13px; line-height:1; cursor:pointer; }
+  body.light-mode .hl-pro-nudge-x{ background:rgba(20,35,58,0.10); }
   .carousel-wrap, .carousel-track{ background:transparent; }
   .carousel-slide:has(.cs-chip) h4{ padding-top:13px; }
 </style>
@@ -24232,6 +24239,7 @@ async function renderHomePremiumBanner(){
   const banner = document.getElementById('headerStatusLine');
   if(!banner) return;
   if(!window.getAccessStatus){ banner.textContent = ''; return; }
+  banner.classList.remove('hl-pro-nudge');
   const status = await window.getAccessStatus();
   banner.onclick = () => { premiumBackTarget = homeScreen; showScreen(upgradeScreen); renderPremiumStatus(); };
   const todayIso = new Date(Date.now() + 20700000).toISOString().slice(0, 10);   // today's date in Nepal, the same as the server
@@ -24244,7 +24252,7 @@ async function renderHomePremiumBanner(){
     if(left !== null && left >= 0 && left <= 7){   // Premium is about to end: say so, and a tap goes to the Premium screen
       banner.textContent = left === 0 ? 'Your Premium ends today — tap to renew' : (left === 1 ? 'Your Premium ends tomorrow — tap to renew' : 'Your Premium ends in ' + left + ' days (' + end + ') — tap to renew');
     } else {
-      banner.textContent = 'You are in Pro version';
+      banner.textContent = '';   // v748: a Pro member no longer sees a Pro line at the top of Home; the gold Pro status is under Profile
       banner.onclick = null; // already Premium — nothing to tap through to
     }
   } else if(status.source === 'trial'){
@@ -24257,7 +24265,16 @@ async function renderHomePremiumBanner(){
     } else if(status.trialEnded){
       banner.textContent = 'Your free trial has ended — unlock Premium to access all features';
     } else {
-      banner.textContent = 'Unlock Premium to access all features';
+      // v748: a free user is asked from time to time (not every visit): after the small x is tapped, the question stays away for 12 hours
+      let hideUntil = 0; try{ hideUntil = parseInt(localStorage.getItem('hl_pro_nudge_until') || '0', 10) || 0; }catch(e){}
+      if(Date.now() < hideUntil){ banner.textContent = ''; banner.onclick = null; }
+      else{
+        banner.textContent = 'Do you want to go Pro? Tap to see plans';
+        banner.classList.add('hl-pro-nudge');
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'hl-pro-nudge-x'; x.setAttribute('aria-label', 'Hide for now'); x.textContent = '✕';
+        x.onclick = (ev) => { ev.stopPropagation(); try{ localStorage.setItem('hl_pro_nudge_until', String(Date.now() + 12 * 3600 * 1000)); }catch(e){} banner.textContent = ''; banner.classList.remove('hl-pro-nudge'); banner.onclick = null; };
+        banner.appendChild(x);
+      }
     }
   }
 }
@@ -24319,13 +24336,14 @@ async function refreshProfileData(){
   }
 
   if(isPaid){
-    document.getElementById('accountStatusValue').textContent = 'Premium';
+    document.getElementById('accountStatusValue').textContent = '⭐ Pro member';
   } else if(status.source === 'trial'){
     document.getElementById('accountStatusValue').textContent = `Free (Trial — ${status.trialHoursLeft}h left)`;
   } else {
     document.getElementById('accountStatusValue').textContent = 'Free';
   }
 
+  try{ const row = document.querySelector('.profile-status-row'); if(row) row.classList.toggle('is-pro', isPaid); }catch(e){}
   document.getElementById('upgradeNowBtn').style.display = isPaid ? 'none' : 'flex';
   document.getElementById('upgradePlanTitle').style.display = isPaid ? 'none' : 'block';
   document.getElementById('premiumFeaturesTable').style.display = isPaid ? 'none' : 'block';
@@ -32926,7 +32944,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v747'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v748'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
