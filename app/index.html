@@ -9713,26 +9713,27 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   window.pdfjsLib = pdfjsLib;
 </script>
 
+<!-- v749: the 5 helper scripts below (date converter 3.4.2, Tesseract 5.1.1, jsPDF 2.5.1, QRCode 1.0.0, Three.js r128) are now kept in this folder as hl-lib-*.js, so no outside website can change the code that runs inside the app. -->
 <!-- Nepali (Bikram Sambat) date converter — shows today's Nepali date with day on the home
      screen, and powers the central BS↔AD date service used throughout the app. Loaded with
      `defer` so a slow/unreachable CDN can never block the app itself from loading — the date
      service already handles NepaliDate being unavailable gracefully (falls back to AD only). -->
-<script src="https://cdn.jsdelivr.net/npm/nepali-date-converter/dist/nepali-date-converter.umd.js" defer></script>
+<script src="hl-lib-nepali-date.js" defer></script>
 
 <!-- Tesseract.js — OCR for Scan Document's "Extract Text" feature. Loaded with `defer` (same
      lesson as the date converter above — never let an external CDN block the app itself). -->
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+<script src="hl-lib-tesseract.js" defer></script>
 
 <!-- jsPDF — used for the Premium "Download Set as PDF" feature -->
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+<script src="hl-lib-jspdf.js" defer></script>
 
 <!-- QRCode.js — used for the Smart Tools QR Generator -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="hl-lib-qrcode.js" defer></script>
 
 <!-- Three.js r128 (pinned — same version already verified working in an earlier CPR demo build;
      newer versions use CapsuleGeometry which r128 doesn't have) — powers the CPR 3D Demo.
      Loaded with `defer` so a slow/unreachable CDN can never block the app itself from loading. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="hl-lib-three.js" defer></script>
 
 <script>
   // EXAM_MARKS_BY_POST: placed here, at the very top of the script, specifically because
@@ -15484,7 +15485,7 @@ function hlPdfLib_(){
   const urls = ['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'];
   hlPdfLibP_ = new Promise((resolve, reject) => {
     let i = 0; const next = () => { if(i >= urls.length){ hlPdfLibP_ = null; reject(new Error('lib')); return; }
-      const s = document.createElement('script'); s.src = urls[i++]; s.onload = () => window.PDFLib ? resolve(window.PDFLib) : next(); s.onerror = next; document.head.appendChild(s); };
+      const s = document.createElement('script'); s.src = urls[i++]; s.integrity = 'sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI'; s.crossOrigin = 'anonymous'; s.onload = () => window.PDFLib ? resolve(window.PDFLib) : next(); s.onerror = next; document.head.appendChild(s); };
     next();
   });
   return hlPdfLibP_;
@@ -27023,8 +27024,8 @@ async function showQuoteOfDay(){
   document.getElementById('quoteTextShimmer').textContent = displayText;
 }
 try{ showQuoteOfDay(); }catch(err){ if(window.showDebugError) showDebugError('Startup step failed: showQuoteOfDay();\n\n' + (err && err.message ? err.message : String(err))); }
-// Re-fetch every minute so a new random quote from your Sheet shows each time
-setInterval(showQuoteOfDay, 60 * 1000);
+// v749: a new random quote from your Sheet every 30 minutes, and only while the app is on screen (before: every minute, even in the background, for every open app)
+setInterval(() => { if(!document.hidden) showQuoteOfDay(); }, 30 * 60 * 1000);
 
 // ---------- Question of the Day ----------
 // Shared helper: the real current moment expressed in Nepal wall-clock time (as UTC-labeled
@@ -32944,7 +32945,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v748'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v749'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
