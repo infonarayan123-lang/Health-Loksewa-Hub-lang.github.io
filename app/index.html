@@ -2738,6 +2738,8 @@ button,input,select,textarea{font-family:var(--hl-font)}
   .hl-us-toast.show{ display:block; animation:hlUsIn .25s ease-out; }
   @media (prefers-reduced-motion: reduce){ .hl-us-card, .hl-us-skel, .hl-us-toast.show{ animation:none; } }
   /* ---------- Dec 2026 (v734): Practice limits editor (owner) ---------- */
+  /* v755: cards inside the dark-framed Admin panels are 'panel' coloured, so text in them must be 'ink' coloured (fixes white-on-white in light mode) */
+  .hl-us-wrap .hl-pl-tier, .hl-us-wrap .hl-sd-tile, .hl-us-wrap .hl-sd-card, .hl-us-wrap .hl-us-card{ color:var(--ink); }
   .hl-pl-tier{ margin:12px 0; padding:14px; border-radius:16px; border:1px solid var(--line); background:var(--panel); position:relative; overflow:hidden; animation:hlUsIn .35s ease-out backwards; }
   .hl-pl-tier::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--pl-c,#64748B); }
   .hl-pl-tier h4{ margin:0; font-size:14.5px; font-weight:800; display:flex; align-items:center; gap:8px; }
@@ -2745,10 +2747,10 @@ button,input,select,textarea{font-family:var(--hl-font)}
   .hl-pl-row{ padding:10px 0; border-top:1px dashed var(--line); }
   .hl-pl-row .t{ font-size:12.5px; font-weight:800; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .hl-pl-in{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0 4px; font-size:12.5px; }
-  .hl-pl-in input[type=number]{ width:64px; padding:8px; border:1.5px solid var(--line); border-radius:10px; background:var(--panel-elevated); color:var(--ink); font-size:14px; font-weight:700; text-align:center; box-sizing:border-box; }
+  .hl-pl-in input[type=number]{ width:64px; padding:8px; border:1.5px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); font-size:14px; font-weight:700; text-align:center; box-sizing:border-box; }
   .hl-pl-in input[type=number]:focus{ outline:none; border-color:#6D28D9; box-shadow:0 0 0 3px rgba(109,40,217,.22); }
   .hl-pl-in input:disabled{ opacity:.4; }
-  .hl-pl-sum{ font-size:12px; font-weight:700; padding:7px 10px; border-radius:10px; background:rgba(109,40,217,.12); color:var(--ink-on-elevated); }
+  .hl-pl-sum{ font-size:12px; font-weight:700; padding:7px 10px; border-radius:10px; background:rgba(109,40,217,.12); color:var(--ink); }
   .hl-pl-sum.off{ background:rgba(34,197,94,.14); }
   .hl-pl-tg{ display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; }
   .hl-pl-tg input{ width:18px; height:18px; accent-color:#22C55E; }
@@ -33002,7 +33004,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v754'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v755'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
