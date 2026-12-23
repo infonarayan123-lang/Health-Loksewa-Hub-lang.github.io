@@ -8037,6 +8037,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         <button type="button" class="hl-ac-card" data-acfn="studentpreview"><span class="hl-ac-ic"><i class="bi bi-eye"></i></span><span class="hl-ac-t">Student preview</span><span class="hl-ac-s">See the app exactly like a free student</span></button>
         <button type="button" class="hl-ac-card" data-acfn="stats"><span class="hl-ac-ic"><i class="bi bi-graph-down-arrow"></i></span><span class="hl-ac-t">Student results</span><span class="hl-ac-s">Hardest questions and weakest chapters</span></button>
         <button type="button" class="hl-ac-card" data-acfn="report"><span class="hl-ac-ic"><i class="bi bi-clipboard2-pulse"></i></span><span class="hl-ac-t">Question health</span><span class="hl-ac-s">Missing explanations, repeats, broken questions</span></button>
+        <button type="button" class="hl-ac-card" data-acfn="growth"><span class="hl-ac-ic"><i class="bi bi-graph-up-arrow"></i></span><span class="hl-ac-t">Growth and reports</span><span class="hl-ac-s">Graphs: students, Premium, payments, activity</span></button>
         <button type="button" class="hl-ac-card" data-acgo="menuAdminDashboard"><span class="hl-ac-ic"><i class="bi bi-speedometer2"></i></span><span class="hl-ac-t">Dashboard</span><span class="hl-ac-s">Counts of students, questions and activity</span></button>
         <button type="button" class="hl-ac-card" data-acgo="menuAdminCheck"><span class="hl-ac-ic"><i class="bi bi-heart-pulse"></i></span><span class="hl-ac-t">Backend check</span><span class="hl-ac-s">Is the server answering? Which version?</span></button>
       </div></div>
@@ -8045,6 +8046,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         <button type="button" class="hl-ac-card" data-acgo="menuAdminExams"><span class="hl-ac-ic"><i class="bi bi-mortarboard"></i></span><span class="hl-ac-t">Exams setup</span><span class="hl-ac-s">New exams and subjects</span></button>
         <button type="button" class="hl-ac-card" data-acfn="pictures"><span class="hl-ac-ic"><i class="bi bi-images"></i></span><span class="hl-ac-t">Picture library</span><span class="hl-ac-s">Search pictures, add alt text, reuse</span></button>
         <button type="button" class="hl-ac-card" data-acfn="praclimits"><span class="hl-ac-ic"><i class="bi bi-hourglass-split"></i></span><span class="hl-ac-t">Practice limits</span><span class="hl-ac-s">Sets and Rapid Fire: how many, then how long to wait</span></button>
+        <button type="button" class="hl-ac-card" data-acfn="planset"><span class="hl-ac-ic"><i class="bi bi-calendar2-check"></i></span><span class="hl-ac-t">Plan and trial</span><span class="hl-ac-s">Free trial days and Premium daily numbers</span></button>
         <button type="button" class="hl-ac-card" data-acfn="freelimits"><span class="hl-ac-ic"><i class="bi bi-unlock"></i></span><span class="hl-ac-t">Free plan limits</span><span class="hl-ac-s">Free Mock Tests and Past Question papers</span></button>
         <button type="button" class="hl-ac-card" data-acfn="examrules"><span class="hl-ac-ic"><i class="bi bi-sliders"></i></span><span class="hl-ac-t">Exam rules</span><span class="hl-ac-s">Negative marking and pass mark per exam</span></button>
         <button type="button" class="hl-ac-card" data-acfn="subjects"><span class="hl-ac-ic"><i class="bi bi-diagram-3"></i></span><span class="hl-ac-t">Subjects</span><span class="hl-ac-s">New subject tabs: add, show, hide, order</span></button>
@@ -9323,12 +9325,13 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         try{ await setDoc(ref, { premium: false }, { merge: true }); }catch(e){}
       }
 
-      // Not (or no longer) a paying Premium user — check their real 48-hour free trial window
+      // Not (or no longer) a paying Premium user — check their real free trial window (v754: the owner's number of hours, usual value 48)
       if(data.trialStartedAt){
         const startedMs = new Date(data.trialStartedAt).getTime();
         const hoursElapsed = (Date.now() - startedMs) / 3600000;
-        if(hoursElapsed >= -1 && hoursElapsed < 48){   // a date in the future (more than an hour ahead, allowing for a slightly wrong phone clock) is not a real trial
-          return { isPremium: true, source: 'trial', trialHoursLeft: Math.max(1, Math.ceil(48 - hoursElapsed)), trialEnded: false, premiumStartDate: null, premiumEndDate: null };
+        const trialH = (typeof hlTrialHours_ === 'function') ? hlTrialHours_() : 48;
+        if(hoursElapsed >= -1 && hoursElapsed < trialH){   // a date in the future (more than an hour ahead, allowing for a slightly wrong phone clock) is not a real trial
+          return { isPremium: true, source: 'trial', trialHoursLeft: Math.max(1, Math.ceil(trialH - hoursElapsed)), trialEnded: false, premiumStartDate: null, premiumEndDate: null };
         }
         return { isPremium: false, source: 'none', trialHoursLeft: null, trialEnded: true, premiumStartDate: null, premiumEndDate: null };
       }
@@ -21712,7 +21715,7 @@ document.querySelectorAll('[data-ai-action]').forEach(btn => {
     if(window.checkAndIncrementAiFeatureUsage){
       const limitCheck = await window.checkAndIncrementAiFeatureUsage('notesAi', 10);
       if(!limitCheck.allowed){
-        resultEl.innerHTML = `<p style="color:var(--wrong); font-size:12px;">${hlEsc(hlAiLimitText_('notesAi', limitCheck.limit))} 💎</p>`;
+        resultEl.innerHTML = `<p style="color:var(--wrong); font-size:12px;">${hlEsc(hlAiLimitText_('notesAi', limitCheck.limit, limitCheck.premium))} 💎</p>`;
         return;
       }
     }
@@ -25125,6 +25128,7 @@ async function hlLoadAppSettings_(){
     const d = await res.json();
     if(d && d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings)){
       hlAppSettings_ = d.settings; hlAppSettingsAt_ = now;
+      try{ if(Number.isInteger(d.trialHours) && d.trialHours >= 1 && d.trialHours <= 720){ localStorage.setItem('hl_trial_hours', String(d.trialHours)); localStorage.setItem('hl_trial_hours_at', String(now)); } }catch(e){}   // v754: the owner's free-trial length
       try{ localStorage.setItem('hl_app_settings_cache', JSON.stringify(d.settings)); }catch(e){}
       clearTimeout(timer); return hlAppSettings_;
     }
@@ -25133,6 +25137,10 @@ async function hlLoadAppSettings_(){
   if(!hlAppSettings_){ try{ const c = JSON.parse(localStorage.getItem('hl_app_settings_cache') || 'null'); if(c && typeof c === 'object' && !Array.isArray(c)) hlAppSettings_ = c; }catch(e){} }
   return hlAppSettings_ || {};
 }
+// v754: the free-trial length (hours) the owner chose; 48 until the backend says otherwise. Refreshed in the background at most once every 6 hours.
+function hlTrialHours_(){ try{ const n = parseInt(localStorage.getItem('hl_trial_hours') || '', 10); return (Number.isInteger(n) && n >= 1 && n <= 720) ? n : 48; }catch(e){ return 48; } }
+function hlTrialLabel_(h){ h = Number(h); if(!(h >= 1)) return '48 hours'; if(h >= 24 && h % 24 === 0){ const d = h / 24; return d + (d === 1 ? ' day' : ' days'); } if(h > 24){ const d = Math.floor(h / 24), r = h % 24; return d + (d === 1 ? ' day ' : ' days ') + r + (r === 1 ? ' hour' : ' hours'); } return h + (h === 1 ? ' hour' : ' hours'); }
+setTimeout(() => { try{ const at = parseInt(localStorage.getItem('hl_trial_hours_at') || '0', 10) || 0; if(Date.now() - at > 6 * 3600000) hlLoadAppSettings_(); }catch(e){} }, 6000);
 function hlSetting_(key, dflt){
   const s2 = hlAppSettings_ || {};
   return (Object.prototype.hasOwnProperty.call(s2, key) && typeof s2[key] === 'string') ? s2[key] : dflt;
@@ -30532,7 +30540,7 @@ safeOn('fcAiGenerateSubmitBtn', 'click', async () => {
   if(window.checkAndIncrementAiFeatureUsage){
     const limitCheck = await window.checkAndIncrementAiFeatureUsage('flashcardGen', 3);
     if(!limitCheck.allowed){
-      alert(hlAiLimitText_('flashcardGen', limitCheck.limit));
+      alert(hlAiLimitText_('flashcardGen', limitCheck.limit, limitCheck.premium));
       return;
     }
   }
@@ -32994,8 +33002,9 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v752'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v754'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
+  'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
   'student-detail': 'Student page (Users and Premium > Details)', 'free-limits': 'Free plan limits', 'practice-limits': 'Practice limits (sets and Rapid Fire)', 'practice-limits-edit': 'Practice limits editor', 'premium-ending-list': 'Premium ending soon list', 'exam-settings': 'Exam rules: Mock Test size and Rapid Fire time', 'exam-rules': 'Exam rules: negative marking and pass mark', 'admin-pictures': 'Picture library with alt text',
@@ -33079,7 +33088,8 @@ function hlPayFailText_(reason){ return hlPayReasonText_(reason) || ('Payment co
 // original numbers are used. 0 means "no free use".
 // ==========================================================================================
 const HL_AI_LIMIT_DEFAULTS_ = { chat: 10, notesAi: 10, flashcardGen: 3, answerCheck: 2 };
-function hlAiLimitText_(bucket, limit){
+function hlAiLimitText_(bucket, limit, premium){
+  if(premium && limit !== undefined && limit !== null && limit !== '') return "You have used today's Premium limit of " + Number(limit) + ' for this AI feature. It opens again tomorrow (Nepal time).';   // v754
   let n = (limit === undefined || limit === null || limit === '') ? NaN : Number(limit);
   if(!isFinite(n) || n < 0 || Math.floor(n) !== n) n = HL_AI_LIMIT_DEFAULTS_[bucket] != null ? HL_AI_LIMIT_DEFAULTS_[bucket] : 10;
   if(n === 0) return 'Free AI use is switched off right now. Upgrade to Premium for unlimited access.';
@@ -33224,7 +33234,7 @@ function hlOpenAdminCheck_(){
     }
     $('hlBcInfo').textContent = r.ms !== undefined ? 'Answered in ' + r.ms + ' ms.' : '';
   };
-  const run = async () => { $('hlBcAgain').disabled = true; $('hlBcBox').textContent = 'Checking…'; try{ paint(await hlBackendCheckRun_()); }finally{ $('hlBcAgain').disabled = false; } };
+  const run = async () => { /* v753: if the box is closed while the check is still running, do nothing (it used to show a red error) */ const again = () => $('hlBcAgain'); if(!again() || !$('hlBcBox')) return; again().disabled = true; $('hlBcBox').textContent = 'Checking…'; try{ const res = await hlBackendCheckRun_(); if($('hlBcBox')) paint(res); }catch(e){ if($('hlBcBox')) $('hlBcBox').textContent = 'The check could not finish. Please try again.'; }finally{ if(again()) again().disabled = false; } };
   $('hlBcAgain').onclick = run;
   $('hlBcCopy').onclick = async () => {
     if(!last){ $('hlBcInfo').textContent = 'Nothing to copy yet.'; return; }
@@ -33435,7 +33445,7 @@ function hlAcEnter_(){
   hlAcStrip_(false);
 }
 (function(){ const b = document.getElementById('menuAdminCenter'); if(b) b.addEventListener('click', () => setTimeout(hlAcEnter_, 30)); const sv = document.getElementById('hlAcSrv'); if(sv) sv.addEventListener('click', () => { const c = document.getElementById('menuAdminCheck'); if(c) c.click(); }); const md = document.getElementById('hlAcMode'); if(md) md.addEventListener('click', () => { const c = document.getElementById('menuAdminView'); if(c){ c.click(); setTimeout(() => hlAcStrip_(false), 300); } }); })();
-document.querySelectorAll('#adminCenterScreen [data-acgo], #adminCenterScreen [data-acfn]').forEach(c => c.addEventListener('click', () => { if(c.dataset.acfn === 'hidden'){ hlOpenHiddenQuestions_(); return; } if(c.dataset.acfn === 'library'){ hlOpenStudyLibrary_(); return; } if(c.dataset.acfn === 'subjects'){ hlOpenSubjects_(); return; } if(c.dataset.acfn === 'examrules'){ hlOpenExamRules_(); return; } if(c.dataset.acfn === 'pictures'){ hlOpenPictures_(); return; } if(c.dataset.acfn === 'freelimits'){ hlOpenFreeLimits_(); return; } if(c.dataset.acfn === 'praclimits'){ hlOpenPracticeLimits_(); return; } if(c.dataset.acfn === 'premending'){ hlOpenPremiumEnding_(); return; } if(c.dataset.acfn === 'studentpreview'){ (async () => { if(await customConfirm('Start Student preview? The app will look exactly like it does for a free student: no admin buttons, Premium locks and free limits. Press Exit at the top to come back.')) hlSetStudentPreview_(true); })(); return; } if(c.dataset.acfn === 'search'){ hlOpenAdminSearch_(); return; } if(c.dataset.acfn === 'seccenter'){ hlOpenSecurityCenter_(); return; } if(c.dataset.acfn === 'backup'){ hlOpenBackup_(); return; } if(c.dataset.acfn === 'report'){ hlOpenContentReport_(); return; } if(c.dataset.acfn === 'stats'){ hlOpenQuestionStats_(); return; } if(c.dataset.acfn === 'homelayout'){ hlOpenHomeLayout_(); return; } if(c.dataset.acfn === 'slides'){ hlOpenContentManager_('__cmall', Math.max(0, HL_ALL_CONTENT_TABS_.indexOf('Home Carousel'))); return; } window.hlNavFromProfile_ = true; const b = document.getElementById(c.dataset.acgo); if(b) b.click(); }));
+document.querySelectorAll('#adminCenterScreen [data-acgo], #adminCenterScreen [data-acfn]').forEach(c => c.addEventListener('click', () => { if(c.dataset.acfn === 'hidden'){ hlOpenHiddenQuestions_(); return; } if(c.dataset.acfn === 'library'){ hlOpenStudyLibrary_(); return; } if(c.dataset.acfn === 'subjects'){ hlOpenSubjects_(); return; } if(c.dataset.acfn === 'examrules'){ hlOpenExamRules_(); return; } if(c.dataset.acfn === 'pictures'){ hlOpenPictures_(); return; } if(c.dataset.acfn === 'freelimits'){ hlOpenFreeLimits_(); return; } if(c.dataset.acfn === 'praclimits'){ hlOpenPracticeLimits_(); return; } if(c.dataset.acfn === 'planset'){ hlOpenPlanSettings_(); return; } if(c.dataset.acfn === 'growth'){ hlOpenGrowth_(); return; } if(c.dataset.acfn === 'premending'){ hlOpenPremiumEnding_(); return; } if(c.dataset.acfn === 'studentpreview'){ (async () => { if(await customConfirm('Start Student preview? The app will look exactly like it does for a free student: no admin buttons, Premium locks and free limits. Press Exit at the top to come back.')) hlSetStudentPreview_(true); })(); return; } if(c.dataset.acfn === 'search'){ hlOpenAdminSearch_(); return; } if(c.dataset.acfn === 'seccenter'){ hlOpenSecurityCenter_(); return; } if(c.dataset.acfn === 'backup'){ hlOpenBackup_(); return; } if(c.dataset.acfn === 'report'){ hlOpenContentReport_(); return; } if(c.dataset.acfn === 'stats'){ hlOpenQuestionStats_(); return; } if(c.dataset.acfn === 'homelayout'){ hlOpenHomeLayout_(); return; } if(c.dataset.acfn === 'slides'){ hlOpenContentManager_('__cmall', Math.max(0, HL_ALL_CONTENT_TABS_.indexOf('Home Carousel'))); return; } window.hlNavFromProfile_ = true; const b = document.getElementById(c.dataset.acgo); if(b) b.click(); }));
 safeOn('hlAcSearch', 'input', () => {
   const q = String(document.getElementById('hlAcSearch').value || '').trim().toLowerCase(); let any = false;
   document.querySelectorAll('#adminCenterScreen .hl-ac-sec .hl-ac-card').forEach(c => { const hit = !q || c.textContent.toLowerCase().indexOf(q) >= 0; c.style.display = hit ? '' : 'none'; if(hit) any = true; });
@@ -36036,7 +36046,7 @@ function hlOpenPremiumEnding_(){
 // v734: Practice limits editor (owner). Backend action 'adminPracticeLimits' (read / save / reset). "N sets, then wait H hours", for three groups.
 function hlOpenPracticeLimits_(){
   const ov = hlMakeOverlay_('hlPlOverlay', 'flex-start');
-  const TIERS = [['premium', 'Premium students', 'Paid Premium', '#22C55E'], ['trial', 'Free trial', 'The first 48 hours, everything open', '#6D28D9'], ['free', 'Free students', 'After the trial ends', '#F59E0B']];
+  const TIERS = [['premium', 'Premium students', 'Paid Premium', '#22C55E'], ['trial', 'Free trial', 'The first ' + hlTrialLabel_(hlTrialHours_()) + ', everything open', '#6D28D9'], ['free', 'Free students', 'After the trial ends', '#F59E0B']];
   const KINDS = [['sets', 'Subject-wise sets', 'set'], ['rapid', 'Rapid Fire', 'round']];
   let defs = null;
   ov.innerHTML = '<div class="hl-us-wrap"><div class="hl-us-head"><h3><span aria-hidden="true">⏳</span> Practice limits</h3><p>How many sets or Rapid Fire rounds a student can start, then how long they wait. The wait is rolling: the next one opens that many hours after the oldest of the group. Owners are never limited.</p></div>'
@@ -36134,6 +36144,202 @@ function hlOpenFreeLimits_(){
     send('save', limits);
   };
   $('#flReset').onclick = async () => { if(await customConfirm('Put the free limits back to the usual 2 free Mock Tests, 1 a week, and 2 Past Question papers?')) send('reset'); };
+}
+// ==========================================================================================
+// v754 (Dec 2026): PLAN AND TRIAL + GROWTH AND REPORTS (owner only). Backend actions 'adminPlanSettings' (read / save / reset) and 'adminGrowth' (read only, counts only).
+// Plan and trial: the free-trial length and optional DAILY AI numbers for Premium students (blank = unlimited), with a read-only summary of what every group gets and buttons to the other limit editors.
+// Growth and reports: students, Premium and payments per day (graphs), total students over time, phones active per day, top screens, and a downloadable CSV report. No name, e-mail or phone is ever shown.
+// ==========================================================================================
+const HL_MON_ = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function hlDayText_(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? HL_MON_[+m[2] - 1] + ' ' + (+m[3]) : String(s || '').slice(0, 10); }
+function hlNiceTop_(m){ if(!(m > 5)) return 5; const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+function hlChartSvg_(kind, vals, labels, color, noun){   // kind 'bar' or 'line'; null / bad numbers are drawn as 0
+  const n = vals.length; if(!n) return '';
+  const W = 320, H = 120, L = 34, R = 6, T = 8, B = 20, iw = W - L - R, ih = H - T - B;
+  const nums = vals.map(v => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0), top = hlNiceTop_(Math.max.apply(null, nums));
+  const y = v => T + ih - (v / top) * ih, xi = i => L + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + noun + ' chart" style="display:block; max-width:100%; color:var(--ink-soft-on-elevated);">';
+  (top <= 5 ? [0, top] : [0, top / 2, top]).forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".2"/><text x="' + (L - 4) + '" y="' + (y(v) + 3) + '" font-size="9" text-anchor="end" fill="currentColor">' + Math.round(v).toLocaleString('en-US') + '</text>'; });
+  if(kind === 'bar'){
+    const bw = iw / n;
+    nums.forEach((v, i) => { const h = v > 0 ? Math.max(1.5, (v / top) * ih) : 0; g += '<rect x="' + (L + i * bw + bw * 0.12).toFixed(2) + '" y="' + (T + ih - h).toFixed(2) + '" width="' + Math.max(1, bw * 0.76).toFixed(2) + '" height="' + h.toFixed(2) + '" rx="1.5" fill="' + color + '"><title>' + hlEsc(labels[i]) + ': ' + v.toLocaleString('en-US') + '</title></rect>'; });
+  } else {
+    const pts = nums.map((v, i) => xi(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+    g += '<polygon points="' + xi(0).toFixed(1) + ',' + (T + ih) + ' ' + pts + ' ' + xi(n - 1).toFixed(1) + ',' + (T + ih) + '" fill="' + color + '" fill-opacity=".14"/><polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"/>';
+    nums.forEach((v, i) => { if(n <= 31 || i === n - 1) g += '<circle cx="' + xi(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="' + (i === n - 1 ? 3 : 1.8) + '" fill="' + color + '"><title>' + hlEsc(labels[i]) + ': ' + v.toLocaleString('en-US') + '</title></circle>'; });
+  }
+  const bwx = iw / n, cx = i => kind === 'bar' ? L + i * bwx + bwx / 2 : xi(i);
+  [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i).forEach((i, k, a) => { g += '<text x="' + cx(i).toFixed(1) + '" y="' + (H - 5) + '" font-size="9" fill="currentColor" text-anchor="' + (i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle')) + '">' + hlEsc(labels[i]) + '</text>'; });
+  return g + '</svg>';
+}
+async function hlOpenPlanSettings_(){
+  if(!hlAdminModeOn_()) return; hlOvStyle_();
+  const ov = hlMakeOverlay_('hlPlanOverlay', 'flex-start'); ov.textContent = ''; ov.setAttribute('data-hl-notext', '1');
+  const S = 'color:var(--ink-soft-on-elevated);', T = 'color:var(--ink-on-elevated);';
+  const F = 'padding:8px; border:1.5px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); font-size:14px; box-sizing:border-box; width:88px;';
+  const mk = (tag, css, text, id) => { const e = document.createElement(tag); if(css) e.style.cssText = css; if(text != null) e.textContent = text; if(id) e.id = id; return e; };
+  const card = mk('div', 'background:var(--panel-elevated); border-radius:14px; padding:16px; width:100%; max-width:520px; margin:8px 0; ' + T);
+  card.appendChild(mk('div', 'font-size:15px; font-weight:800;', 'Plan and trial'));
+  card.appendChild(mk('div', 'font-size:12px; margin:4px 0 10px; ' + S, 'The free trial and the daily numbers for Premium students. Free students\' numbers are in the other editors (buttons at the bottom). Owner accounts are never limited.'));
+  const msg = mk('div', 'font-size:12.5px; min-height:18px; margin-bottom:8px; font-weight:700;', 'Loading…'); card.appendChild(msg);
+  const box = (title, note) => { const b = mk('div', 'border:1px solid var(--line); border-radius:10px; padding:10px; margin:0 0 10px;'); b.appendChild(mk('div', 'font-weight:800; font-size:13px;', title)); b.appendChild(mk('div', 'font-size:12px; margin:3px 0 8px; ' + S, note)); card.appendChild(b); return b; };
+  const num = (id, ph, mx) => { const i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.max = String(mx); i.step = '1'; i.id = id; i.placeholder = ph; i.disabled = true; i.style.cssText = F; return i; };
+  const trialBox = box('Free trial length', 'How long a new student has everything open. Usual: 2 days (48 hours). Longest: 30 days. A change applies to EVERY student at once, also to students who are already inside their trial.');
+  const trRow = mk('div', 'display:flex; gap:8px; align-items:center; flex-wrap:wrap;');
+  const dIn = num('plDays', '2', 30), hIn = num('plHours', '0', 23);
+  trRow.appendChild(dIn); trRow.appendChild(mk('span', 'font-size:13px;', 'days')); trRow.appendChild(hIn); trRow.appendChild(mk('span', 'font-size:13px;', 'hours')); trialBox.appendChild(trRow);
+  const prev = mk('div', 'font-size:12.5px; margin-top:8px; font-weight:700;', ''); trialBox.appendChild(prev);
+  const aiBox = box('Premium students: daily AI numbers', 'Leave a box EMPTY for unlimited (the usual). A number limits each Premium student per day (resets at Nepal midnight). 0 = no AI use for Premium.');
+  const AI = [['chat', 'AI Assistant chat messages'], ['notesAi', 'AI note actions'], ['flashcardGen', 'AI flashcard generations'], ['answerCheck', 'AI answer checks']], aiIn = {};
+  AI.forEach(([k, label]) => { const r = mk('div', 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0;'); r.appendChild(mk('span', 'font-size:13px;', label)); const i = num('plAi_' + k, 'unlimited', 5000); i.style.width = '110px'; aiIn[k] = i; r.appendChild(i); aiBox.appendChild(r); });
+  const btnRow = mk('div', 'display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 12px;');
+  const mkBtn = (label, ghost) => { const b = mk('button', 'margin:0; width:auto; padding:8px 14px; font-size:12.5px;' + (ghost ? ' background:transparent; color:var(--ink-on-elevated); border:1.5px solid var(--line);' : ''), label); b.type = 'button'; b.className = 'calc-btn'; return b; };
+  const saveB = mkBtn('Save', false), resetB = mkBtn('Go back to the usual', true), closeB = mkBtn('Close', true); saveB.disabled = true; resetB.disabled = true;
+  [saveB, resetB, closeB].forEach(b => btnRow.appendChild(b)); card.appendChild(btnRow);
+  card.appendChild(mk('div', 'font-size:13px; font-weight:800; margin:4px 0 4px;', 'What each group gets right now'));
+  const sum = mk('div', 'font-size:12.5px;'); card.appendChild(sum);
+  const edRow = mk('div', 'display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;');
+  [['Free plan limits', hlOpenFreeLimits_], ['AI limits (free)', hlOpenAdminAiLimits_], ['Practice limits', hlOpenPracticeLimits_]].forEach(([l, fn]) => { const b = mkBtn(l, true); b.onclick = () => { ov.remove(); try{ fn(); }catch(e){} }; edRow.appendChild(b); });
+  card.appendChild(edRow); ov.appendChild(card);
+  closeB.onclick = () => ov.remove();
+  const totalHours = () => { const d = parseInt(dIn.value, 10), h = parseInt(hIn.value, 10); return (Number.isInteger(d) ? d : 0) * 24 + (Number.isInteger(h) ? h : 0); };
+  const showPrev = () => { const t = totalHours(); prev.textContent = (t >= 1 && t <= 720) ? '= ' + t + ' hours in total (' + hlTrialLabel_(t) + ')' : 'The trial must be between 1 hour and 30 days.'; };
+  dIn.oninput = hIn.oninput = showPrev;
+  const fillForm = (st) => { const t = st.trialHours; dIn.value = String(Math.floor(t / 24)); hIn.value = String(t % 24); AI.forEach(([k]) => { aiIn[k].value = (typeof st.premiumAi[k] === 'number') ? String(st.premiumAi[k]) : ''; }); [dIn, hIn].concat(Object.values(aiIn)).forEach(i => { i.disabled = false; }); saveB.disabled = false; resetB.disabled = false; showPrev(); try{ localStorage.setItem('hl_trial_hours', String(t)); }catch(e){} };
+  const addRow = (k, v) => { const r = mk('div', 'display:flex; gap:8px; padding:6px 0; border-top:1px solid var(--line);'); r.appendChild(mk('div', 'flex:0 0 34%; font-weight:800;', k)); r.appendChild(mk('div', 'flex:1; word-break:break-word; ' + S, v)); sum.appendChild(r); };
+  const prac = (r) => r === null ? 'no limit' : (r && r.n ? r.n + ' then wait ' + r.hours + ' h' : '—');
+  const paintSummary = (plan, fr, ai, pr) => {
+    sum.textContent = '';
+    addRow('Free trial', plan ? hlTrialLabel_(plan.trialHours) + ', everything open' : '—');
+    addRow('Premium', 'Practice: ' + (pr && pr.limits ? 'sets ' + prac(pr.limits.sets.premium) + ' · Rapid Fire ' + prac(pr.limits.rapid.premium) : '—') + '\nAI per day: ' + (plan ? AI.map(([k, l]) => l.replace('AI ', '').replace(' messages', '') + ' ' + (typeof plan.premiumAi[k] === 'number' ? plan.premiumAi[k] : 'unlimited')).join(' · ') : '—'));
+    addRow('Free student', fr && fr.limits ? 'Mock Tests: first ' + fr.limits.mockFree + ', then ' + fr.limits.mockWeekly + ' a week · Past papers: ' + fr.limits.pastFree : '—');
+    addRow('Free: AI per day', ai && ai.limits ? 'chat ' + ai.limits.chat + ' · notes ' + ai.limits.notesAi + ' · flashcards ' + ai.limits.flashcardGen + ' · answer checks ' + ai.limits.answerCheck : '—');
+    addRow('Practice (trial / free)', pr && pr.limits ? 'Sets: trial ' + prac(pr.limits.sets.trial) + ', free ' + prac(pr.limits.sets.free) + '\nRapid Fire: trial ' + prac(pr.limits.rapid.trial) + ', free ' + prac(pr.limits.rapid.free) : '—');
+    sum.querySelectorAll('div > div:last-child').forEach(e => { e.style.whiteSpace = 'pre-line'; });
+  };
+  let plan = null;
+  const loadAll = async () => {
+    const calls = [{ action: 'adminPlanSettings', mode: 'read' }, { action: 'adminFreeLimits', mode: 'read' }, { action: 'adminAiLimits', mode: 'read' }, { action: 'adminPracticeLimits', mode: 'read' }];
+    const rs = await Promise.all(calls.map(c => hlCmPost_(c).catch(() => null)));
+    if(rs[0] && rs[0].ok){ plan = rs[0].settings; fillForm(plan); msg.textContent = 'Change a number and press Save.'; }
+    else msg.textContent = rs[0] ? (hlCmErrorText_(rs[0]) + ' If this keeps happening, the backend may be older than v105 (see Backend check).') : 'Could not reach the server.';
+    paintSummary(plan, rs[1] && rs[1].ok ? rs[1] : null, rs[2] && rs[2].ok ? rs[2] : null, rs[3] && rs[3].ok ? rs[3] : null);
+  };
+  const send = async (payload) => {
+    saveB.disabled = true; resetB.disabled = true; msg.textContent = 'Saving…'; let r = null;
+    try{ r = await hlCmPost_(payload); }catch(e){}
+    if(r && r.ok){ msg.textContent = 'Saved ✓ Students get the new numbers within a minute.'; await loadAll(); }
+    else { saveB.disabled = false; resetB.disabled = false; msg.textContent = r ? (r.message || hlCmErrorText_(r)) : 'Could not reach the server. Nothing was changed.'; }
+  };
+  saveB.onclick = async () => {
+    const t = totalHours(); if(!(t >= 1 && t <= 720)){ msg.textContent = 'The trial must be between 1 hour and 30 days.'; return; }
+    const premiumAi = {}; let bad = '';
+    AI.forEach(([k, l]) => { const v = aiIn[k].value.trim(); if(v === '') return; if(!/^\d{1,4}$/.test(v) || Number(v) > 5000) bad = 'Premium numbers must be empty (unlimited) or a whole number from 0 to 5000.'; premiumAi[k] = Number(v); });
+    if(bad){ msg.textContent = bad; return; }
+    const lim = Object.keys(premiumAi).length;
+    if(!(await customConfirm('Save?\n\nFree trial: ' + hlTrialLabel_(t) + ' (for every student, including those already in their trial).\nPremium daily AI numbers: ' + (lim ? lim + ' feature(s) limited' : 'all unlimited') + '.'))) return;
+    send({ action: 'adminPlanSettings', mode: 'save', settings: { trialHours: t, premiumAi } });
+  };
+  resetB.onclick = async () => { if(await customConfirm('Go back to the usual: free trial 2 days (48 hours) and unlimited AI for Premium?')) send({ action: 'adminPlanSettings', mode: 'reset' }); };
+  loadAll();
+}
+function hlOpenGrowth_(){
+  if(!hlAdminModeOn_()) return; hlOvStyle_();
+  const ov = hlMakeOverlay_('hlGrowthOverlay', 'flex-start'); ov.textContent = ''; ov.setAttribute('data-hl-notext', '1');
+  const S = 'color:var(--ink-soft-on-elevated);', T = 'color:var(--ink-on-elevated);';
+  const mk = (tag, css, text, id) => { const e = document.createElement(tag); if(css) e.style.cssText = css; if(text != null) e.textContent = text; if(id) e.id = id; return e; };
+  const card = mk('div', 'background:var(--panel-elevated); border-radius:14px; padding:16px; width:100%; max-width:560px; margin:8px 0; ' + T);
+  card.appendChild(mk('div', 'font-size:15px; font-weight:800;', 'Growth and reports'));
+  const when = mk('div', 'font-size:12px; margin:3px 0 10px; ' + S, 'Loading…'); card.appendChild(when);
+  let rangeDays = 30, last = null, busy = false;
+  const rangeRow = mk('div', 'display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:10px;'); rangeRow.appendChild(mk('span', 'font-size:12px; font-weight:800;', 'Show:'));
+  const rbtn = [7, 14, 30, 90].map(n => { const b = mk('button', 'margin:0; padding:6px 10px; font-size:12px; width:auto; border:1.5px solid var(--line); background:transparent; color:var(--ink-on-elevated);', n + ' days'); b.type = 'button'; b.dataset.n = String(n); rangeRow.appendChild(b); return b; });
+  card.appendChild(rangeRow);
+  const body = mk('div', ''); card.appendChild(body);
+  const info = mk('div', 'font-size:12.5px; margin-top:10px; min-height:18px;'); card.appendChild(info);
+  const mkBtn = (label, ghost) => { const b = mk('button', 'width:100%; margin:8px 0 0;' + (ghost ? ' background:transparent; color:var(--ink-on-elevated); border:1.5px solid var(--line);' : ''), label); b.type = 'button'; b.className = 'calc-btn'; return b; };
+  const refresh = mkBtn('Refresh', false), csvB = mkBtn('Download full report (CSV)', true), dashB = mkBtn('Open the Dashboard', true), closeB = mkBtn('Close', true);
+  [refresh, csvB, dashB, closeB].forEach(b => card.appendChild(b)); ov.appendChild(card);
+  closeB.onclick = () => ov.remove(); dashB.onclick = () => { ov.remove(); hlOpenAdminDashboard_(); };
+  const mark = () => rbtn.forEach(b => { const on = b.dataset.n === String(rangeDays); b.style.background = on ? 'var(--navy)' : 'transparent'; b.style.color = on ? '#fff' : 'var(--ink-on-elevated)'; });
+  rbtn.forEach(b => b.onclick = () => { const n = parseInt(b.dataset.n, 10); if(n === rangeDays || busy) return; rangeDays = n; mark(); load(); });
+  const sumN = a => a.reduce((t, v) => t + ((typeof v === 'number' && isFinite(v)) ? v : 0), 0);
+  const tile = (label, value, sub) => { const t = mk('div', 'border:1px solid var(--line); border-radius:10px; padding:10px;'); t.appendChild(mk('div', 'font-size:20px; font-weight:800;', value)); t.appendChild(mk('div', 'font-size:12px; ' + S, label)); if(sub) t.appendChild(mk('div', 'font-size:11px; margin-top:2px; ' + S, sub)); return t; };
+  const chartCard = (title, sub, svg) => { const c = mk('div', 'border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:10px;'); c.appendChild(mk('div', 'font-weight:800; font-size:13px;', title)); c.appendChild(mk('div', 'font-size:12px; margin:2px 0 6px; ' + S, sub)); const h = mk('div', ''); h.innerHTML = svg; c.appendChild(h); return c; };
+  const render = (d) => {
+    last = d; body.textContent = '';
+    const N = d.labels.length, weekly = d.step === 7, unit = weekly ? 'week' : 'day';
+    const lab = d.labels.map(x => (weekly ? 'wk ' : '') + hlDayText_(x));
+    const joined = d.joined, prem = d.premiumNew, pc = d.payCount, pn = d.payNpr;
+    const partial = joined.some(v => v === null) || prem.some(v => v === null);
+    const eng = (d.engagement && d.engagement.usage && Array.isArray(d.engagement.usage.days)) ? d.engagement.usage : null;
+    const pct = (a, b) => (typeof a === 'number' && typeof b === 'number' && b > 0) ? (Math.round((a / b) * 1000) / 10) + '%' : '—';
+    const grid = mk('div', 'display:grid; grid-template-columns:1fr 1fr; gap:8px;');
+    grid.appendChild(tile('Students (all)', hlDashNum_(d.students))); grid.appendChild(tile('Premium students', hlDashNum_(d.premium), 'Premium share: ' + pct(d.premium, d.students)));
+    grid.appendChild(tile('In free trial now', hlDashNum_(d.trialNow), 'trial = ' + hlTrialLabel_(d.trialHours)));
+    grid.appendChild(tile('New students (' + rangeDays + ' days)', hlDashNum_(sumN(joined))));
+    grid.appendChild(tile('Premium activations (' + rangeDays + ' days)', hlDashNum_(sumN(prem)), 'new + renewals'));
+    grid.appendChild(tile('Payments (' + rangeDays + ' days)', hlDashNum_(sumN(pc)), 'NPR ' + hlDashNum_(sumN(pn))));
+    body.appendChild(grid);
+    // Premium / not Premium split bar
+    if(typeof d.students === 'number' && d.students > 0 && typeof d.premium === 'number'){
+      const pp = Math.min(100, Math.max(0, (d.premium / d.students) * 100)), sb = mk('div', 'margin-top:10px;');
+      sb.appendChild(mk('div', 'font-size:12px; font-weight:800; margin-bottom:4px;', 'Premium and the rest'));
+      const bar = mk('div', 'display:flex; height:12px; border-radius:6px; overflow:hidden; background:rgba(148,163,184,.35);'); bar.appendChild(mk('div', 'width:' + pp.toFixed(1) + '%; background:#22C55E;')); sb.appendChild(bar);
+      sb.appendChild(mk('div', 'font-size:11.5px; margin-top:4px; ' + S, hlDashNum_(d.premium) + ' Premium · ' + hlDashNum_(Math.max(0, d.students - d.premium)) + ' not Premium (free or trial)')); body.appendChild(sb);
+    }
+    // total students over time (worked out backwards from today's total)
+    if(typeof d.students === 'number'){
+      const tot = new Array(N); let run = d.students; for(let i = N - 1; i >= 0; i--){ tot[i] = Math.max(0, run); run -= (typeof joined[i] === 'number' ? joined[i] : 0); }
+      body.appendChild(chartCard('Total students over time', 'Now ' + hlDashNum_(d.students) + '; ' + (tot[0] != null ? 'at the start of this period about ' + hlDashNum_(tot[0] - (typeof joined[0] === 'number' ? joined[0] : 0)) : ''), hlChartSvg_('line', tot, lab, '#0EA5E9', 'Total students')));
+    }
+    body.appendChild(chartCard('New students per ' + unit, hlDashNum_(sumN(joined)) + ' joined in ' + rangeDays + ' days', hlChartSvg_('bar', joined, lab, '#14B8A6', 'New students')));
+    body.appendChild(chartCard('Premium activations per ' + unit, hlDashNum_(sumN(prem)) + ' in ' + rangeDays + ' days (a renewal counts again)', hlChartSvg_('bar', prem, lab, '#22C55E', 'Premium activations')));
+    body.appendChild(chartCard('Payments per ' + unit, hlDashNum_(sumN(pc)) + ' payments · NPR ' + hlDashNum_(sumN(pn)), hlChartSvg_('bar', pc, lab, '#F59E0B', 'Payments')));
+    if(eng){
+      const days = eng.days, dv = days.map(x => Number(x.devices) || 0), dl = days.map(x => hlDayText_(x.date));
+      const avg = dv.length ? Math.round(sumN(dv) / dv.length) : 0, peak = dv.length ? Math.max.apply(null, dv) : 0, opens = sumN(days.map(x => Number(x.opens) || 0));
+      body.appendChild(chartCard('Active phones per day (engagement)', 'Average ' + hlDashNum_(avg) + ' a day · best day ' + hlDashNum_(peak) + ' · today ' + hlDashNum_(eng.todayDevices) + ' (' + pct(eng.todayDevices, d.students) + ' of all students)', hlChartSvg_('bar', dv, dl, '#8B5CF6', 'Active phones')));
+      const eg = mk('div', 'display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;');
+      eg.appendChild(tile('App opens (' + rangeDays + ' days)', hlDashNum_(opens), dv.length && sumN(dv) ? (Math.round((opens / sumN(dv)) * 10) / 10) + ' opens per phone-day' : ''));
+      eg.appendChild(tile('Errors (' + rangeDays + ' days)', hlDashNum_(d.engagement.errors && d.engagement.errors.inRange)));
+      body.appendChild(eg);
+      if(Array.isArray(eng.topScreens) && eng.topScreens.length){
+        const tsC = mk('div', 'border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:10px;'); tsC.appendChild(mk('div', 'font-weight:800; font-size:13px; margin-bottom:6px;', 'Most used screens (yesterday and before)'));
+        const mx = Math.max.apply(null, eng.topScreens.map(x => Number(x.views) || 0).concat([1]));
+        eng.topScreens.slice(0, 8).forEach(x => { const r = mk('div', 'margin:4px 0; font-size:12px;'); r.appendChild(mk('div', 'display:flex; justify-content:space-between; gap:8px;', '')); r.firstChild.appendChild(mk('span', 'word-break:break-word;', String(x.screen || '').slice(0, 40))); r.firstChild.appendChild(mk('span', S, hlDashNum_(Number(x.views) || 0))); const b = mk('div', 'height:5px; border-radius:3px; margin-top:2px; background:#8B5CF6; width:' + Math.max(2, ((Number(x.views) || 0) / mx) * 100).toFixed(1) + '%;'); r.appendChild(b); tsC.appendChild(r); });
+        body.appendChild(tsC);
+      }
+    } else body.appendChild(mk('div', 'font-size:12px; margin-top:10px; ' + S, 'Phone activity numbers are switched off or not available yet.'));
+    body.appendChild(mk('div', 'font-size:11.5px; line-height:1.55; margin-top:12px; ' + S, 'How to read this: "New students" counts students whose account was made that day (Nepal time); students without a saved join date are not in the daily bars' + (partial ? '. Some counts could not be read just now (shown as 0): press Refresh in a minute' : '') + '. "Premium activations" counts the day Premium was switched on, so a renewal counts again. "Active phones" counts different phones that opened the app that day (one student with two phones counts twice). Payments are the ones the server confirmed. Numbers are remembered for 10 minutes. Nobody\'s name, e-mail or phone number is shown here.'));
+  };
+  const load = async () => {
+    if(busy) return; busy = true; refresh.disabled = true; info.textContent = 'Loading… this can take up to 20 seconds.'; mark();
+    let d = null; try{ d = await hlCmPost_({ action: 'adminGrowth', days: rangeDays }); }catch(e){ d = null; }
+    busy = false; refresh.disabled = false;
+    if(!d || !d.ok){ info.textContent = (d ? hlCmErrorText_(d) : 'The server did not answer. Check the internet and try again.') + (d ? ' If this keeps happening, the backend may be older than v105 (see Backend check).' : ''); when.textContent = ''; return; }
+    info.textContent = ''; when.textContent = 'Counted ' + hlLogTimeText_(d.countedAt) + ' · Nepal days · remembered for 10 minutes';
+    try{ render(d); }catch(e){ body.textContent = ''; info.textContent = 'The graphs could not be drawn. Please press Refresh.'; }
+  };
+  refresh.onclick = load;
+  csvB.onclick = () => {
+    try{
+      const d = last; if(!d || !d.labels){ info.textContent = 'Nothing to download yet. Wait for the numbers to load.'; return; }
+      const eng = d.engagement && d.engagement.usage && Array.isArray(d.engagement.usage.days) ? d.engagement.usage.days : null, errBy = {};
+      ((d.engagement && d.engagement.errors && d.engagement.errors.days) || []).forEach(x => { if(x && x.date) errBy[String(x.date)] = Number(x.errors) || 0; });
+      const cl = v => (typeof v === 'number' && isFinite(v)) ? v : 0, dt = v => String(v || '').replace(/[^0-9-]/g, '');
+      const engBy = {}; (eng || []).forEach(x => { engBy[dt(x.date)] = x; });
+      const rows = [d.step === 7 ? ['Week starting', 'New students', 'Premium activations', 'Payments', 'Payments NPR'] : ['Date', 'New students', 'Premium activations', 'Payments', 'Payments NPR', 'Active phones', 'App opens', 'Errors']];
+      d.labels.forEach((l, i) => { const k = dt(l), r = [k, cl(d.joined[i]), cl(d.premiumNew[i]), cl(d.payCount[i]), cl(d.payNpr[i])]; if(d.step !== 7){ const e = engBy[k] || {}; r.push(cl(Number(e.devices)), cl(Number(e.opens)), errBy[k] || 0); } rows.push(r); });
+      if(d.step === 7 && eng){ rows.push([]); rows.push(['Date', 'Active phones', 'App opens', 'Errors']); eng.forEach(x => rows.push([dt(x.date), cl(Number(x.devices)), cl(Number(x.opens)), errBy[dt(x.date)] || 0])); }
+      rows.push([]); rows.push(['Total students now', cl(d.students)]); rows.push(['Premium students now', cl(d.premium)]); rows.push(['In free trial now', cl(d.trialNow)]);
+      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\r\n') + '\r\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob), el = document.createElement('a');
+      el.href = url; el.download = 'health-loksewa-growth-' + dt(d.labels[0]) + '-to-' + dt(d.labels[d.labels.length - 1]) + '.csv'; document.body.appendChild(el); el.click(); setTimeout(() => { el.remove(); URL.revokeObjectURL(url); }, 1500);
+      info.textContent = 'Report downloaded. Open it in Excel or Google Sheets.';
+    }catch(err){ info.textContent = 'The report could not be made. Please try again.'; }
+  };
+  mark(); load();
 }
 function hlOpenStudyLibrary_(){
   let modal = document.getElementById('hlAdminEditModal'); if(modal) modal.remove();
@@ -37805,7 +38011,7 @@ async function sendChatMessage(){
   if(window.checkAndIncrementChatCount){
     const limitCheck = await window.checkAndIncrementChatCount();
     if(!limitCheck.allowed){
-      appendBubble('ai', hlAiLimitText_('chat', limitCheck.limit) + ' 💎');
+      appendBubble('ai', hlAiLimitText_('chat', limitCheck.limit, limitCheck.premium) + ' 💎');
       return;
     }
   }
@@ -37924,7 +38130,7 @@ async function submitAnswerCheck(){
     const limitCheck = await window.checkAndIncrementAiFeatureUsage('answerCheck', 2);
     if(!limitCheck.allowed){
       resultWrap.style.display = 'block';
-      resultWrap.innerHTML = `<div class="content-card"><p style="color:var(--wrong); font-size:13.5px;">${hlEsc(hlAiLimitText_('answerCheck', limitCheck.limit))} 💎</p></div>`;
+      resultWrap.innerHTML = `<div class="content-card"><p style="color:var(--wrong); font-size:13.5px;">${hlEsc(hlAiLimitText_('answerCheck', limitCheck.limit, limitCheck.premium))} 💎</p></div>`;
       submitBtn.disabled = false; submitBtn.textContent = 'Check My Answer';
       return;
     }
