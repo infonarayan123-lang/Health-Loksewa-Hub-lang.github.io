@@ -10,7 +10,7 @@
     lang:     true,   /* true = every visitor sees the English / नेपाली button (turn on after the Nepali has been checked) */
     apkUrl:   '',                                                            /* a direct link to the APK file, when you have one */
     playUrl:  '',                                                            /* your Google Play link, when you have one */
-    api:      'https://script.google.com/macros/s/AKfycbzi3jXFZBOLPef9lA2--JT4ApsbTEG44ekplM8o1axL7K5mY4NPyCeEDX8PWaiyB3Dj2w/exec'
+    api:      'https://script.google.com/macros/s/AKfycbyieZI953AAFalUBdum3i4T60b5JRDLftdtd4VzrdSD0eSm0icg13LxEOEH92437oeU0w/exec'
   };
   /* ======= nothing below needs editing ======= */
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1104,6 +1104,7 @@
     var b = document.createElement('button'); b.type = 'button'; b.id = 'siBtn'; b.className = 'btn btn-ghost btn-sm'; b.setAttribute('aria-haspopup', 'dialog'); b.textContent = stored ? 'Hi, ' + stored : 'Sign in';
     li.appendChild(b); ul.appendChild(li);   /* after the Open the app item */
     var loading = null;
+    function siFail(btn){ var old = btn.textContent; btn.textContent = 'Opening the app to sign in…'; btn.disabled = true; setTimeout(function(){ if(https(SITE.appUrl)) location.href = SITE.appUrl; else { btn.disabled = false; btn.textContent = old; } }, 1600); }
     function load(){
       if(window.HLAuth) return Promise.resolve(window.HLAuth);
       if(!loading) loading = new Promise(function(res, rej){ var s = document.createElement('script'); s.src = 'auth.js'; s.onload = function(){ if(window.HLAuth) res(window.HLAuth); else { loading = null; rej(); } }; s.onerror = function(){ loading = null; rej(); }; document.head.appendChild(s); });
@@ -1111,7 +1112,7 @@
     }
     b.addEventListener('click', function(){
       b.disabled = true;
-      load().then(function(a){ b.disabled = false; a.open(b); }, function(){ b.disabled = false; if(https(SITE.appUrl)) location.href = SITE.appUrl; });   /* if the sign-in program cannot load, the app's own sign-in is always there */
+      load().then(function(a){ b.disabled = false; a.open(b); }, function(){ b.disabled = false; siFail(b); });   /* if the sign-in program cannot load, say so, then open the app, where sign-in is always there */
     });
     /* the same two buttons in the HEADER BAR (beside Menu), so nobody has to open the menu to find them */
     var bar = document.querySelector('header.site .bar'), tg = document.getElementById('navToggle');
@@ -1119,7 +1120,7 @@
       var sb = document.createElement('div'); sb.className = 'si-bar'; var app = ul.querySelector('a[data-app]');
       if(app){ var oa = app.cloneNode(true); oa.className += ' si-open'; sb.appendChild(oa); }
       var t2 = document.createElement('button'); t2.type = 'button'; t2.id = 'siTop'; t2.className = 'btn btn-ghost btn-sm si-top'; t2.setAttribute('aria-haspopup', 'dialog'); t2.textContent = b.textContent; sb.appendChild(t2); bar.insertBefore(sb, tg);
-      t2.addEventListener('click', function(){ t2.disabled = true; load().then(function(a){ t2.disabled = false; a.open(t2); }, function(){ t2.disabled = false; if(https(SITE.appUrl)) location.href = SITE.appUrl; }); });
+      t2.addEventListener('click', function(){ t2.disabled = true; load().then(function(a){ t2.disabled = false; a.open(t2); }, function(){ t2.disabled = false; siFail(t2); }); });
       var root = document.documentElement, ft = null;
       /* WIDE SCREENS show the full menu bar (page links, then Open the app, then Sign in); if it does not fit (very large text, a long name, Nepali) the compact header is used instead */
       function fit(){ root.classList.remove('hl-narrow'); if(!window.matchMedia || !window.matchMedia('(min-width:1340px)').matches) return; if(bar.scrollWidth > bar.clientWidth + 1 || bar.getBoundingClientRect().height > 84) root.classList.add('hl-narrow'); }
