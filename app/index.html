@@ -17536,6 +17536,7 @@ async function hlContentFetch_(url, init){
   if(data && !Array.isArray(data) && typeof data.error === 'string'){
     if(data.error === 'practiceLimit'){ hlPracShowLimit_({ kind: data.kind || 'sets', tier: data.tier, waitMs: data.waitMs, minutes: data.minutes, n: data.n, hours: data.hours }); const pe = new Error('Practice limit reached.'); pe.hlRefusal = true; pe.hlPractice = data; throw pe; }
     if(data.error === 'rateLimited') hlRefuse_('You have loaded a lot of questions in a short time. Please wait ' + hlWaitText_(data.minutes) + ' and try again.');
+    if(data.error === 'blocked'){ try{ hlSetBlocked_(window.currentUser && window.currentUser.uid, true); }catch(e){} }
     if(data.error === 'loginRequired') hlRefuse_('Please close the app completely and open it again, then try once more.');
     throw new Error('Could not load the questions right now. Please try again.');
   }
@@ -29337,6 +29338,33 @@ function queueModal(runModal){
   modalQueue = result.catch(() => {});
   return result;
 }
+// v758: asks the owner to type a short reason (3 to 120 letters) before a Premium change. Returns the reason, or null if cancelled. The reason is saved in the Admin log.
+function hlAskReason_(title, text, hint){
+  return new Promise((resolve) => {
+    const bk = document.createElement('div'); bk.id = 'hlReasonBk';
+    bk.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:2147483000; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;';
+    const box = document.createElement('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.style.cssText = 'background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:16px; width:min(480px,100%); box-sizing:border-box; max-height:90vh; overflow:auto;';
+    const h = document.createElement('div'); h.style.cssText = 'font-weight:800; font-size:15px; margin-bottom:6px;'; h.textContent = title;
+    const t = document.createElement('div'); t.style.cssText = 'white-space:pre-wrap; font-size:13px; margin-bottom:10px; word-break:break-word;'; t.textContent = text;
+    const lb = document.createElement('label'); lb.style.cssText = 'display:block; font-size:12px; font-weight:700; margin-bottom:4px;'; lb.textContent = 'Reason (needed, 3 to 120 letters). It is saved in the Admin log.';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = hint || 'For example: paid by eSewa';
+    inp.style.cssText = 'width:100%; box-sizing:border-box; padding:10px; border:1.5px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); font-size:14px; margin:0;';
+    const row = document.createElement('div'); row.style.cssText = 'display:flex; gap:8px; margin-top:12px;';
+    const no = document.createElement('button'); no.type = 'button'; no.textContent = 'Cancel'; no.style.cssText = 'flex:1; margin:0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);';
+    const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Confirm'; ok.disabled = true; ok.style.cssText = 'flex:1; margin:0;';
+    row.appendChild(no); row.appendChild(ok); box.appendChild(h); box.appendChild(t); box.appendChild(lb); box.appendChild(inp); box.appendChild(row); bk.appendChild(box); document.body.appendChild(bk);
+    const done = (v) => { document.removeEventListener('keydown', onKey, true); bk.remove(); resolve(v); };
+    const onKey = (e) => { if(e.key === 'Escape'){ e.stopPropagation(); done(null); } };
+    document.addEventListener('keydown', onKey, true);
+    inp.addEventListener('input', () => { ok.disabled = inp.value.trim().length < 3; });
+    inp.addEventListener('keydown', (e) => { if(e.key === 'Enter' && !ok.disabled) done(inp.value.trim().slice(0, 120)); });
+    ok.onclick = () => { if(inp.value.trim().length >= 3) done(inp.value.trim().slice(0, 120)); };
+    no.onclick = () => done(null);
+    bk.addEventListener('click', (e) => { if(e.target === bk) done(null); });
+    setTimeout(() => { try{ inp.focus(); }catch(e){} }, 60);
+  });
+}
 function customConfirm(message){
   return queueModal(() => new Promise((resolve) => {
     document.getElementById('customConfirmText').textContent = message;
@@ -32553,13 +32581,21 @@ function hlOpenStudentDetail_(uid, onUser){
       + card('💳', 'PAYMENTS', d.payments.length ? d.payments.map(p => '<div style="font-size:12px; padding:3px 0;">' + hlEsc(p.time) + ' · ' + hlEsc(p.provider) + ' · <b>' + hlEsc(p.result) + '</b> · NPR ' + hlEsc(p.amount) + (p.months ? ' · ' + hlEsc(p.months) + ' mo' : '') + (p.until ? ' · until ' + hlEsc(p.until) : '') + '</div>').join('') : '<div style="font-size:12px; opacity:.7;">No payment found for this student.</div>', 3)
       + card('🎁', 'GIVE PREMIUM (gift)', '<div class="hl-sd-btns" style="margin-top:0;">' + [7, 15, 30, 60].map(n => '<button type="button" class="sdGift" data-d="' + n + '">+' + n + ' days</button>').join('') + '</div>'
         + '<div style="display:flex; gap:6px; margin-top:10px; align-items:center;"><input id="sdUntil" type="date" class="hl-sd-in" style="flex:1;"><button type="button" id="sdUntilGo" class="sec" style="margin:0; width:auto; padding:9px 12px; font-size:12.5px; border-radius:10px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">Until this day</button></div>'
-        + '<input id="sdReason" maxlength="80" placeholder="Reason (optional, saved in the log)" class="hl-sd-in" style="margin-top:8px;"><div style="font-size:12px; margin-top:6px; opacity:.65;">Time already paid for is never taken away.</div>', 4)
+        + '<input id="sdReason" maxlength="80" placeholder="Reason (needed, saved in the log)" class="hl-sd-in" style="margin-top:8px;"><div style="font-size:12px; margin-top:6px; opacity:.65;">Time already paid for is never taken away.</div>', 4)
+      + card('🚫', 'BLOCK', (d.blocked ? '<div style="font-size:13px; font-weight:800; color:#dc2626;">Blocked since ' + hlEsc(d.blocked.at || '') + '</div><div style="font-size:12.5px; margin-top:2px; word-break:break-word;">Reason: ' + hlEsc(d.blocked.reason || '') + '</div><div class="hl-sd-btns"><button type="button" id="sdBlk" class="sec">Unblock this student</button></div>' : '<div style="font-size:12.5px; opacity:.8;">A blocked student cannot use questions, AI, payments or any other server feature. You can unblock at any time. Owner accounts cannot be blocked.</div><div class="hl-sd-btns"><button type="button" id="sdBlk" style="background:#dc2626; color:#fff;">Block this student</button></div>'), 4)
       + card('📝', 'YOUR PRIVATE NOTES', '<textarea id="sdNote" rows="2" maxlength="300" placeholder="Only owners can see this. Up to 300 letters." class="hl-sd-in"></textarea><div class="hl-sd-btns"><button type="button" id="sdNoteGo">Add note</button></div>'
         + d.notes.map(n => '<div class="hl-sd-note"><small>' + hlEsc(n.time) + ' · ' + hlEsc(n.by) + '</small><br>' + hlEsc(n.note) + '</div>').join(''), 5) + '</div>';
     $('#sdRm').onclick = () => act({ op: 'resetMock' }, 'Reset this student\'s free Mock Test counter? They get the free Mock Tests again.');
     $('#sdRp').onclick = () => act({ op: 'resetPast' }, 'Reset this student\'s opened Past Question papers? They get the free papers again.');
-    modal.querySelectorAll('.sdGift').forEach(b => b.onclick = () => act({ op: 'gift', days: Number(b.dataset.d), reason: $('#sdReason').value.trim() }, 'Give ' + b.dataset.d + ' days of Premium to this student?'));
-    $('#sdUntilGo').onclick = () => { const v = $('#sdUntil').value; if(!v){ msg('Choose a date first.'); return; } act({ op: 'gift', until: v, reason: $('#sdReason').value.trim() }, 'Give Premium until ' + v + '?'); };
+    const needWhy = () => { const rs = $('#sdReason').value.trim(); if(rs.length < 3){ msg('Type a reason first (3 or more letters).'); try{ $('#sdReason').focus(); }catch(e){} return null; } return rs; };
+    modal.querySelectorAll('.sdGift').forEach(b => b.onclick = () => { const rs = needWhy(); if(rs) act({ op: 'gift', days: Number(b.dataset.d), reason: rs }, 'Give ' + b.dataset.d + ' days of Premium to this student?'); });
+    $('#sdBlk').onclick = async () => {
+      const blk = !!d.blocked;
+      const why = await hlAskReason_(blk ? 'Unblock this student?' : 'Block this student?', blk ? 'The student can use the app again right away.' : 'The student cannot use the app until you unblock them. The block works right away.', blk ? 'For example: mistake fixed' : 'For example: shared account, abuse');
+      if(!why) return;
+      act({ op: blk ? 'unblock' : 'block', reason: why }, null);
+    };
+    $('#sdUntilGo').onclick = () => { const v = $('#sdUntil').value; if(!v){ msg('Choose a date first.'); return; } const rs = needWhy(); if(rs) act({ op: 'gift', until: v, reason: rs }, 'Give Premium until ' + v + '?'); };
     $('#sdNoteGo').onclick = () => { const v = $('#sdNote').value.trim(); if(!v){ msg('Write a note first.'); return; } act({ op: 'note', note: v }, null); };
   }
   async function act(payload, ask){
@@ -32677,10 +32713,11 @@ function hlOpenAdminUsers_(){
     const b = e.target.closest('button.hl-us-btn'); if(!b) return;
     const i = +b.dataset.i, u = users[i], m = +b.dataset.m; if(!u) return;
     const revoke = (m === 0), who = (u.name || u.email) + ' (' + u.email + ')';
-    if(!(await customConfirm(revoke ? 'Remove Premium from ' + who + '?\n\nThey go back to the Free plan right away.' : 'Add ' + m + ' month' + (m > 1 ? 's' : '') + ' of Premium to ' + who + '?\n\nTime already paid for is kept; the new time is added on top.'))) return;
+    const reason = await hlAskReason_(revoke ? 'Remove Premium?' : 'Add Premium?', revoke ? 'Remove Premium from ' + who + '?\n\nThey go back to the Free plan right away.' : 'Add ' + m + ' month' + (m > 1 ? 's' : '') + ' of Premium to ' + who + '?\n\nTime already paid for is kept; the new time is added on top.', revoke ? 'For example: refund, or wrong account' : 'For example: paid by eSewa');
+    if(!reason) return;
     const row = b.closest('.hl-us-card'); row.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.textContent = 'Saving…'; say('Saving…');
     try{
-      const d = await post({ action: 'adminSetPremium', uid: u.uid, mode: revoke ? 'revoke' : 'extend', months: m });
+      const d = await post({ action: 'adminSetPremium', uid: u.uid, mode: revoke ? 'revoke' : 'extend', months: m, reason });
       if(d && d.ok && d.user){ users[i] = d.user; paint(u.uid); say(''); tell(revoke ? '✓ Premium removed from ' + (u.name || u.email) + '.' : '✓ Done. ' + (u.name || u.email) + ' has Premium until ' + (d.user.premiumExpiresAt || '') + '.'); }
       else { paint(); tell(errText(d), true); }
     }catch(err){ paint(); tell('Could not reach the server. Nothing was changed. Please check your connection.', true); }
@@ -33018,9 +33055,9 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v756'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v759'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
-  'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
+  'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
   'student-detail': 'Student page (Users and Premium > Details)', 'free-limits': 'Free plan limits', 'practice-limits': 'Practice limits (sets and Rapid Fire)', 'practice-limits-edit': 'Practice limits editor', 'premium-ending-list': 'Premium ending soon list', 'exam-settings': 'Exam rules: Mock Test size and Rapid Fire time', 'exam-rules': 'Exam rules: negative marking and pass mark', 'admin-pictures': 'Picture library with alt text',
@@ -34804,6 +34841,37 @@ function hlRoleChanged_(){
     if(active && active.id === 'quizScreen' && typeof quizQuestions !== 'undefined' && quizQuestions[currentIndex]) hlRenderAdminQuizControls_(quizQuestions[currentIndex]);
   }catch(e){}
 }
+// v759: BLOCKED STUDENTS. When the server answers { error: 'blocked' }, this phone remembers it and shows a full-screen notice. "Check again" asks the server again; if the owner unblocked the student, the app opens normally.
+function hlBlockedKey_(uid){ return 'hl_blocked_' + (uid || '_'); }
+function hlIsBlockedFlag_(uid){ try{ return localStorage.getItem(hlBlockedKey_(uid)) === '1'; }catch(e){ return false; } }
+function hlSetBlocked_(uid, on){
+  try{ if(on) localStorage.setItem(hlBlockedKey_(uid), '1'); else localStorage.removeItem(hlBlockedKey_(uid)); }catch(e){}
+  if(on) hlShowBlocked_(); else { const o = document.getElementById('hlBlockedScreen'); if(o) o.remove(); }
+}
+function hlShowBlocked_(){
+  if(document.getElementById('hlBlockedScreen')) return;
+  const o = document.createElement('div'); o.id = 'hlBlockedScreen'; o.setAttribute('role', 'alertdialog'); o.setAttribute('aria-modal', 'true');
+  o.style.cssText = 'position:fixed; inset:0; z-index:2147483100; background:var(--panel); color:var(--ink); display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; text-align:center; overflow:auto;';
+  const box = document.createElement('div'); box.style.cssText = 'max-width:420px; width:100%;';
+  const ic = document.createElement('div'); ic.style.cssText = 'font-size:48px;'; ic.textContent = '🚫';
+  const h = document.createElement('h2'); h.style.cssText = 'margin:10px 0 6px;'; h.textContent = 'Your account is blocked';
+  const p = document.createElement('p'); p.style.cssText = 'font-size:14px; line-height:1.5; margin:0 0 14px;'; p.textContent = 'You cannot use the app right now. If you think this is a mistake, please contact Health Loksewa support.';
+  const st = document.createElement('div'); st.style.cssText = 'font-size:13px; min-height:18px; margin-bottom:10px;'; st.setAttribute('aria-live', 'polite');
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Check again'; b.style.cssText = 'margin:0; width:100%;';
+  b.onclick = async () => {
+    const u = window.currentUser; if(!u || !u.uid){ st.textContent = 'Please log in again.'; return; }
+    b.disabled = true; st.textContent = 'Checking…';
+    try{
+      const token = window.getAiAuthToken ? await window.getAiAuthToken() : '';
+      const res = await postJsonWithTimeout({ action: 'whoAmI', idToken: token }, 15000), data = await res.json();
+      if(data && data.error === 'blocked') st.textContent = 'Your account is still blocked.';
+      else if(data && data.ok === true){ hlSetBlocked_(u.uid, false); return; }
+      else st.textContent = 'Could not check right now. Please try again later.';
+    }catch(e){ st.textContent = 'Could not reach the server. Please check your internet.'; }
+    b.disabled = false;
+  };
+  box.appendChild(ic); box.appendChild(h); box.appendChild(p); box.appendChild(st); box.appendChild(b); o.appendChild(box); document.body.appendChild(o);
+}
 function hlRefreshRole_(){
   const u = window.currentUser;
   if(!u || !u.uid) return Promise.resolve(null);
@@ -34816,6 +34884,8 @@ function hlRefreshRole_(){
       const res = await postJsonWithTimeout({ action: 'whoAmI', idToken: token }, 15000);
       const data = await res.json();
       if(!window.currentUser || window.currentUser.uid !== uid) return null;   // a different account logged in meanwhile
+      if(data && data.error === 'blocked'){ hlSetBlocked_(uid, true); return null; }
+      if(data && data.ok === true && hlIsBlockedFlag_(uid)) hlSetBlocked_(uid, false);
       if(data && data.ok === true && typeof data.owner === 'boolean'){
         const before = hlIsAdminUser_();
         const now = Date.now();
@@ -34836,6 +34906,7 @@ function hlRefreshRole_(){
 function hlRefreshRoleSoon_(){
   const u = window.currentUser;
   if(!u || !u.uid) return;
+  if(hlIsBlockedFlag_(u.uid)){ hlShowBlocked_(); hlRefreshRole_(); return; }   // v759: this phone was told the account is blocked: show the notice and ask again
   const r = (window.__hlRole && window.__hlRole.uid === u.uid) ? window.__hlRole : hlRoleLoad_(u.uid);
   if(r && (Date.now() - (r.at || 0)) < 60 * 60 * 1000) return;
   hlRefreshRole_();
@@ -36046,10 +36117,11 @@ function hlOpenPremiumEnding_(){
     if(b.classList.contains('hl-pe-copy')){ try{ await navigator.clipboard.writeText(text); tell('✓ Message copied. Paste it in WhatsApp, Messenger or SMS.'); }catch(err){ tell('Could not copy on this phone. Use the WhatsApp button instead.', true); } return; }
     if(b.classList.contains('hl-pe-wa')){ const w = hlPeWaLink_(u.phone, text); if(w){ try{ window.open(w, '_blank'); }catch(err){} } return; }
     if(b.classList.contains('hl-pe-ext')){
-      if(!(await customConfirm('Add 1 month of Premium to ' + (u.name || u.email) + ' (' + u.email + ')?\n\nTime already paid for is kept; the month is added on top.'))) return;
+      const reason = await hlAskReason_('Add 1 month of Premium?', 'Add 1 month of Premium to ' + (u.name || u.email) + ' (' + u.email + ')?\n\nTime already paid for is kept; the month is added on top.', 'For example: renewed, paid by eSewa');
+      if(!reason) return;
       b.disabled = true; b.textContent = 'Saving…';
       try{
-        const d = await hlCmPost_({ action: 'adminSetPremium', uid: u.uid, mode: 'extend', months: 1 });
+        const d = await hlCmPost_({ action: 'adminSetPremium', uid: u.uid, mode: 'extend', months: 1, reason });
         if(d && d.ok && d.user){ const all = data.all || data.ending; const k = all.findIndex(x => x.uid === u.uid); if(k >= 0) all.splice(k, 1); data.all = all; data.ending = all.filter(x => { const t = hlUsEndMs_(x.premiumExpiresAt); return t === null || t <= Date.now() + days * 86400000; }); if(tab === 'lapsed') data.lapsed = data.lapsed.filter(x => x.uid !== u.uid); paint(); tell('✓ Done. ' + (u.name || u.email) + ' has Premium until ' + (d.user.premiumExpiresAt || '') + '. They moved off this list.'); }
         else { b.disabled = false; b.textContent = '+1 month'; tell(d ? (d.message || hlCmErrorText_(d)) : 'Nothing was changed.', true); }
       }catch(err){ b.disabled = false; b.textContent = '+1 month'; tell('Could not reach the server. Nothing was changed.', true); }
@@ -36722,6 +36794,7 @@ function hlOpenSecurityCenter_(){   // v727: Security center: Admin lock, blocke
     + '<div style="display:flex; gap:8px; margin-top:8px;"><button type="button" id="scLock" style="margin:0;" disabled>…</button><button type="button" id="scRef" style="margin:0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">↻ Refresh</button></div>'
     + '<div style="font-size:12px; font-weight:800; margin:14px 0 4px; ' + S + '">SAFETY CHECKS</div><div id="scChecks" style="font-size:12.5px;">' + hlOvSkeleton_() + '</div>'
     + '<div style="font-size:12px; font-weight:800; margin:14px 0 4px; ' + S + '">BLOCKED TRIES (LAST 15)</div><div id="scDen" style="font-size:12px;"></div>'
+    + '<div style="font-size:12px; font-weight:800; margin:14px 0 4px; ' + S + '">OWNER SIGN-INS (LAST 10, ONE PER HOUR AT MOST)</div><div id="scIn" style="font-size:12px;"></div>'
     + '<div style="font-size:12px; font-weight:800; margin:14px 0 4px; ' + S + '">YOUR OWN CHECKLIST (TICK WHEN DONE)</div><div id="scOwn" style="font-size:12.5px;"></div>'
     + '<button type="button" id="scClose" style="margin:12px 0 0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">Close</button></div>';
   document.body.appendChild(modal);
@@ -36766,6 +36839,8 @@ function hlOpenSecurityCenter_(){   // v727: Security center: Admin lock, blocke
     $('#scChecks').innerHTML = chk.map((c, i) => '<div class="hlov-in" style="--d:' + (i * 40) + 'ms; display:flex; gap:8px; padding:6px 0; border-bottom:1px solid var(--line);"><span style="flex:none;">' + (c[0] ? '✅' : '⚠️') + '</span><span style="word-break:break-word;">' + hlEsc(c[1]) + '</span></div>').join('');
     const den = Array.isArray(d.denied) ? d.denied : [];
     $('#scDen').innerHTML = den.length ? den.map(x => '<div style="padding:6px 0; border-bottom:1px solid var(--line); word-break:break-word;"><b>' + hlEsc(String(x.who || '?')) + '</b> · ' + hlEsc(String(x.why || '')) + '<div style="font-size:12px; ' + S + '">' + hlEsc(when(x.time)) + ' (Nepal time)</div></div>').join('') : '<div style="' + S + '">None. Someone who is not an owner and tries an admin tool shows up here.</div>';
+    const sin = Array.isArray(d.signins) ? d.signins : null;
+    $('#scIn').innerHTML = sin === null ? '<div style="' + S + '">Needs backend v107 or newer. Deploy it, then press Refresh.</div>' : (sin.length ? sin.map(x => '<div style="padding:6px 0; border-bottom:1px solid var(--line); word-break:break-word;"><b>' + hlEsc(String(x.who || '?')) + '</b> signed in<div style="font-size:12px; ' + S + '">' + hlEsc(when(x.time)) + ' (Nepal time)</div></div>').join('') + '<div style="padding-top:6px; ' + S + '">' + hlEsc(String(d.signinsWeek || 0)) + ' sign-in(s) in the last 7 days. If one is not yours, turn the Admin lock ON.</div>' : '<div style="' + S + '">No sign-in recorded yet. The first one appears the next time an owner opens an admin tool.</div>');
     const b = $('#scLock'); b.disabled = busy; b.textContent = locked ? 'Turn lock OFF' : 'Turn lock ON'; b.style.background = locked ? '#14B8A6' : '#EF4444'; b.style.color = '#fff';
     hlOvAnimate_(modal);
   }
