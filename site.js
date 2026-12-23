@@ -235,6 +235,21 @@
       if(n) hlBar.hidden = false;
     });
   }
+  var latestBar = document.getElementById('latestStrip');
+  if(latestBar){
+    getNews().then(function(d){
+      var list = cleanNews(d && d.items).slice(0, 5), ul = document.getElementById('latestList'); if(!list.length || !ul) return;
+      clear(ul);
+      list.forEach(function(n){
+        var li = el('li'), a = el('a', null, n.title);
+        if(n.link){ a.href = n.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; } else { a.href = 'news.html'; }
+        li.appendChild(a);
+        if(n.date){ var t = el('time', null, n.date); if(n.iso) t.setAttribute('datetime', n.iso); li.appendChild(t); }
+        ul.appendChild(li);
+      });
+      latestBar.hidden = false;
+    });
+  }
   var newsPage = document.getElementById('newsPage');
   if(newsPage){
     var nList = document.getElementById('newsPageList'), nMore = document.getElementById('newsPageMore'), nEmpty = document.getElementById('newsEmpty'), nSearch = document.getElementById('newsSearch');

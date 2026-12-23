@@ -937,3 +937,16 @@ img{-webkit-user-drag:none}
   html.hl-si header.site .brand span{overflow-wrap:anywhere}
   html.hl-si header.site .bar .btn, html.hl-si .nav-toggle{flex:none}
 }
+
+/* v2026-12-23: "Latest news" strip on the home page (one tidy line; scrolls sideways on a phone). */
+.latest{background:var(--panel);border-bottom:1px solid var(--line)}
+.latest-in{display:flex;align-items:center;gap:12px;min-height:48px;padding-top:4px;padding-bottom:4px}
+.latest-k{flex:none;background:#B42318;color:#fff;font-weight:800;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+.latest ul{flex:1 1 auto;min-width:0;list-style:none;margin:0;padding:0;display:flex;gap:22px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.latest ul::-webkit-scrollbar{display:none}
+.latest li{flex:none;display:flex;align-items:center;gap:8px}
+.latest li a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:650;text-decoration:none}
+.latest li a:hover{text-decoration:underline}
+.latest li time{font-size:.8rem;font-weight:700;color:var(--muted);background:var(--panel2);padding:2px 8px;border-radius:999px}
+.latest-all{flex:none;display:inline-flex;align-items:center;min-height:44px;font-weight:750;white-space:nowrap}
+@media (max-width:520px){.latest-all{display:none}.latest-in{gap:8px}}
