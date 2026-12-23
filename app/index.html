@@ -9460,7 +9460,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
       if(!createdAt) return { allowed: true }; // fail open if we can't determine signup date
 
       const daysSinceSignup = (Date.now() - createdAt.getTime()) / (1000 * 60 * 60 * 24);
-      return { allowed: daysSinceSignup <= 7 };
+      return { allowed: daysSinceSignup <= (window.hlAccess_ ? window.hlAccess_().revisionDays : 7) };
     }catch(err){
       return { allowed: true }; // fail open on error
     }
@@ -10808,7 +10808,7 @@ safeOn('goToLiveClassFromLearn', 'click', async (e) => {
   e.preventDefault();
   if(!window.getAccessStatus){ alert('The app is still starting. Please wait a moment and try again.'); return; }
   const status = await window.getAccessStatus();
-  if(!status.isPremium){
+  if(hlAccess_().liveClassPremium && !status.isPremium){
     if(await showPremiumLockModal('Live Class is a Premium feature. Upgrade to Premium to join live classes?')){
       premiumBackTarget = learnScreen;
       showScreen(upgradeScreen);
@@ -17175,7 +17175,8 @@ safeOn('goToRevision', 'click', async (e) => {
   if(window.checkRevisionAccess){
     const access = await window.checkRevisionAccess();
     if(!access.allowed){
-      if(await showPremiumLockModal('Your 7-day free trial of Revision Mode has ended. Upgrade to Premium to keep using it?')){
+      const rvDays = hlAccess_().revisionDays;
+      if(await showPremiumLockModal(rvDays === 0 ? 'Revision Mode is for Premium members. Upgrade to Premium to use it?' : 'Your ' + rvDays + '-day free trial of Revision Mode has ended. Upgrade to Premium to keep using it?')){
         premiumBackTarget = practiceScreen;
         showScreen(upgradeScreen);
         renderPremiumStatus();
@@ -25131,6 +25132,7 @@ async function hlLoadAppSettings_(){
     if(d && d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings)){
       hlAppSettings_ = d.settings; hlAppSettingsAt_ = now;
       try{ if(Number.isInteger(d.trialHours) && d.trialHours >= 1 && d.trialHours <= 720){ localStorage.setItem('hl_trial_hours', String(d.trialHours)); localStorage.setItem('hl_trial_hours_at', String(now)); } }catch(e){}   // v754: the owner's free-trial length
+      try{ if(d.access && typeof d.access === 'object'){ const ac = hlAccessClean_(d.access); localStorage.setItem('hl_access', JSON.stringify(ac)); localStorage.setItem('hl_trial_hours_at', String(now)); } }catch(e){}   // v756: the owner's free / Premium rules
       try{ localStorage.setItem('hl_app_settings_cache', JSON.stringify(d.settings)); }catch(e){}
       clearTimeout(timer); return hlAppSettings_;
     }
@@ -25141,6 +25143,17 @@ async function hlLoadAppSettings_(){
 }
 // v754: the free-trial length (hours) the owner chose; 48 until the backend says otherwise. Refreshed in the background at most once every 6 hours.
 function hlTrialHours_(){ try{ const n = parseInt(localStorage.getItem('hl_trial_hours') || '', 10); return (Number.isInteger(n) && n >= 1 && n <= 720) ? n : 48; }catch(e){ return 48; } }
+// v756: the owner's free / Premium rules. The usual values are exactly how the app always worked; a bad or missing value falls back to the usual one.
+function hlAccessClean_(src){
+  const out = { freeSets: 2, revisionDays: 7, liveClassPremium: true, recordedPremium: true, setPdfPremium: true };
+  if(!src || typeof src !== 'object') return out;
+  if(Number.isInteger(src.freeSets) && src.freeSets >= 0 && src.freeSets <= 20) out.freeSets = src.freeSets;
+  if(Number.isInteger(src.revisionDays) && src.revisionDays >= 0 && src.revisionDays <= 365) out.revisionDays = src.revisionDays;
+  ['liveClassPremium', 'recordedPremium', 'setPdfPremium'].forEach(k => { if(src[k] === true || src[k] === false) out[k] = src[k]; });
+  return out;
+}
+function hlAccess_(){ try{ return hlAccessClean_(JSON.parse(localStorage.getItem('hl_access') || 'null')); }catch(e){ return hlAccessClean_(null); } }
+window.hlAccess_ = hlAccess_;
 function hlTrialLabel_(h){ h = Number(h); if(!(h >= 1)) return '48 hours'; if(h >= 24 && h % 24 === 0){ const d = h / 24; return d + (d === 1 ? ' day' : ' days'); } if(h > 24){ const d = Math.floor(h / 24), r = h % 24; return d + (d === 1 ? ' day ' : ' days ') + r + (r === 1 ? ' hour' : ' hours'); } return h + (h === 1 ? ' hour' : ' hours'); }
 setTimeout(() => { try{ const at = parseInt(localStorage.getItem('hl_trial_hours_at') || '0', 10) || 0; if(Date.now() - at > 6 * 3600000) hlLoadAppSettings_(); }catch(e){} }, 6000);
 function hlSetting_(key, dflt){
@@ -29726,10 +29739,11 @@ function renderSetList(totalSets, exactCount, animate){
         return;
       }
       const setNum = parseInt(card.dataset.set, 10);
-      if(setNum > 2){
+      const freeSets = hlAccess_().freeSets;
+      if(setNum > freeSets){
         const isPremium = await refreshPremiumStatus();
         if(!isPremium){
-          if(await showPremiumLockModal('Sets 1-2 of each subject are free. Upgrade to Premium to unlock every Set?')){
+          if(await showPremiumLockModal(freeSets === 0 ? 'Sets are for Premium members. Upgrade to Premium to unlock every Set?' : (freeSets === 1 ? 'Set 1 of each subject is free. Upgrade to Premium to unlock every Set?' : 'Sets 1-' + freeSets + ' of each subject are free. Upgrade to Premium to unlock every Set?'))){
             premiumBackTarget = setSelectScreen;
             showScreen(upgradeScreen);
             renderPremiumStatus();
@@ -29767,7 +29781,7 @@ function renderSetList(totalSets, exactCount, animate){
 // ---------- Premium: Download a Set as PDF ----------
 async function downloadSetAsPdf(subject, setNumber){
   const isPremium = await refreshPremiumStatus();
-  if(!isPremium){
+  if(hlAccess_().setPdfPremium && !isPremium){
     if(await showPremiumLockModal('Downloading Sets as PDF is a Premium feature. Want to see Premium plans?')){
       premiumBackTarget = setSelectScreen;
       showScreen(upgradeScreen);
@@ -33004,9 +33018,9 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v755'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v756'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
-  'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'growth-report': 'Growth and reports (graphs)',
+  'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
   // v714: every owner tool in the Control Center, so the Backend check says exactly which tool is waiting for a newer backend
   'student-detail': 'Student page (Users and Premium > Details)', 'free-limits': 'Free plan limits', 'practice-limits': 'Practice limits (sets and Rapid Fire)', 'practice-limits-edit': 'Practice limits editor', 'premium-ending-list': 'Premium ending soon list', 'exam-settings': 'Exam rules: Mock Test size and Rapid Fire time', 'exam-rules': 'Exam rules: negative marking and pass mark', 'admin-pictures': 'Picture library with alt text',
@@ -36055,7 +36069,8 @@ function hlOpenPracticeLimits_(){
     + '<div class="hl-us-body"><div class="hl-us-msg" id="hlPlMsg" aria-live="polite">Loading…</div><div id="hlPlBody"></div>'
     + '<div class="hl-us-actions" style="margin-top:14px;"><button type="button" class="gift" id="hlPlSave" disabled>Save limits</button><button type="button" class="sec" id="hlPlReset" disabled>Back to usual numbers</button></div>'
     + '<div class="hl-us-toast" id="hlPlToast"></div>'
-    + '<button type="button" id="hlPlClose" style="width:100%; margin:14px 0 0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line); border-radius:12px;">Close</button></div></div>';
+    + '<button type="button" id="hlPlMore" style="width:100%; margin:14px 0 0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line); border-radius:12px;">Other free and Premium rules (trial, free sets, Revision, Live Class, PDF)</button>'
+    + '<button type="button" id="hlPlClose" style="width:100%; margin:10px 0 0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line); border-radius:12px;">Close</button></div></div>';
   const $ = s => ov.querySelector(s), msg = t => { $('#hlPlMsg').textContent = t; };
   const tell = (t, bad) => { const el = $('#hlPlToast'); el.textContent = t; el.className = 'hl-us-toast show' + (bad ? ' err' : ''); setTimeout(() => { el.className = 'hl-us-toast'; }, 6000); };
   const sumText = (n, hrs, noun, off) => off ? 'No limit: students can start as many ' + noun + 's as they like.' : n + ' ' + noun + (n === 1 ? '' : 's') + ', then wait ' + hrs + ' hour' + (hrs === 1 ? '' : 's') + '.';
@@ -36099,6 +36114,7 @@ function hlOpenPracticeLimits_(){
   };
   $('#hlPlReset').onclick = async () => { if(await customConfirm('Go back to the usual numbers?\n\nPremium 5 sets then 1 hour (Rapid Fire unlimited); trial 5 sets then 5 hours; free 1 set then 24 hours.')) send({ mode: 'reset' }); };
   $('#hlPlClose').onclick = () => ov.remove();
+  $('#hlPlMore').onclick = () => { ov.remove(); try{ hlOpenPlanSettings_(); }catch(e){} };
   ov.addEventListener('click', (e) => { if(e.target === ov) ov.remove(); });
   (async () => {
     let d = null; try{ d = await hlCmPost_({ action: 'adminPracticeLimits', mode: 'read' }); }catch(e){}
@@ -36182,7 +36198,7 @@ async function hlOpenPlanSettings_(){
   const mk = (tag, css, text, id) => { const e = document.createElement(tag); if(css) e.style.cssText = css; if(text != null) e.textContent = text; if(id) e.id = id; return e; };
   const card = mk('div', 'background:var(--panel-elevated); border-radius:14px; padding:16px; width:100%; max-width:520px; margin:8px 0; ' + T);
   card.appendChild(mk('div', 'font-size:15px; font-weight:800;', 'Plan and trial'));
-  card.appendChild(mk('div', 'font-size:12px; margin:4px 0 10px; ' + S, 'The free trial and the daily numbers for Premium students. Free students\' numbers are in the other editors (buttons at the bottom). Owner accounts are never limited.'));
+  card.appendChild(mk('div', 'font-size:12px; margin:4px 0 10px; ' + S, 'The free trial, the daily numbers for Premium students, and the rules for what free students can open. Other free numbers are in the editors at the bottom. Owner accounts are never limited.'));
   const msg = mk('div', 'font-size:12.5px; min-height:18px; margin-bottom:8px; font-weight:700;', 'Loading…'); card.appendChild(msg);
   const box = (title, note) => { const b = mk('div', 'border:1px solid var(--line); border-radius:10px; padding:10px; margin:0 0 10px;'); b.appendChild(mk('div', 'font-weight:800; font-size:13px;', title)); b.appendChild(mk('div', 'font-size:12px; margin:3px 0 8px; ' + S, note)); card.appendChild(b); return b; };
   const num = (id, ph, mx) => { const i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.max = String(mx); i.step = '1'; i.id = id; i.placeholder = ph; i.disabled = true; i.style.cssText = F; return i; };
@@ -36194,6 +36210,16 @@ async function hlOpenPlanSettings_(){
   const aiBox = box('Premium students: daily AI numbers', 'Leave a box EMPTY for unlimited (the usual). A number limits each Premium student per day (resets at Nepal midnight). 0 = no AI use for Premium.');
   const AI = [['chat', 'AI Assistant chat messages'], ['notesAi', 'AI note actions'], ['flashcardGen', 'AI flashcard generations'], ['answerCheck', 'AI answer checks']], aiIn = {};
   AI.forEach(([k, label]) => { const r = mk('div', 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0;'); r.appendChild(mk('span', 'font-size:13px;', label)); const i = num('plAi_' + k, 'unlimited', 5000); i.style.width = '110px'; aiIn[k] = i; r.appendChild(i); aiBox.appendChild(r); });
+  const ruleBox = box('Free and Premium rules', 'What a student WITHOUT Premium can open. Premium students and owners are never limited. The usual numbers are shown in each line. A change works for everybody within a minute.');
+  const rlRow = (label, note, input) => { const r = mk('div', 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 0;'); const l = mk('div', 'flex:1;'); l.appendChild(mk('div', 'font-size:13px; font-weight:700;', label)); l.appendChild(mk('div', 'font-size:11.5px; ' + S, note)); r.appendChild(l); r.appendChild(input); ruleBox.appendChild(r); return r; };
+  const fsIn = num('plFreeSets', '2', 20); fsIn.style.width = '80px'; rlRow('Free sets in each subject', 'Usual: 2. Sets above this number need Premium. 0 = every set needs Premium.', fsIn);
+  const rvIn = num('plRevDays', '7', 365); rvIn.style.width = '80px'; rlRow('Revision Mode: free days after sign-up', 'Usual: 7. After this many days it needs Premium. 0 = Premium only.', rvIn);
+  const sw = (id) => { const i = document.createElement('input'); i.type = 'checkbox'; i.id = id; i.disabled = true; i.style.cssText = 'width:22px; height:22px; accent-color:#22C55E; flex:0 0 auto;'; return i; };
+  const lcIn = sw('plLive'), rcIn = sw('plRec'), pdIn = sw('plPdf');
+  rlRow('Live Class needs Premium', 'Tick = Premium only (usual). Untick = every signed-in student can join.', lcIn);
+  rlRow('Recorded classes need Premium', 'Tick = Premium only (usual). Untick = every signed-in student can watch.', rcIn);
+  rlRow('Download a Set as PDF needs Premium', 'Tick = Premium only (usual). Untick = everybody can download.', pdIn);
+  ruleBox.appendChild(mk('div', 'font-size:11.5px; margin-top:6px; ' + S, 'Not here, because they are set per item in your sheets: which Study notes, Special sets and Mnemonics are Premium (the Locked or Premium column of each row).'));
   const btnRow = mk('div', 'display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 12px;');
   const mkBtn = (label, ghost) => { const b = mk('button', 'margin:0; width:auto; padding:8px 14px; font-size:12.5px;' + (ghost ? ' background:transparent; color:var(--ink-on-elevated); border:1.5px solid var(--line);' : ''), label); b.type = 'button'; b.className = 'calc-btn'; return b; };
   const saveB = mkBtn('Save', false), resetB = mkBtn('Go back to the usual', true), closeB = mkBtn('Close', true); saveB.disabled = true; resetB.disabled = true;
@@ -36207,13 +36233,14 @@ async function hlOpenPlanSettings_(){
   const totalHours = () => { const d = parseInt(dIn.value, 10), h = parseInt(hIn.value, 10); return (Number.isInteger(d) ? d : 0) * 24 + (Number.isInteger(h) ? h : 0); };
   const showPrev = () => { const t = totalHours(); prev.textContent = (t >= 1 && t <= 720) ? '= ' + t + ' hours in total (' + hlTrialLabel_(t) + ')' : 'The trial must be between 1 hour and 30 days.'; };
   dIn.oninput = hIn.oninput = showPrev;
-  const fillForm = (st) => { const t = st.trialHours; dIn.value = String(Math.floor(t / 24)); hIn.value = String(t % 24); AI.forEach(([k]) => { aiIn[k].value = (typeof st.premiumAi[k] === 'number') ? String(st.premiumAi[k]) : ''; }); [dIn, hIn].concat(Object.values(aiIn)).forEach(i => { i.disabled = false; }); saveB.disabled = false; resetB.disabled = false; showPrev(); try{ localStorage.setItem('hl_trial_hours', String(t)); }catch(e){} };
+  const fillForm = (st) => { const t = st.trialHours; dIn.value = String(Math.floor(t / 24)); hIn.value = String(t % 24); AI.forEach(([k]) => { aiIn[k].value = (typeof st.premiumAi[k] === 'number') ? String(st.premiumAi[k]) : ''; }); const ac = hlAccessClean_(st.access); fsIn.value = String(ac.freeSets); rvIn.value = String(ac.revisionDays); lcIn.checked = ac.liveClassPremium; rcIn.checked = ac.recordedPremium; pdIn.checked = ac.setPdfPremium; try{ localStorage.setItem('hl_access', JSON.stringify(ac)); }catch(e){} [dIn, hIn, fsIn, rvIn, lcIn, rcIn, pdIn].concat(Object.values(aiIn)).forEach(i => { i.disabled = false; }); saveB.disabled = false; resetB.disabled = false; showPrev(); try{ localStorage.setItem('hl_trial_hours', String(t)); }catch(e){} };
   const addRow = (k, v) => { const r = mk('div', 'display:flex; gap:8px; padding:6px 0; border-top:1px solid var(--line);'); r.appendChild(mk('div', 'flex:0 0 34%; font-weight:800;', k)); r.appendChild(mk('div', 'flex:1; word-break:break-word; ' + S, v)); sum.appendChild(r); };
   const prac = (r) => r === null ? 'no limit' : (r && r.n ? r.n + ' then wait ' + r.hours + ' h' : '—');
   const paintSummary = (plan, fr, ai, pr) => {
     sum.textContent = '';
     addRow('Free trial', plan ? hlTrialLabel_(plan.trialHours) + ', everything open' : '—');
     addRow('Premium', 'Practice: ' + (pr && pr.limits ? 'sets ' + prac(pr.limits.sets.premium) + ' · Rapid Fire ' + prac(pr.limits.rapid.premium) : '—') + '\nAI per day: ' + (plan ? AI.map(([k, l]) => l.replace('AI ', '').replace(' messages', '') + ' ' + (typeof plan.premiumAi[k] === 'number' ? plan.premiumAi[k] : 'unlimited')).join(' · ') : '—'));
+    addRow('Free and Premium rules', plan && plan.access ? 'Free sets per subject: ' + plan.access.freeSets + ' · Revision free days: ' + plan.access.revisionDays + '\nLive Class: ' + (plan.access.liveClassPremium ? 'Premium only' : 'everyone') + ' · Recorded classes: ' + (plan.access.recordedPremium ? 'Premium only' : 'everyone') + ' · Set PDF: ' + (plan.access.setPdfPremium ? 'Premium only' : 'everyone') : '—');
     addRow('Free student', fr && fr.limits ? 'Mock Tests: first ' + fr.limits.mockFree + ', then ' + fr.limits.mockWeekly + ' a week · Past papers: ' + fr.limits.pastFree : '—');
     addRow('Free: AI per day', ai && ai.limits ? 'chat ' + ai.limits.chat + ' · notes ' + ai.limits.notesAi + ' · flashcards ' + ai.limits.flashcardGen + ' · answer checks ' + ai.limits.answerCheck : '—');
     addRow('Practice (trial / free)', pr && pr.limits ? 'Sets: trial ' + prac(pr.limits.sets.trial) + ', free ' + prac(pr.limits.sets.free) + '\nRapid Fire: trial ' + prac(pr.limits.rapid.trial) + ', free ' + prac(pr.limits.rapid.free) : '—');
@@ -36238,11 +36265,15 @@ async function hlOpenPlanSettings_(){
     const premiumAi = {}; let bad = '';
     AI.forEach(([k, l]) => { const v = aiIn[k].value.trim(); if(v === '') return; if(!/^\d{1,4}$/.test(v) || Number(v) > 5000) bad = 'Premium numbers must be empty (unlimited) or a whole number from 0 to 5000.'; premiumAi[k] = Number(v); });
     if(bad){ msg.textContent = bad; return; }
+    const fsV = fsIn.value.trim(), rvV = rvIn.value.trim();
+    if(!/^\d{1,2}$/.test(fsV) || Number(fsV) > 20){ msg.textContent = 'Free sets in each subject must be a whole number from 0 to 20.'; return; }
+    if(!/^\d{1,3}$/.test(rvV) || Number(rvV) > 365){ msg.textContent = 'Revision Mode free days must be a whole number from 0 to 365.'; return; }
+    const access = { freeSets: Number(fsV), revisionDays: Number(rvV), liveClassPremium: lcIn.checked, recordedPremium: rcIn.checked, setPdfPremium: pdIn.checked };
     const lim = Object.keys(premiumAi).length;
-    if(!(await customConfirm('Save?\n\nFree trial: ' + hlTrialLabel_(t) + ' (for every student, including those already in their trial).\nPremium daily AI numbers: ' + (lim ? lim + ' feature(s) limited' : 'all unlimited') + '.'))) return;
-    send({ action: 'adminPlanSettings', mode: 'save', settings: { trialHours: t, premiumAi } });
+    if(!(await customConfirm('Save?\n\nFree trial: ' + hlTrialLabel_(t) + ' (for every student, including those already in their trial).\nPremium daily AI numbers: ' + (lim ? lim + ' feature(s) limited' : 'all unlimited') + '.\nFree sets in each subject: ' + access.freeSets + '. Revision Mode free days: ' + access.revisionDays + '.\nLive Class: ' + (access.liveClassPremium ? 'Premium only' : 'everyone') + '. Recorded classes: ' + (access.recordedPremium ? 'Premium only' : 'everyone') + '. Set PDF: ' + (access.setPdfPremium ? 'Premium only' : 'everyone') + '.'))) return;
+    send({ action: 'adminPlanSettings', mode: 'save', settings: { trialHours: t, premiumAi, access } });
   };
-  resetB.onclick = async () => { if(await customConfirm('Go back to the usual: free trial 2 days (48 hours) and unlimited AI for Premium?')) send({ action: 'adminPlanSettings', mode: 'reset' }); };
+  resetB.onclick = async () => { if(await customConfirm('Go back to the usual: free trial 2 days (48 hours), unlimited AI for Premium, 2 free sets in each subject, 7 free Revision days, and Live Class, Recorded classes and Set PDF for Premium only?')) send({ action: 'adminPlanSettings', mode: 'reset' }); };
   loadAll();
 }
 function hlOpenGrowth_(){
