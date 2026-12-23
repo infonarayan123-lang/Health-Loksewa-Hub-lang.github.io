@@ -950,3 +950,106 @@ img{-webkit-user-drag:none}
 .latest li time{font-size:.8rem;font-weight:700;color:var(--muted);background:var(--panel2);padding:2px 8px;border-radius:999px}
 .latest-all{flex:none;display:inline-flex;align-items:center;min-height:44px;font-weight:750;white-space:nowrap}
 @media (max-width:520px){.latest-all{display:none}.latest-in{gap:8px}}
+
+/* ===== CALM PALETTE (Dec 2026) =====
+   One navy for the TOP (header, today boxes, news strip, hero) and the BOTTOM (call-to-action band, footer).
+   The MIDDLE is light and quiet. One accent colour (teal). No purple, pink or rainbow lines.
+   Works the same whether the phone is in dark or light mode. */
+:root{--navy:#0B1F3A;--navy2:#12294A;--teal:#2DD4BF}
+/* top + bottom: navy, with the "dark" colour set */
+header.site,footer,.hero.vivid,.pagehero.vivid,.todaystrip,.latest,.marq,.hlj,.band,.abpanel{
+  --bg:#0B1F3A;--bg2:#0B1F3A;--panel:#12294A;--panel2:#1A355C;--ink:#FFFFFF;--ink2:#E2E8F0;--muted:#B4C2D6;--line:rgba(255,255,255,.16);
+  --c-teal:#2DD4BF;--c-sky:#2DD4BF;--c-violet:#2DD4BF;--c-rose:#2DD4BF;--c-amber:#2DD4BF;--c-green:#2DD4BF;
+  --link:#5EEAD4;--gold:#5EEAD4;--btn-bg:#2DD4BF;--btn-ink:#06101F;--tile-ink:#06101F;--g1:#5EEAD4;--g2:#5EEAD4;--g3:#5EEAD4;
+  --glow1:transparent;--glow2:transparent;--glow3:transparent;--shadow:none}
+header.site{background:#0B1F3A;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0}
+header.site::after{height:2px;background:#2DD4BF;opacity:.9}
+footer{background:#0B1F3A;color:#B4C2D6}
+footer::before{height:2px;background:#2DD4BF}
+.hero.vivid,.pagehero.vivid{background:#0B1F3A !important;background-image:none !important;color:#FFFFFF}
+.hero .deco,.pagehero .deco{display:none}
+.vivid .eyebrow::before,.eyebrow::before{background:#2DD4BF}
+.vivid .grad{background:linear-gradient(90deg,#2DD4BF,#2DD4BF) left bottom/100% .17em no-repeat;color:#FFFFFF;-webkit-text-fill-color:#FFFFFF}
+.grad{background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+.todaystrip{background:#0B1F3A}
+.latest{background:#0B1F3A;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+.latest-k{background:#2DD4BF;color:#06101F}
+.latest li time{background:#12294A;color:#B4C2D6}
+.hlj{background:#12294A !important;background-image:none !important;box-shadow:inset 0 0 0 1px rgba(45,212,191,.35) !important}
+.marq{background:#12294A !important;background-image:none !important;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+.marq span::after{color:#2DD4BF}
+.band{background:#0B1F3A !important;background-image:none !important;border:1px solid rgba(45,212,191,.35)}
+.band .btn-primary{background-image:none;background-color:#2DD4BF;color:#06101F}
+.abpanel{background:#0B1F3A !important;background-image:none !important}
+.btn-primary{background-image:none}
+/* middle: light and quiet (light colour set, even when the phone is in dark mode) */
+body,main>section:not(.hero):not(.pagehero):not(.todaystrip):not([hidden]){
+  --bg:#F4F8FD;--bg2:#FFFFFF;--panel:#FFFFFF;--panel2:#E9F1FA;--ink:#0A1424;--ink2:#26344A;--muted:#475569;--line:rgba(10,20,36,.14);
+  --c-teal:#0F766E;--c-sky:#0F766E;--c-violet:#0F766E;--c-rose:#0F766E;--c-amber:#0F766E;--c-green:#0F766E;
+  --link:#0F766E;--gold:#0F766E;--btn-bg:#0F766E;--btn-ink:#FFFFFF;--tile-ink:#FFFFFF;--g1:#0F766E;--g2:#0F766E;--g3:#0F766E;
+  --glow1:transparent;--glow2:transparent;--glow3:transparent;--shadow:0 8px 22px rgba(10,20,36,.08)}
+main>section:not(.hero):not(.pagehero):not(.todaystrip):not([hidden]){background-color:#F4F8FD !important;background-image:none !important;color:var(--ink2)}
+main>section.alt,main>section.feat{background-color:#FFFFFF !important;background-image:none !important}
+main>section:not(.vivid)::after,section.alt::before{display:none}
+section.feat.vivid{color:var(--ink2)}
+section.feat.vivid h2,section.feat.vivid h3{color:var(--ink)}
+.card::before{display:none}
+/* one accent for every icon tile and card top-bar */
+.tile,.abic,.md-ic,.md-gn,.abchecks .tick,.doclist>.docitem::before{background-image:none !important;background-color:var(--btn-bg) !important;color:var(--btn-ink) !important}
+section:not(.feat) .card,.steps li,.plan:not(.pro){background-image:linear-gradient(90deg,var(--btn-bg),var(--btn-bg)) !important;background-size:100% 4px !important;background-repeat:no-repeat !important;background-color:var(--panel) !important}
+.steps li::before{background-image:none !important;background-color:var(--btn-bg) !important;color:var(--btn-ink) !important}
+.plan.pro{background:var(--panel) !important;border:2px solid var(--btn-bg) !important}
+.abcard::before,.aqcard::before{background:var(--btn-bg) !important}
+.aq-bar i,.screen .bar2 i{background:var(--btn-bg) !important}
+.wpn-cat{background:var(--panel2) !important;color:var(--ink) !important}
+.head h2,.prose h2{background:none;-webkit-text-fill-color:currentColor;color:var(--ink)}
+body{background:#F4F8FD}
+main>.wrap:has(>.hlj){background:#0B1F3A;box-shadow:0 0 0 100vmax #0B1F3A;clip-path:inset(0 -100vmax);padding-top:1px;padding-bottom:1px}
+.hlj{margin:22px 0}
+.strip{background:#0B1F3A;padding-bottom:1px}
+.feat .card,.feat.vivid .card{background:#F4F8FD !important;background-image:none !important;border:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+.feat .card h3{color:var(--ink)}
+.feat .card p{color:var(--ink2)}
+.feat .card a,.feat .card .go{color:var(--link)}
+section.feat.vivid .eyebrow,.feat .eyebrow{color:var(--link)}
+section.feat.vivid p{color:var(--ink2)}
+.hlj-eyebrow::before{background:#2DD4BF}
+.hlj-dot{color:#0B1F3A !important}
+.hlj-steps li:last-child .hlj-dot{background:#2DD4BF !important;color:#0B1F3A !important}
+.wpn-card,.wpn-card:nth-child(n){border-top-color:#0F766E !important}
+.sticker{background:#2DD4BF;color:#06101F}
+
+/* ===== DEPTH (Dec 2026): real layering, not glow. Light "sheets" overlap the navy parts; cards lift; buttons feel pressed. ===== */
+/* the light middle starts as a curved sheet laid over the navy top */
+#exams,main>.pagehero+section,main>.pagehero+.wrap{position:relative}
+#exams::before,main>.pagehero+section::before{content:"";display:block !important;position:absolute;left:0;right:0;top:-30px;height:30px;background:#F4F8FD;border-radius:30px 30px 0 0;box-shadow:0 -14px 26px rgba(4,12,26,.28),0 -3px 0 rgba(45,212,191,.35);pointer-events:none}
+/* the navy bottom rises as a curved sheet under the light middle */
+footer{position:relative;margin-top:30px;border-radius:30px 30px 0 0;box-shadow:0 -12px 26px rgba(4,12,26,.22);z-index:1}
+footer::before{display:none}
+#contact{padding-bottom:64px}
+/* cards: layered shadow, lift on hover */
+main>section:not(.hero):not(.pagehero) .card,.steps li,.plan,.stat,.newscard,.wpn-card,.docitem,.abcard,.aqcard,.faq details,details.q{
+  box-shadow:0 1px 1px rgba(10,20,36,.06),0 4px 8px rgba(10,20,36,.06),0 14px 28px rgba(10,20,36,.07);
+  transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s ease}
+@media (hover:hover){
+  main>section:not(.hero):not(.pagehero) a.card:hover,.stat:hover,.wpn-card:hover,.docitem:hover,.abcard:hover{
+    transform:translateY(-5px);box-shadow:0 2px 2px rgba(10,20,36,.06),0 10px 18px rgba(10,20,36,.10),0 26px 44px rgba(10,20,36,.12)}
+}
+.stat{box-shadow:0 8px 16px rgba(4,12,26,.22),0 22px 44px rgba(4,12,26,.28)}
+.hlj{box-shadow:inset 0 0 0 1px rgba(45,212,191,.35),0 14px 30px rgba(2,8,20,.45) !important}
+.band{box-shadow:0 18px 40px rgba(4,12,26,.28)}
+/* buttons: a solid edge underneath, pressed on tap (no glow) */
+.btn{transition:transform .14s ease,box-shadow .14s ease,background-color .2s ease}
+.btn-primary{box-shadow:0 3px 0 rgba(0,0,0,.28),0 8px 16px rgba(4,12,26,.22)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 5px 0 rgba(0,0,0,.28),0 12px 20px rgba(4,12,26,.26)}
+.btn-primary:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+/* the news strip item and menu links ease in/out */
+.latest li a,nav.main a,footer a{transition:color .18s ease,background-color .18s ease}
+/* sections rise in softly as they are scrolled to (the reveal already exists; this makes it deeper) */
+.reveal{transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){
+  .card,.stat,.btn,.reveal,.wpn-card,.docitem{transition:none !important}
+  a.card:hover,.stat:hover,.btn-primary:hover{transform:none !important}
+}
+.marq{padding-bottom:46px}
+.marq a::after,.marq span::after{color:#2DD4BF}
