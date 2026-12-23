@@ -33055,7 +33055,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v759'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v760'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -34328,6 +34328,47 @@ function hlDashCsv_(a, info){
     if(info) info.textContent = 'Report downloaded (' + (rows.length - 1) + ' days). Open it in Excel or Google Sheets.';
   }catch(err){ if(info) info.textContent = 'The report could not be made. Please try again.'; }
 }
+// v760: "Needs attention" card at the top of the Dashboard. It only READS what the Dashboard and the Security center already return (open reports, payment mode, backup age, blocked tries, Admin lock).
+// Nothing is written and no new backend action is needed. If the security answer is not available, the card shows what it can.
+async function hlDashAttention_(box, d, ov){
+  const mk = (tag, css, text) => { const e = document.createElement(tag); if(css) e.style.cssText = css; if(text != null) e.textContent = text; return e; };
+  const base = [];
+  const openRep = Number(d && d.openReports) || 0;
+  if(openRep > 0) base.push({ icon: '📩', text: openRep + ' open student report' + (openRep === 1 ? '' : 's') + '. Tap to review.', fn: () => { ov.remove(); hlOpenAdminReports_(); } });
+  const pay = (d && d.payments) || {};
+  [['eSewa', pay.esewa], ['Khalti', pay.khalti]].forEach(x => { if(x[1] && x[1] !== 'live' && x[1] !== 'off') base.push({ icon: '💳', text: x[0] + ' is in test mode, so students cannot pay yet. Add the live keys before you open payments.', fn: null }); });
+  const paint = (extra, secOk) => {
+    box.textContent = '';
+    box.appendChild(mk('div', 'font-size:12px; font-weight:800; margin:0 0 6px;', 'NEEDS ATTENTION'));
+    const all = base.concat(extra);
+    all.forEach(it => {
+      const row = mk(it.fn ? 'button' : 'div', 'display:flex; gap:8px; align-items:flex-start; width:100%; box-sizing:border-box; text-align:left; margin:0 0 6px; padding:9px 10px; border:1px solid var(--line); border-left:4px solid #F59E0B; border-radius:10px; background:transparent; color:var(--ink-on-elevated); font-family:inherit; font-size:12.5px; line-height:1.45;');
+      if(it.fn){ row.type = 'button'; row.onclick = it.fn; }
+      row.appendChild(mk('span', 'flex:none;', it.icon)); row.appendChild(mk('span', 'word-break:break-word;', it.text)); box.appendChild(row);
+    });
+    if(!all.length && secOk) box.appendChild(mk('div', 'margin:0 0 6px; padding:9px 10px; border:1px solid var(--line); border-left:4px solid #14B8A6; border-radius:10px; font-size:12.5px;', '✅ Nothing needs attention right now.'));
+    if(!secOk) box.appendChild(mk('div', 'margin:0 0 6px; font-size:12px; color:var(--ink-soft-on-elevated);', 'Checking backups and blocked tries…'));
+    const pe = mk('button', 'display:flex; gap:8px; width:100%; box-sizing:border-box; text-align:left; margin:0 0 4px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink-on-elevated); font-family:inherit; font-size:12.5px;');
+    pe.type = 'button'; pe.appendChild(mk('span', 'flex:none;', '⏰')); pe.appendChild(mk('span', '', 'Check who needs a Premium renewal (Premium ending soon)')); pe.onclick = () => { ov.remove(); hlOpenPremiumEnding_(); };
+    box.appendChild(pe);
+  };
+  paint([], false);
+  let sec = null; try{ sec = await hlCmPost_({ action: 'adminSecurity', op: 'status' }); }catch(e){ sec = null; }
+  const extra = [];
+  if(sec && sec.ok){
+    const bAt = Number(sec.backupAt) || 0, hrs = bAt ? (Date.now() - bAt) / 3600000 : 1e9;
+    if(!bAt) extra.push({ icon: '💾', text: 'No backup found yet. Tap to open Backup.', fn: () => { ov.remove(); hlOpenBackup_(); } });
+    else if(hrs >= 30) extra.push({ icon: '💾', text: 'The last backup is ' + (hrs < 48 ? Math.round(hrs) + ' hours' : Math.round(hrs / 24) + ' days') + ' old. Tap to open Backup.', fn: () => { ov.remove(); hlOpenBackup_(); } });
+    if(sec.dailyBackup === false) extra.push({ icon: '💾', text: 'Daily backup is OFF. Tap to see how to switch it on.', fn: () => { ov.remove(); hlOpenBackup_(); } });
+    const den = Number(sec.deniedWeek) || 0;
+    if(den > 0) extra.push({ icon: '🛡️', text: den + ' blocked ' + (den === 1 ? 'try' : 'tries') + ' in the last 7 days. Tap to see who.', fn: () => { ov.remove(); hlOpenSecurityCenter_(); } });
+    if(sec.locked) extra.push({ icon: '🔒', text: 'The Admin lock is ON, so admin changes are stopped. Tap to open the Security center.', fn: () => { ov.remove(); hlOpenSecurityCenter_(); } });
+    paint(extra, true);
+  } else {
+    box.textContent = ''; paint([], true);
+    box.insertBefore(mk('div', 'margin:0 0 6px; font-size:12px; color:var(--ink-soft-on-elevated);', 'Backup and blocked-try checks could not load. Open Security center to see them.'), box.children[1] || null);
+  }
+}
 function hlOpenAdminDashboard_(){
   if(!hlAdminModeOn_()) return;
   const ov = hlMakeOverlay_('hlDashOverlay', 'flex-start'); ov.textContent = ''; ov.setAttribute('data-hl-notext', '1');
@@ -34335,6 +34376,7 @@ function hlOpenAdminDashboard_(){
   const mk = (tag, css, text, id) => { const e = document.createElement(tag); if(css) e.style.cssText = css; if(text != null) e.textContent = text; if(id) e.id = id; return e; };
   card.appendChild(mk('div', 'font-size:15px; font-weight:800;', 'Dashboard'));
   const when = mk('div', 'font-size:12px; margin:3px 0 10px; color:var(--ink-soft-on-elevated);', '', 'hlDashWhen'); card.appendChild(when);
+  const attn = mk('div', 'margin:0 0 12px;', '', 'hlDashAttn'); card.appendChild(attn);
   const grid = mk('div', 'display:grid; grid-template-columns:1fr 1fr; gap:8px;', '', 'hlDashGrid'); card.appendChild(grid);
   const status = mk('div', 'margin-top:12px; font-size:12.5px; line-height:1.55;', '', 'hlDashStatus'), recent = mk('div', 'margin-top:12px;', '', 'hlDashRecent'), info = mk('div', 'font-size:12.5px; margin-top:10px; min-height:18px;', '', 'hlDashInfo');
   const ana = mk('div', 'margin-top:12px;', '', 'hlDashAna');
@@ -34360,6 +34402,7 @@ function hlOpenAdminDashboard_(){
     if(!d || !d.ok){ info.textContent = !d ? 'The server did not answer. Check the internet and try again.' : ((d.error === 'auth' || d.error === 'notAdmin') ? 'The server did not recognise you as the owner. Close the app completely and open it again.' : 'Could not load the dashboard. Please try again.'); return; }
     info.textContent = ''; when.textContent = 'Counted ' + hlLogTimeText_(d.countedAt) + '. Counts are remembered for 1 minute.';
     grid.textContent = '';
+    try{ hlDashAttention_(attn, d, ov); }catch(eAt){}
     grid.appendChild(tile('Students', d.students)); grid.appendChild(tile('Premium students', d.premium));
     grid.appendChild(tile('Open reports (tap to review)', d.openReports, () => { ov.remove(); hlOpenAdminReports_(); }));
     grid.appendChild(tile('Your text changes', d.textChanges)); grid.appendChild(tile('Features switched OFF (tap)', d.featuresOff, () => { ov.remove(); hlOpenAdminFeatures_(); })); grid.appendChild(tile('New exams you added (tap)', d.newExams, () => { ov.remove(); hlOpenAdminExams_(); }));
