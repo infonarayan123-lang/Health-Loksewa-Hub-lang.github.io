@@ -10602,7 +10602,7 @@ SCREEN_REFRESH_MAP = {
   videoScreen: () => renderVideoLessons(),
   studyResourcesScreen: () => loadStudyResourcesData(),
   mcqPostScreen: () => renderMcqPosts(),
-  mockPostScreen: () => renderMockPosts(),
+  mockPostScreen: () => { try{ hlBackgroundWarm_(true); }catch(e){} renderMockPosts(); },   // v765: wake the server while the student picks the exam
   pastQuestionsPostScreen: () => renderPastQuestionsPosts(),
   pastQuestionsYearScreen: () => loadPastQuestionsList(currentMcqPost),
   subjectPickScreen: () => renderSubjectPick(),
@@ -10619,7 +10619,7 @@ SCREEN_REFRESH_MAP = {
   ainSangrahaScreen: () => renderAinSangraha(),
   samsamayikScreen: () => renderSamsamayik(),
   resourcesScreen: () => renderResources(),
-  newsPortalScreen: () => renderNewsPortal(),
+  newsPortalScreen: () => { try{ fetch(String(window.SHEET_API_URL || '') + '?action=version').catch(() => {}); }catch(e){} renderNewsPortal(); },
   webPortalScreen: () => renderWebPortalScreen(webPortalSelectedCategory || undefined),
   appLockSettingsScreen: () => renderAppLockSettings(),
   questionPerformanceScreen: () => renderQuestionPerformance(),
@@ -10647,7 +10647,7 @@ SCREEN_REFRESH_MAP = {
   studyNotesScreen: () => hlSnLoad_(),
   quickRefScreen: () => renderQuickRefHub(),
   monthlyTournamentScreen: () => renderMonthlyTournamentScreen(),
-  rapidFireScreen: () => renderRapidFireModes(),
+  rapidFireScreen: () => { try{ hlBackgroundWarm_(); }catch(e){} renderRapidFireModes(); },
   healthDayCalendarScreen: () => renderHealthDayCalendarGrid(),
   groupDetailScreen: () => switchGroupTab('overview'),
   revisionSubjectPickScreen: () => renderRevisionSubjectPicker(),
@@ -27906,8 +27906,33 @@ async function renderNewsPortal(){
     loadSavedNews();
   } else {
     loadNewsPortalSource(newsPortalSelectedKey, sources);
-  }
+  }  hlNewsWarmOthers_(sources, newsPortalSelectedKey);   // v765: the other sources load quietly, one by one, so tapping one is instant
 }
+// v765: quietly fetch the other news sources (at most 5, one at a time) and keep them on this phone. Nothing is shown; failures are ignored.
+let hlNewsWarmBusy_ = false;
+async function hlNewsWarmOthers_(sources, skipKey){
+  if(hlNewsWarmBusy_) return; hlNewsWarmBusy_ = true;
+  try{
+    try{ if(navigator.connection && navigator.connection.saveData) return; }catch(e){}
+    await new Promise(r => setTimeout(r, 2500));
+    let n = 0;
+    for(const src of sources){
+      if(n >= 5) break; if(src.Key === skipKey) continue;
+      if(!document.getElementById('newsPortalScreen') || !document.getElementById('newsPortalScreen').classList.contains('active')) break;   // the student left the News screen
+      const ck = 'hl_cache_news_' + src.Key; let saved = null;
+      try{ saved = JSON.parse(localStorage.getItem(ck) || 'null'); }catch(e){}
+      if(saved && saved.t && Date.now() - saved.t < 600000) continue;
+      n++;
+      const arts = await fetchFeedArticles(src.RssURL);
+      if(arts && arts.length){
+        newsPortalFetchedAt[src.Key] = Date.now(); newsPortalArticlesCache[src.Key] = arts;
+        try{ localStorage.setItem(ck, JSON.stringify({ t: Date.now(), a: arts.slice(0, 25).map(a => ({ Title: a.Title, Snippet: String(a.Snippet || '').slice(0, 220), Link: a.Link, ImageURL: a.ImageURL, TimeLabel: a.TimeLabel, SourceName: a.SourceName })) })); }catch(e){}
+      }
+      await new Promise(r => setTimeout(r, 800));
+    }
+  }catch(e){} finally { hlNewsWarmBusy_ = false; }
+}
+
 function highlightSelectedPill(key){
   document.querySelectorAll('.news-source-pill').forEach(btn => {
     const isActive = btn.dataset.key === key;
@@ -31447,7 +31472,7 @@ function renderRapidFireModes(){
 const HL_RF_PRE_ = {};
 function hlRfPrefetch_(post){
   try{
-    const cur = HL_RF_PRE_[post]; if(cur && Date.now() - cur.t < 240000) return cur.p;
+    const cur = HL_RF_PRE_[post]; if(cur && Date.now() - cur.t < 600000) return cur.p;
     const need = Math.min(100, Math.max(10, Math.round((Math.max.apply(null, RAPID_FIRE_TIME_PRESETS) * 60) / hlRapidPace_(post))));
     const p = fetchWithTimeout(`${SHEET_API_URL}?action=random&count=${need}&post=${encodeURIComponent(post)}`).then(r => r.json()).then(list => {
       if(Array.isArray(list) && list.length){ HL_RF_PRE_[post] = { t: Date.now(), list, p }; return list; }
@@ -31459,12 +31484,55 @@ function hlRfPrefetch_(post){
 }
 async function hlRfTakePre_(post, count){
   try{
-    const cur = HL_RF_PRE_[post]; if(!cur || Date.now() - cur.t >= 240000) return null;
+    const cur = HL_RF_PRE_[post]; if(!cur || Date.now() - cur.t >= 600000) return null;
     const list = cur.list || await cur.p;
     if(Array.isArray(list) && list.length >= count){ delete HL_RF_PRE_[post]; return list.slice().sort(() => Math.random() - 0.5).slice(0, count); }
   }catch(e){}
   return null;
 }
+// v765: QUIET WARM-UP while the student is on Home. Nothing here shows a message, counts a use, or changes anything the student sees:
+// (1) a tiny request wakes the server up (the first request after a rest is the slow one), (2) Rapid Fire questions are fetched and kept in memory for 10 minutes,
+// (3) the news of the last-used source is fetched and kept on this phone. Runs at most once every 3 minutes, and not at all when the phone is in data-saver mode.
+let hlBgWarmAt_ = 0;
+async function hlBackgroundWarm_(force){
+  try{
+    if(Date.now() - hlBgWarmAt_ < 180000 && !force) return; hlBgWarmAt_ = Date.now();
+    if(!navigator.onLine) return;
+    try{ if(navigator.connection && navigator.connection.saveData) return; }catch(e){}
+    const base = String(window.SHEET_API_URL || SHEET_API_URL || ''); if(!base) return;
+    fetch(base + '?action=version').catch(() => {});
+    // Rapid Fire questions: same protected request as the app makes, but silent
+    try{
+      const post = rapidFireDefaultPost(), cur = HL_RF_PRE_[post];
+      if(!(cur && Date.now() - cur.t < 600000)){
+        const token = window.getAiAuthToken ? await window.getAiAuthToken() : '';
+        if(token){
+          const need = Math.min(100, Math.max(10, Math.round((Math.max.apply(null, RAPID_FIRE_TIME_PRESETS) * 60) / hlRapidPace_(post))));
+          const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+          const p = fetch(base, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'content', idToken: token, params: { action: 'random', count: String(need), post: post } }), signal: ctl.signal })
+            .then(r => r.json()).then(list => { clearTimeout(tm); if(Array.isArray(list) && list.length){ HL_RF_PRE_[post] = { t: Date.now(), list: list, p: Promise.resolve(list) }; return list; } delete HL_RF_PRE_[post]; return null; })
+            .catch(() => { clearTimeout(tm); delete HL_RF_PRE_[post]; return null; });
+          HL_RF_PRE_[post] = { t: Date.now(), list: null, p: p };
+        }
+      }
+    }catch(e){}
+    // news: the source the student used last
+    try{
+      const sources = await fetchNewsPortalSources(); if(!sources || !sources.length) return;
+      let k = ''; try{ k = localStorage.getItem('hl_news_last') || ''; }catch(e){}
+      let src = sources.find(x => x.Key === k) || sources[0], ck = 'hl_cache_news_' + src.Key, saved = null;
+      try{ saved = JSON.parse(localStorage.getItem(ck) || 'null'); }catch(e){}
+      if(saved && saved.t && Date.now() - saved.t < 600000) return;
+      const arts = await fetchFeedArticles(src.RssURL);
+      if(arts && arts.length){
+        newsPortalFetchedAt[src.Key] = Date.now(); newsPortalArticlesCache[src.Key] = arts;
+        try{ localStorage.setItem(ck, JSON.stringify({ t: Date.now(), a: arts.slice(0, 25).map(a => ({ Title: a.Title, Snippet: String(a.Snippet || '').slice(0, 220), Link: a.Link, ImageURL: a.ImageURL, TimeLabel: a.TimeLabel, SourceName: a.SourceName })) })); }catch(e){}
+      }
+    }catch(e){}
+  }catch(e){}
+}
+window.addEventListener('load', () => { setTimeout(() => { try{ if(window.currentUser || (window.getAiAuthToken)) hlBackgroundWarm_(); }catch(e){} }, 5000); });
+document.addEventListener('visibilitychange', () => { try{ if(document.visibilityState === 'visible') setTimeout(() => hlBackgroundWarm_(), 1500); }catch(e){} });
 function rapidFireDefaultPost(){
   const selected = getSelectedPosts();
   return selected.length > 0 ? selected[0] : (currentMcqPost || 'pho');
@@ -31561,11 +31629,21 @@ async function startRapidFire(){
 
   showQuizLoading('Preparing your Rapid Fire…');
   try{
-    if(!(await hlRfGate_(mode, post))){ hideQuizLoading(); return; }   // v732: practice allowance for free and trial students
+    // v765: the allowance check and the questions are asked AT THE SAME TIME (before, the questions waited for the check). If the check says no, the questions are simply not used.
+    const gateP = hlRfGate_(mode, post);   // v732: practice allowance for free and trial students
+    let poolP = null;
+    if(mode === 'quick' || mode === 'daily'){
+      poolP = (async () => {
+        let got = await hlRfTakePre_(post, questionCount);   // v730: ready-made questions if they are already loaded
+        if(!got) got = await (await fetchWithTimeout(`${SHEET_API_URL}?action=random&count=${questionCount}&post=${post}`)).json();
+        return got;
+      })();
+      poolP.catch(() => {});   // if the check said no, a failed question request must not show an error
+    }
+    if(!(await gateP)){ hideQuizLoading(); return; }
     let pool = [];
     if(mode === 'quick' || mode === 'daily'){
-      pool = await hlRfTakePre_(post, questionCount);   // v730: ready-made questions if they are already loaded
-      if(!pool) pool = await (await fetchWithTimeout(`${SHEET_API_URL}?action=random&count=${questionCount}&post=${post}`)).json();
+      pool = await poolP;
     } else if(mode === 'weak'){
       const weakSubject = getBestWeakSubject();
       if(!weakSubject){
@@ -33109,7 +33187,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v764'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v765'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
