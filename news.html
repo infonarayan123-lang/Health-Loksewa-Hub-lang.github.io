@@ -80,6 +80,29 @@
     <p><a class="btn btn-ghost btn-sm" href="past-questions.html">Past questions and answer keys</a> <a class="btn btn-ghost btn-sm" id="articlesLink" href="#articles" hidden>Articles</a></p>
   </div>
 </section>
+<div class="newsbar" id="newsBar">
+  <nav class="nbnav" aria-label="News sections">
+    <div class="wrap nbwrap">
+      <ul class="nblist" id="nbList">
+        <li><button type="button" class="nbtab" data-nb="All" aria-current="true">All news</button></li>
+        <li><button type="button" class="nbtab" data-nb="News">News</button></li>
+        <li><button type="button" class="nbtab" data-nb="Vacancy">Vacancies</button></li>
+        <li><button type="button" class="nbtab" data-nb="Notice">Notices</button></li>
+        <li><button type="button" class="nbtab" data-nb="Exam">Exam calendar</button></li>
+        <li><a class="nbtab" href="#articles" id="nbArticles" hidden>Articles</a></li>
+        <li><a class="nbtab" href="past-questions.html">Past questions</a></li>
+        <li><button type="button" class="nbtab nbsearch" id="nbSearch" aria-label="Search the news">Search</button></li>
+      </ul>
+    </div>
+  </nav>
+  <div class="nbtick" id="nbTick" hidden>
+    <div class="wrap nbtickwrap">
+      <span class="nblabel">Updates</span>
+      <div class="nbviewport" id="nbView" tabindex="0" aria-label="Latest updates"><div class="nbtrack" id="nbTrack"></div></div>
+    </div>
+  </div>
+</div>
+
 <section id="articles" aria-labelledby="art-h" hidden>
   <div class="wrap">
     <div class="head"><span class="eyebrow">Articles</span><h2 id="art-h">Study articles</h2><p>Guides and advice written by Health Loksewa. Share any article with your friends.</p></div>
@@ -91,7 +114,10 @@
 <section id="wpNews" class="alt" aria-labelledby="wpn-h" hidden>
   <div class="wrap">
     <div class="head"><span class="eyebrow">From our news site</span><h2 id="wpn-h">Latest news and vacancies</h2><p>New posts from our news site. Each one opens on news.healthloksewa.com.</p></div>
-    <div class="wpn-grid" id="wpnList"></div>
+    <div class="wpn-layout" id="wpnLayout">
+      <div class="wpn-main"><div class="wpn-grid" id="wpnList"></div><div class="cta" style="margin-top:18px"><button class="btn btn-ghost" id="wpnMore" type="button" hidden>Show more news</button></div></div>
+      <aside class="wpn-side" id="wpnSide" aria-labelledby="wpnSideH" hidden><h3 id="wpnSideH">Notices and vacancies</h3><ol class="wpn-sidelist" id="wpnSideList"></ol><a class="wpn-seeall" href="#newsPage">See all</a></aside>
+    </div>
     <div class="cta" style="margin-top:22px"><a class="btn btn-ghost" href="https://news.healthloksewa.com" target="_blank" rel="noopener">See all news</a></div>
   </div>
 </section>

@@ -582,6 +582,25 @@
   }
 
 
+  /* ---------- SECTOR layout (like a news portal): a heading, one big lead story with its picture, and a column of smaller stories. Used on the News page when there are many articles or posts. items: { title, href, image, summary, date, external } ---------- */
+  function sectorBlock(label, items){
+    var sec = el('section', 'sector'), head = el('div', 'sectorhead'); head.appendChild(el('h3', null, label)); sec.appendChild(head);
+    var leads = items.slice(0, 2), rest = items.slice(2, 6);
+    var body = el('div', 'sectorbody' + (rest.length ? ' has-side' : '') + (leads.length > 1 ? ' two' : ''));
+    var mk = function(it, cls){
+      var a = el('a', cls); a.href = it.href; if(it.external){ a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      if(it.image){ var g = el('img'); g.src = it.image; g.alt = ''; g.loading = 'lazy'; g.decoding = 'async'; g.onerror = function(){ if(w.parentNode) w.parentNode.removeChild(w); }; var w = el('span', 'sec-img'); w.appendChild(g); a.appendChild(w); }
+      a.appendChild(el('span', 'sec-title', it.title));
+      return a;
+    };
+    var lw = el('div', 'sec-leads');
+    leads.forEach(function(it){ var m = mk(it, 'sec-lead'); if(it.summary && leads.length === 1) m.appendChild(el('span', 'sec-sum', it.summary)); if(it.date) m.appendChild(el('span', 'sec-date', it.date)); lw.appendChild(m); });
+    body.appendChild(lw);
+    if(rest.length){ var side = el('div', 'sec-side'); rest.forEach(function(it){ var a = mk(it, 'sec-item'); if(it.date) a.appendChild(el('span', 'sec-date', it.date)); side.appendChild(a); }); body.appendChild(side); }
+    sec.appendChild(body); return sec;
+  }
+  window.HLSite_ = window.HLSite_ || {}; window.HLSite_.sector = sectorBlock;
+
   /* ---------- ARTICLES (Admin > Site Articles). News page: a list of cards. article.html: one article. Everything from the Sheet goes on the page as plain text. ---------- */
   var SLUG_RE = /^[a-z0-9-]{1,80}$/, IMG_RE = /^[a-z0-9][a-z0-9_\/-]{0,70}\.(jpg|jpeg|png|webp)$/i;
   function okImg(v){ v = String(v || ''); return IMG_RE.test(v) && v.indexOf('..') < 0 && v.indexOf('//') < 0 ? v : ''; }
@@ -596,6 +615,16 @@
     var artList = document.getElementById('articleList'), artMore = document.getElementById('articleMore'), artShown = 6, artAll = [];
     var drawArt = function(){
       clear(artList);
+      if(artAll.length){
+        artList.className = 'sectors'; artMore.hidden = true;
+        var groups = [], map = {};
+        artAll.forEach(function(x){ var k = x.category || 'More articles'; if(!map[k]){ map[k] = []; groups.push(k); } map[k].push(x); });
+        groups.slice(0, 8).forEach(function(k){
+          artList.appendChild(sectorBlock(k, map[k].slice(0, 5).map(function(x){ return { title: x.title, href: 'article.html?a=' + x.slug, image: x.image, summary: x.summary, date: x.date ? niceDate(x.date) : '' }; })));
+        });
+        return;
+      }
+      artList.className = 'newslist';
       artAll.slice(0, artShown).forEach(function(x){
         var c = el('article', 'artcard'), url = 'https://healthloksewa.com/article.html?a=' + x.slug, href = 'article.html?a=' + x.slug;
         if(x.image){ var ia = el('a', 'artimg'); ia.href = href; ia.tabIndex = -1; ia.setAttribute('aria-hidden', 'true'); var g = el('img'); g.src = x.image; g.alt = ''; g.loading = 'lazy'; g.decoding = 'async'; g.onerror = function(){ if(ia.parentNode) ia.parentNode.removeChild(ia); }; ia.appendChild(g); c.appendChild(ia); }
@@ -614,6 +643,7 @@
       artAll = cleanArticles(d && d.articles); if(!artAll.length) return;
       artBox.hidden = false; drawArt();
       var lk = document.getElementById('articlesLink'); if(lk) lk.hidden = false;
+      var nba = document.getElementById('nbArticles'); if(nba) nba.hidden = false;
     });
   }
   var artPage = document.getElementById('articlePage');
@@ -656,12 +686,52 @@
           more.forEach(function(x){
             var li = el('li'), lk = el('a', 'moreitem'); lk.href = 'article.html?a=' + x.slug;
             if(x.image){ var th = el('img', 'morethumb'); th.src = x.image; th.alt = ''; th.loading = 'lazy'; th.decoding = 'async'; th.onerror = function(){ if(th.parentNode) th.parentNode.removeChild(th); }; lk.appendChild(th); }
-            lk.appendChild(el('span', 'moretitle', x.title)); li.appendChild(lk); ul.appendChild(li);
+            var mb = el('span', 'morebody'); mb.appendChild(el('span', 'moretitle', x.title)); if(x.summary) mb.appendChild(el('span', 'moresum', x.summary)); if(x.date) mb.appendChild(el('span', 'moredate', niceDate(x.date))); lk.appendChild(mb); li.appendChild(lk); ul.appendChild(li);
           });
           document.getElementById('articleMore').hidden = false;
         });
       });
     }
+  }
+
+  /* ---------- NEWS BAR (News page): section tabs that use the filters below, and an "Updates" strip of the latest headlines. ---------- */
+  var nbBar = document.getElementById('newsBar');
+  if(nbBar){
+    var nbTabs = all('.nbtab[data-nb]', nbBar);
+    nbTabs.forEach(function(b){ b.addEventListener('click', function(){
+      var chip = document.querySelector('#newsPage .fchip[data-cat="' + b.getAttribute('data-nb') + '"]'); if(chip) chip.click();
+      nbTabs.forEach(function(x){ x.removeAttribute('aria-current'); }); b.setAttribute('aria-current', 'true');
+      var tgt = document.getElementById('newsPage'); if(tgt && tgt.scrollIntoView) tgt.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }); });
+    var nbS = document.getElementById('nbSearch'); if(nbS) nbS.addEventListener('click', function(){ var inp = document.getElementById('newsSearch'); var tgt = document.getElementById('newsPage'); if(tgt && tgt.scrollIntoView) tgt.scrollIntoView({ behavior: 'smooth', block: 'start' }); if(inp) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 350); });
+    var tickItems = [], tickTimer = 0;
+    var drawTick = function(){
+      var box = document.getElementById('nbTick'), track = document.getElementById('nbTrack'); if(!box || !track || !tickItems.length) return;
+      clear(track);
+      var seen = {}, list = tickItems.filter(function(x){ if(seen[x.title]) return false; seen[x.title] = 1; return true; }).slice(0, 14);
+      var addAll = function(hidden){ list.forEach(function(x){ var a = el('a', 'nbitem', x.title); a.href = x.href; if(x.external){ a.target = '_blank'; a.rel = 'noopener noreferrer'; } if(hidden){ a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; } track.appendChild(a); }); };
+      addAll(false); addAll(true);
+      track.style.setProperty('--nbdur', Math.max(24, list.length * 7) + 's');
+      box.hidden = false;
+    };
+    var tickAdd = function(items){ items.forEach(function(x){ if(x && x.title && x.href) tickItems.push(x); }); clearTimeout(tickTimer); tickTimer = setTimeout(drawTick, 250); };
+    window.HLSite_ = window.HLSite_ || {}; window.HLSite_.tickerAdd = tickAdd;
+    getNews().then(function(d){ tickAdd(cleanNews(d && d.items).slice(0, 8).map(function(n){ return { title: n.title, href: n.link || '#newsPage', external: !!n.link }; })); });
+    getJSON('siteArticles', 8000).then(function(d){ tickAdd(cleanArticles(d && d.articles).slice(0, 5).map(function(x){ return { title: x.title, href: 'article.html?a=' + x.slug }; })); });
+  }
+
+  /* ---------- Side column on the News page: the notices and vacancies you write in the Admin (Site News). ---------- */
+  var wpSide = document.getElementById('wpnSide');
+  if(wpSide){
+    getNews().then(function(d){
+      var items = cleanNews(d && d.items).slice(0, 6); if(!items.length) return;
+      var ol = document.getElementById('wpnSideList'); clear(ol);
+      items.forEach(function(n){
+        var li = el('li'), a = el('a', 'wpn-sideitem'); if(n.link){ a.href = n.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; } else { a.href = '#newsPage'; }
+        a.appendChild(el('span', 'wpn-sidetitle', n.title)); if(n.date) a.appendChild(el('span', 'wpn-date', n.date)); li.appendChild(a); ol.appendChild(li);
+      });
+      wpSide.hidden = false; var lay = document.getElementById('wpnLayout'); if(lay) lay.className = 'wpn-layout wpn-has-side';
+    });
   }
 
   /* ---------- FEATURED STUDY MATERIALS slider on Home. Items come from the same "Site Documents" list: set Section = Featured on a row to feature it (Admin > Website > Documents). With none set, the newest documents are shown instead. ---------- */
