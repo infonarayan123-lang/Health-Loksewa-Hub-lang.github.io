@@ -1471,3 +1471,6 @@ nav.quick{display:none}
 .articleshare{max-width:760px;margin:28px 0 8px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .sharelead{font-weight:700;margin:0 0 4px}
 #articleWrap .disclaimer{margin-bottom:18px}
+
+/* picture on a news-site card */
+.wpn-card .wpn-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--panel2);margin-bottom:2px}
