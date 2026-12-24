@@ -1405,3 +1405,14 @@ nav.quick{display:none}
   html.hl-q.hl-si:not(.hl-narrow) header .wrap{max-width:1760px}
 }
 @media (prefers-reduced-motion:reduce){nav.quick .q-glow,nav.quick a,nav.quick a svg,a.card.starttask,a.card.starttask .ico{transition:none}}
+
+/* ===== Subject-wise practice page ===== */
+.subjcard{display:flex;flex-direction:column;gap:8px}
+.subjcard .btn{margin-top:auto;align-self:flex-start}
+.subjdet{margin:4px 0 12px}
+.subjdet summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}
+.subjlist{margin:6px 0 0;padding-left:20px;color:var(--ink2);font-size:.95rem;line-height:1.55}
+
+.pdfwork-promo{margin:16px 0 0;padding:14px;border:1px solid #CBD7E6;border-radius:12px;background:#fff;color:#26344A}
+.pdfwork-promo p{margin:0 0 10px}
+.pdfwork-promo .cta{display:flex;flex-wrap:wrap;gap:8px;margin:0}

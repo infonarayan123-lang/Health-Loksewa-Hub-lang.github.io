@@ -796,7 +796,7 @@ function hlPdfInit_(){
 
 /* ---- the website mark: "Health Loksewa Hub" at the bottom of every page of a PDF made here. Premium students and an owner switch-off (App Settings: pdf_watermark = off) get clean files. ---- */
 async function hlPdfStamp_(outs){
-  let wm = null; try{ wm = window.hlPdfWmDecide_ ? await window.hlPdfWmDecide_() : { text: 'Health Loksewa Hub' }; }catch(e){ wm = { text: 'Health Loksewa Hub' }; }   // any doubt = keep the mark
+  let wm = null; try{ wm = window.hlPdfWmDecide_ ? await window.hlPdfWmDecide_() : null; }catch(e){ wm = null; }   // the mark is OFF unless the owner switches it on in App Settings (pdf_watermark = on)
   if(!wm) return outs;
   const L = await hlPdfLib_(), res = [];
   for(const o of outs){

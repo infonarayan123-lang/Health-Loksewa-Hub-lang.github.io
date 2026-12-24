@@ -1214,7 +1214,7 @@
       tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
       admin:'<path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
     };
-    var WANT = [['mock','?go=mock'],['past','past-questions.html'],['pdf','pdf-tools.html'],['lib','library.html'],['news','news.html'],['tools','tools.html']];
+    var WANT = [['mock','mock-tests.html'],['past','past-questions.html'],['pdf','pdf-tools.html'],['lib','library.html'],['news','news.html'],['tools','tools.html']];
     var nav = document.createElement('nav'); nav.className = 'quick'; nav.id = 'hlQuick'; nav.setAttribute('aria-label', 'Quick links');
     var ul = document.createElement('ul'), glow = document.createElement('li'); glow.className = 'q-glow'; glow.setAttribute('aria-hidden', 'true'); ul.appendChild(glow);
     function pill(key, a, extra){

@@ -21,7 +21,7 @@
     var b = document.getElementById('pdfPickBtn'); 
     loadEngine().then(function(){
       if(typeof HL_PDF_TOOLS_ === 'undefined' || !HL_PDF_TOOLS_.some(function(t){ return t.id === id; })) return;
-      hlPdfInit_(); hlPdfOpenTool_(id); note.textContent = 'Checking your plan…'; showPlanNote();
+      hlPdfInit_(); hlPdfOpenTool_(id); showPlanNote();
       try{ history.replaceState(null, '', 'pdf-tools.html?tool=' + id); }catch(e){}
     }).catch(function(){ open(); var t = document.getElementById('pdfWorkDesc'); if(t) t.textContent = 'The tool could not start. Please check your internet once, then try again.'; });
   }
@@ -30,9 +30,9 @@
   function getCfg(){
     if(cfg && Date.now() - cfgAt < 300000) return Promise.resolve(cfg);
     return fetch(API + '?action=appSettings').then(function(r){ return r.json(); }).then(function(d){
-      var s = (d && d.settings) || {}, off = String(s.pdf_watermark || '').toLowerCase() === 'off', t = String(s.pdf_watermark_text || '').replace(/[^\x20-\x7E]/g, '').trim().slice(0, 40);
+      var s = (d && d.settings) || {}, off = String(s.pdf_watermark || '').toLowerCase() !== 'on', t = String(s.pdf_watermark_text || '').replace(/[^\x20-\x7E]/g, '').trim().slice(0, 40);
       cfg = { on: !off, text: t || 'Health Loksewa Hub' }; cfgAt = Date.now(); return cfg;
-    }).catch(function(){ return cfg || { on: true, text: 'Health Loksewa Hub' }; });
+    }).catch(function(){ return cfg || { on: false, text: 'Health Loksewa Hub' }; });
   }
   function getPlan(){
     var a = window.HLAuth, uid = ''; try{ uid = a && a.uid ? a.uid() : ''; }catch(e){}
@@ -50,12 +50,12 @@
     return getCfg().then(function(c){
       if(!c.on) return null;
       return getPlan().then(function(p){ return p.premium ? null : { text: c.text }; });
-    }).catch(function(){ return { text: 'Health Loksewa Hub' }; });
+    }).catch(function(){ return null; });
   };
   function showPlanNote(){
     Promise.all([getCfg(), getPlan()]).then(function(r){
       var c = r[0], p = r[1];
-      note.textContent = !c.on ? 'Your PDF files are made without a mark.' : p.premium ? 'Premium: your PDF files are made without a mark.' : p.signedIn ? 'Free plan: a small "' + c.text + '" line is added at the bottom of each PDF page. Premium students get clean files.' : 'A small "' + c.text + '" line is added at the bottom of each PDF page. Premium students get clean files: sign in at the top of the page, if you are Premium.';
+      note.textContent = !c.on ? 'Free to use, with no limit and no mark on your files.' : p.premium ? 'Premium: your PDF files are made without a mark.' : p.signedIn ? 'Free plan: a small "' + c.text + '" line is added at the bottom of each PDF page. Premium students get clean files.' : 'A small "' + c.text + '" line is added at the bottom of each PDF page. Premium students get clean files: sign in at the top of the page, if you are Premium.';
     }).catch(function(){ note.textContent = ''; });
   }
 
