@@ -189,7 +189,17 @@
     return { text: 'Open until ' + niceDate(n.closing), cls: 'open' };
   }
   /* ---------- SHARE buttons (articles and news). Opens each platform's own share page in a new tab; nothing is sent from here. The phone's own share menu is added when the browser has one (TikTok, Viber, SMS and others appear there). ---------- */
-  function shareRow(url, title){
+  var SH_ICON = {
+    Facebook: ['#1877F2', '<path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>'],
+    X: ['#111111', '<path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>'],
+    Messenger: ['#0A7CFF', '<path d="M12 0C5.373 0 0 4.974 0 11.111c0 3.498 1.744 6.614 4.469 8.654V24l4.088-2.242c1.092.3 2.246.464 3.443.464 6.627 0 12-4.974 12-11.111S18.627 0 12 0zm1.191 14.963l-3.055-3.26-5.963 3.26L10.732 8l3.131 3.259L19.752 8l-6.561 6.963z"/>'],
+    WhatsApp: ['#25D366', '<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>'],
+    Telegram: ['#26A5E4', '<path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>'],
+    LinkedIn: ['#0A66C2', '<path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>']
+  };
+  var SH_LINK = '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', SH_MORE = '<g fill="currentColor"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/></g><path fill="none" stroke="currentColor" stroke-width="1.8" d="M7.8 11l8.4-4M7.8 13l8.4 4"/>';
+  function svgIcon(inner){ var span = document.createElement('span'); span.className = 'shico'; span.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">' + inner + '</svg>'; return span; }
+  function shareRow(url, title, icons){
     var u = encodeURIComponent(url), t = encodeURIComponent(title), tu = encodeURIComponent(title + ' ' + url);
     var row = el('div', 'sharerow'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Share');
     var list = [
@@ -200,17 +210,18 @@
       ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u]
     ];
     if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) list.push(['Messenger', 'fb-messenger://share/?link=' + u]);
-    list.forEach(function(x){ var a = el('a', 'sharebtn', x[0]); a.href = x[1]; if(x[0] !== 'Messenger'){ a.target = '_blank'; a.rel = 'noopener noreferrer'; } a.setAttribute('aria-label', 'Share on ' + x[0]); row.appendChild(a); });
-    var cp = el('button', 'sharebtn', 'Copy link'); cp.type = 'button';
+    if(icons) row.className += ' shareicons';
+    list.forEach(function(x){ var a = el('a', icons ? 'shareic' : 'sharebtn', icons ? null : x[0]); a.href = x[1]; if(x[0] !== 'Messenger'){ a.target = '_blank'; a.rel = 'noopener noreferrer'; } a.setAttribute('aria-label', 'Share on ' + x[0]); if(icons && SH_ICON[x[0]]){ a.style.background = SH_ICON[x[0]][0]; a.appendChild(svgIcon(SH_ICON[x[0]][1])); a.title = 'Share on ' + x[0]; } row.appendChild(a); });
+    var cp = el('button', icons ? 'shareic shareic-n' : 'sharebtn', icons ? null : 'Copy link'); cp.type = 'button'; if(icons){ cp.setAttribute('aria-label', 'Copy link'); cp.title = 'Copy link'; cp.appendChild(svgIcon(SH_LINK)); }
     cp.addEventListener('click', function(){
-      var done = function(ok){ cp.textContent = ok ? 'Link copied' : 'Press and hold to copy'; setTimeout(function(){ cp.textContent = 'Copy link'; }, 2200); };
+      var done = function(ok){ var msg = ok ? 'Link copied' : 'Press and hold to copy'; if(icons){ cp.title = msg; var t = row.querySelector('.copied'); if(!t){ t = el('span', 'copied'); t.setAttribute('role', 'status'); row.appendChild(t); } t.textContent = msg; setTimeout(function(){ t.textContent = ''; }, 2200); } else { cp.textContent = msg; setTimeout(function(){ cp.textContent = 'Copy link'; }, 2200); } };
       try{
         if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); }); return; }
         var ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok);
       }catch(e){ done(false); }
     });
     row.appendChild(cp);
-    if(navigator.share){ var mo = el('button', 'sharebtn', 'More...'); mo.type = 'button'; mo.addEventListener('click', function(){ try{ navigator.share({ title: title, url: url }).catch(function(){}); }catch(e){} }); row.appendChild(mo); }
+    if(navigator.share){ var mo = el('button', icons ? 'shareic shareic-n' : 'sharebtn', icons ? null : 'More...'); mo.type = 'button'; if(icons){ mo.setAttribute('aria-label', 'More ways to share'); mo.title = 'More ways to share'; mo.appendChild(svgIcon(SH_MORE)); } mo.addEventListener('click', function(){ try{ navigator.share({ title: title, url: url }).catch(function(){}); }catch(e){} }); row.appendChild(mo); }
     return row;
   }
   function shareToggle(url, title){
@@ -572,11 +583,12 @@
 
 
   /* ---------- ARTICLES (Admin > Site Articles). News page: a list of cards. article.html: one article. Everything from the Sheet goes on the page as plain text. ---------- */
-  var SLUG_RE = /^[a-z0-9-]{1,80}$/;
+  var SLUG_RE = /^[a-z0-9-]{1,80}$/, IMG_RE = /^[a-z0-9][a-z0-9_\/-]{0,70}\.(jpg|jpeg|png|webp)$/i;
+  function okImg(v){ v = String(v || ''); return IMG_RE.test(v) && v.indexOf('..') < 0 && v.indexOf('//') < 0 ? v : ''; }
   function cleanArticles(a){
     var out = []; (Array.isArray(a) ? a : []).slice(0, 60).forEach(function(x){
       if(!x || typeof x !== 'object') return; var slug = String(x.slug || ''), title = txt(x.title, 140); if(!SLUG_RE.test(slug) || !title) return;
-      out.push({ slug: slug, title: title, summary: txt(x.summary, 300), date: txt(x.date, 10), author: txt(x.author, 60) });
+      out.push({ slug: slug, title: title, summary: txt(x.summary, 300), date: txt(x.date, 10), author: txt(x.author, 60), image: okImg(x.image), category: txt(x.category, 30), language: txt(x.language, 20) });
     }); return out;
   }
   var artBox = document.getElementById('articles');
@@ -584,13 +596,16 @@
     var artList = document.getElementById('articleList'), artMore = document.getElementById('articleMore'), artShown = 6, artAll = [];
     var drawArt = function(){
       clear(artList);
-      artAll.slice(0, artShown).forEach(function(x, i){
-        var c = el('article', 'newscard ' + TONES[i % TONES.length]), url = 'https://healthloksewa.com/article.html?a=' + x.slug;
-        if(x.date){ c.appendChild(el('time', null, niceDate(x.date))); }
-        var h = el('h3'), a = el('a', null, x.title); a.href = 'article.html?a=' + x.slug; h.appendChild(a); c.appendChild(h);
-        if(x.summary) c.appendChild(el('p', null, x.summary));
-        var f = el('div', 'src'), r = el('a', 'read', 'Read the article'); r.href = 'article.html?a=' + x.slug; f.appendChild(r); c.appendChild(f);
-        c.appendChild(shareToggle(url, x.title)); artList.appendChild(c);
+      artAll.slice(0, artShown).forEach(function(x){
+        var c = el('article', 'artcard'), url = 'https://healthloksewa.com/article.html?a=' + x.slug, href = 'article.html?a=' + x.slug;
+        if(x.image){ var ia = el('a', 'artimg'); ia.href = href; ia.tabIndex = -1; ia.setAttribute('aria-hidden', 'true'); var g = el('img'); g.src = x.image; g.alt = ''; g.loading = 'lazy'; g.decoding = 'async'; g.onerror = function(){ if(ia.parentNode) ia.parentNode.removeChild(ia); }; ia.appendChild(g); c.appendChild(ia); }
+        var inner = el('div', 'artin');
+        if(x.category || x.language){ var m = el('div', 'artmeta'); m.appendChild(el('span', 'artcat', x.category)); m.appendChild(el('span', 'artlang', x.language)); inner.appendChild(m); }
+        var h = el('h3'), a = el('a', null, x.title); a.href = href; h.appendChild(a); inner.appendChild(h);
+        if(x.summary) inner.appendChild(el('p', 'artsum', x.summary));
+        var f = el('div', 'artfoot'), r = el('a', 'read', 'Read the article'); r.href = href; f.appendChild(r);
+        if(x.date) f.appendChild(el('time', null, niceDate(x.date)));
+        inner.appendChild(f); inner.appendChild(shareToggle(url, x.title)); c.appendChild(inner); artList.appendChild(c);
       });
       artMore.hidden = artAll.length <= artShown;
     };
@@ -604,11 +619,16 @@
   var artPage = document.getElementById('articlePage');
   if(artPage){
     var slug = ''; try{ slug = (new URLSearchParams(location.search).get('a') || '').toLowerCase(); }catch(e){}
-    var msg = document.getElementById('articleMsg');
-    var bad = function(){ msg.textContent = 'We could not find this article. Please check the link, or see all articles on the News page.'; msg.hidden = false; };
+    var msg = document.getElementById('articleMsg'), loadEl = document.getElementById('articleLoading');
+    var bad = function(){ loadEl.hidden = true; msg.textContent = 'We could not find this article. Please check the link, or see all articles on the News page.'; msg.hidden = false; };
+    var shareBox = function(box, label, url, title, author){
+      clear(box);
+      if(label){ box.appendChild(el('p', 'artpub', label)); }
+      var lead = el('p', 'sharelead', 'Share this article'); box.appendChild(lead); box.appendChild(shareRow(url, title, true));
+    };
     if(!SLUG_RE.test(slug)){ bad(); } else {
       getJSON('siteArticle&slug=' + slug, 9000).then(function(d){
-        var a = d && d.article; if(!a || typeof a !== 'object' || !txt(a.title, 140) || typeof a.body !== 'string'){ if(d) bad(); else { msg.textContent = 'Could not load the article now. Please check your internet and try again.'; msg.hidden = false; } return; }
+        var a = d && d.article; if(!a || typeof a !== 'object' || !txt(a.title, 140) || typeof a.body !== 'string'){ if(d) bad(); else { loadEl.hidden = true; msg.textContent = 'Could not load the article now. Please check your internet and try again.'; msg.hidden = false; } return; }
         var title = txt(a.title, 140), url = 'https://healthloksewa.com/article.html?a=' + slug;
         document.title = title + ' | Health Loksewa Hub';
         try{
@@ -616,17 +636,30 @@
           var desc = txt(a.summary, 200); setM('meta[name="description"]', 'content', desc); setM('meta[property="og:title"]', 'content', title); setM('meta[property="og:description"]', 'content', desc); setM('meta[property="og:url"]', 'content', url);
           var cn = document.querySelector('link[rel="canonical"]'); if(!cn){ cn = document.createElement('link'); cn.rel = 'canonical'; document.head.appendChild(cn); } cn.href = url;
         }catch(e){}
-        document.getElementById('articleTitle').textContent = title; var h1 = document.getElementById('h1'); if(h1) h1.textContent = title;
-        var meta = []; if(a.date) meta.push(niceDate(txt(a.date, 10))); if(a.author) meta.push('By ' + txt(a.author, 60));
-        var mEl = document.getElementById('articleMeta'); if(mEl) mEl.textContent = meta.join(' \u00b7 ');
+        document.getElementById('articleTitle').textContent = title; document.getElementById('h1').textContent = title;
+        var by = document.getElementById('articleBy'), au = txt(a.author, 60); if(au){ by.textContent = au; by.hidden = false; }
+        var heroSrc = okImg(a.image), heroBox = document.getElementById('articleHero');
+        clear(heroBox); if(heroSrc){ var hi = el('img'); hi.src = heroSrc; hi.alt = ''; hi.decoding = 'async'; hi.onerror = function(){ heroBox.hidden = true; }; heroBox.appendChild(hi); heroBox.hidden = false; } else { heroBox.hidden = true; }
+        var dateTxt = a.date ? niceDate(txt(a.date, 10)) : '';
+        shareBox(document.getElementById('articleTop'), dateTxt ? 'Published: ' + dateTxt : '', url, title);
         var body = document.getElementById('articleBody'); clear(body);
         String(a.body).slice(0, 30000).split(/\n{2,}/).forEach(function(p){
           p = p.trim(); if(!p) return;
           if(/^##\s+/.test(p)){ body.appendChild(el('h2', null, p.replace(/^##\s+/, '').slice(0, 140))); return; }
           var para = el('p'); p.split('\n').forEach(function(line, i){ if(i) para.appendChild(document.createElement('br')); para.appendChild(document.createTextNode(line)); }); body.appendChild(para);
         });
-        var sh = document.getElementById('articleShare'); clear(sh); sh.appendChild(el('p', 'sharelead', 'Share this article')); sh.appendChild(shareRow(url, title));
-        document.getElementById('articleWrap').hidden = false; document.getElementById('articleLoading').hidden = true;
+        shareBox(document.getElementById('articleBottom'), dateTxt ? 'Published: ' + dateTxt : '', url, title);
+        loadEl.hidden = true; document.getElementById('articleWrap').hidden = false;
+        getJSON('siteArticles', 8000).then(function(l){
+          var more = cleanArticles(l && l.articles).filter(function(x){ return x.slug !== slug; }).slice(0, 5); if(!more.length) return;
+          var ul = document.getElementById('articleMoreList'); clear(ul);
+          more.forEach(function(x){
+            var li = el('li'), lk = el('a', 'moreitem'); lk.href = 'article.html?a=' + x.slug;
+            if(x.image){ var th = el('img', 'morethumb'); th.src = x.image; th.alt = ''; th.loading = 'lazy'; th.decoding = 'async'; th.onerror = function(){ if(th.parentNode) th.parentNode.removeChild(th); }; lk.appendChild(th); }
+            lk.appendChild(el('span', 'moretitle', x.title)); li.appendChild(lk); ul.appendChild(li);
+          });
+          document.getElementById('articleMore').hidden = false;
+        });
       });
     }
   }

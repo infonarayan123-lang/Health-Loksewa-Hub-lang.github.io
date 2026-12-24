@@ -71,22 +71,25 @@
 </header>
 
 <main id="main">
-<section class="pagehero vivid" aria-labelledby="h1">
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><i aria-hidden="true">/</i><a href="news.html#articles">Articles</a><i aria-hidden="true">/</i><span aria-current="page" id="articleTitle">Article</span></nav>
-    <h1 id="h1">Article</h1>
-    <p class="lead" id="articleMeta"></p>
-  </div>
-</section>
-<section id="articlePage" aria-label="Article">
-  <div class="wrap">
+<section id="articlePage" class="artpage" aria-label="Article">
+  <div class="wrap artnarrow">
+    <nav class="crumbs artcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><i aria-hidden="true">/</i><a href="news.html#articles">Articles</a><i aria-hidden="true">/</i><span aria-current="page" id="articleTitle">Article</span></nav>
     <p id="articleLoading" class="empty">Loading the article...</p>
     <p id="articleMsg" class="empty" hidden></p>
     <div id="articleWrap" hidden>
+      <h1 id="h1" class="arth1">Article</h1>
+      <p class="artby" id="articleBy" hidden></p>
+      <div class="articlehero" id="articleHero" hidden></div>
+      <div class="artbox" id="articleTop"></div>
       <article class="articlebody" id="articleBody"></article>
-      <div class="articleshare" id="articleShare"></div>
+      <div class="artbox" id="articleBottom"></div>
       <p class="disclaimer">This article is general study advice. Always check the official notice of the Public Service Commission or the council for exam rules and dates.</p>
-      <p><a class="btn btn-ghost" href="news.html#articles">More articles</a></p>
+      <div class="authorcard" id="articleAuthor">
+        <img src="logo-icon.svg" width="64" height="64" alt="" decoding="async">
+        <div><strong>Health Loksewa Hub</strong><p>Study help for Nepal's health Loksewa and licence exams.</p>
+        <div class="authlinks"><a href="https://www.facebook.com/share/1JEwtuyPrP/" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.youtube.com/@HealthLoksewaHub" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://www.tiktok.com/@health_loksewa_hub" target="_blank" rel="noopener noreferrer">TikTok</a></div></div>
+      </div>
+      <section class="moreart" id="articleMore" hidden aria-labelledby="moreH"><h2 id="moreH">More articles</h2><ul class="morelist" id="articleMoreList"></ul></section>
     </div>
     <noscript><p class="empty">Please turn on JavaScript to read this article.</p></noscript>
   </div>

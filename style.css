@@ -1474,3 +1474,62 @@ nav.quick{display:none}
 
 /* picture on a news-site card */
 .wpn-card .wpn-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--panel2);margin-bottom:2px}
+
+/* Article cards with a picture */
+#articleList{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}
+.artcard{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);transition:transform .18s ease}
+.artcard:hover{transform:translateY(-3px)}
+.artimg{display:block;aspect-ratio:16/9;background:var(--panel2);overflow:hidden}
+.artimg img{display:block;width:100%;height:100%;object-fit:cover}
+.artin{display:flex;flex-direction:column;gap:10px;padding:16px 18px 18px;flex:1}
+.artmeta{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.artcat{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:6px;background:var(--panel2);color:var(--ink)}
+.artcat:empty{display:none}
+.artlang{font-size:.85rem;color:var(--muted);font-weight:650}
+.artcard h3{font-size:1.2rem;line-height:1.35;margin:0}
+.artcard h3 a{color:var(--ink);text-decoration:none}
+.artcard h3 a:hover{color:var(--link)}
+.artsum{color:var(--muted);font-size:.95rem;line-height:1.6;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.artfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:auto;font-size:.88rem}
+.artfoot time{color:var(--muted);font-weight:650}
+.articlehero{max-width:760px;margin:0 0 24px;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;background:var(--panel2)}
+.articlehero img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:600px){#articleList{grid-template-columns:1fr}}
+
+/* Article page layout */
+.artpage{padding:22px 0 40px}
+.artnarrow{max-width:860px}
+.artcrumbs{margin:0 0 18px;font-size:.88rem}
+.arth1{font-size:clamp(1.7rem,5vw,2.6rem);line-height:1.3;text-align:center;margin:10px 0 14px;overflow-wrap:anywhere}
+.artby{text-align:center;font-weight:800;color:var(--link);font-size:1.05rem;margin:0 0 22px}
+.artpage .articlehero{max-width:none;margin:0 0 22px}
+.artbox{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 18px;margin:0 0 22px}
+.artpub{color:var(--muted);font-weight:650;margin:0 0 10px;font-size:.95rem}
+.artbox .sharelead{font-size:.92rem;color:var(--muted);font-weight:650;margin:0 0 8px}
+.shareicons{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0}
+.shareic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;border:0;color:#fff;cursor:pointer;text-decoration:none;transition:transform .15s}
+.shareic:hover,.shareic:focus-visible{transform:scale(1.08)}
+.shareic-n{background:#475569}
+.shico{display:inline-flex}
+.shareicons .copied{font-size:.88rem;color:var(--muted);font-weight:650}
+.artpage .articlebody{max-width:none;font-size:1.15rem;line-height:1.95;margin:0 0 24px}
+.authorcard{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;margin:8px 0 26px}
+.authorcard img{border-radius:50%;background:#fff;flex:none}
+.authorcard p{margin:4px 0 10px;color:var(--muted)}
+.authlinks{display:flex;flex-wrap:wrap;gap:8px}
+.authlinks a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;font-weight:700;font-size:.9rem}
+.authlinks a:hover{border-color:var(--link);color:var(--link)}
+.moreart{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.moreart h2{font-size:1.1rem;margin:0;padding:16px 18px;border-bottom:1px solid var(--line)}
+.morelist{list-style:none;margin:0;padding:0}
+.morelist li+li{border-top:1px solid var(--line)}
+.moreitem{display:flex;gap:16px;align-items:center;padding:16px 18px;color:var(--ink);text-decoration:none}
+.moreitem:hover{background:var(--panel2)}
+.morethumb{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;flex:none;background:var(--panel2)}
+.moretitle{font-weight:800;font-size:1.05rem;line-height:1.4;overflow-wrap:anywhere}
+@media (max-width:600px){.morethumb{width:110px}.authorcard{flex-direction:column}}
+.artcrumbs a{color:var(--link)}
+.artcrumbs [aria-current]{color:var(--ink)}
+.artcrumbs{color:var(--muted)}
+.artpage .moreart{padding:0}
+.artpage .moreart h2{margin:0 !important;line-height:1.3}
