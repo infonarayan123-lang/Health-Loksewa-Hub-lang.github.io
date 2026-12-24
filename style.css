@@ -1337,3 +1337,71 @@ a.card:focus-visible,.btn:focus-visible,.adm-tab:focus-visible{outline:3px solid
 .pdft p{font-size:.92rem;margin:0 0 10px;flex:1}
 .pdft .more{font-weight:800;font-size:.9rem;color:#0F766E;text-decoration:underline;text-underline-offset:3px}
 .pdfnone{padding:30px 0;font-weight:700;color:#26344A}
+
+/* ===== PDF tool window (on the website) ===== */
+body.pdf-open{overflow:hidden}
+.pdfwork{position:fixed;inset:0;z-index:2000;background:rgba(7,18,34,.72);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:0}
+.pdfwork[hidden]{display:none}
+.pdfwork-box{--ink:#0A1424;--ink-soft:#4A5B74;--panel:#F4F8FD;--line:#CBD7E6;width:100%;max-width:720px;min-height:100%;background:#fff;color:#0A1424;padding:18px 18px 40px;box-sizing:border-box}
+@media (min-width:760px){.pdfwork{padding:36px 16px}.pdfwork-box{min-height:0;border-radius:16px;box-shadow:0 30px 70px -20px rgba(0,0,0,.6)}}
+.pdfwork-top{margin:0 0 10px}
+.pdfwork-h{font-size:1.6rem;margin:6px 0 6px;color:#0A1424;outline:none}
+.pdfwork-d{color:#3B4A62;margin:0 0 14px;font-size:.98rem}
+.pdfwork-pick{width:100%;min-height:52px;font-size:1.02rem}
+.pdfwork-note{margin:18px 0 0;padding:10px 12px;border:1px solid #CBD7E6;border-radius:10px;background:#F4F8FD;color:#26344A;font-size:.88rem}
+.pdfwork-box label{display:block;margin-top:8px}
+.pdfwork-box input[type=text],.pdfwork-box input[type=number],.pdfwork-box select,.pdfwork-box textarea{max-width:100%;font:inherit}
+.pdfwork-box .hl-lc-item{background:#F4F8FD;border:1px solid #CBD7E6;border-radius:12px;padding:12px;margin:0 0 10px}
+.pdfwork-box .hl-lc-t{font-weight:750;font-size:.95rem;color:#0A1424}
+.pdfwork-box .hl-lc-s{font-size:.82rem;color:#4A5B74;margin-top:3px}
+.pdfwork-box .hl-lc-btn{margin:8px 8px 0 0;padding:10px 14px;min-height:44px;font-size:.9rem;border-radius:10px;border:1px solid #9FB3CC;background:#fff;color:#0A1424;font-weight:700;cursor:pointer}
+.pdfwork-box .hl-lc-btn.go{background:#0F766E;border-color:#0F766E;color:#fff}
+.pdfwork-box .hl-lc-btn:disabled{opacity:.55;cursor:not-allowed}
+.pdfwork-box canvas,.pdfwork-box img{max-width:100%}
+
+/* ===== Pointer glow on cards (mouse follows the light; keyboard and touch get the same glow) ===== */
+a.card.starttask,.steps li,.newscard,.docitem{--mx:50%;--my:30%}
+a.card.starttask{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease,border-color .25s ease}
+a.card.starttask:hover,a.card.starttask:focus-visible,a.card.starttask:active{
+  border-color:color-mix(in srgb,var(--c-teal) 75%,var(--line));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--c-teal) 55%,transparent),0 0 26px -4px color-mix(in srgb,var(--c-teal) 55%,transparent),0 22px 40px -18px rgba(10,20,36,.45)}
+/* the light that follows the pointer (a soft spot, drawn over the card, never blocks a click) */
+section:not(.feat) a.card.starttask::after{content:"";display:block !important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;
+  background:radial-gradient(240px circle at var(--mx) var(--my),color-mix(in srgb,var(--c-teal) 26%,transparent),transparent 65%)}
+section:not(.feat) a.card.starttask:hover::after,section:not(.feat) a.card.starttask:focus-visible::after,section:not(.feat) a.card.starttask:active::after{opacity:1}
+a.card.starttask:focus-visible{outline:2px solid var(--c-teal);outline-offset:3px}
+a.card.starttask .ico{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease}
+a.card.starttask:hover .ico,a.card.starttask:focus-visible .ico{transform:translateY(-3px) scale(1.08);box-shadow:0 10px 22px -6px color-mix(in srgb,var(--c-teal) 70%,transparent)}
+a.card.starttask h3{transition:color .25s ease}
+
+/* ===== Header quick bar: pills with a sliding glow ===== */
+nav.quick{display:none}
+@media (min-width:1000px){
+  html.hl-q nav.quick:not([hidden]){display:block;flex:1 1 auto;min-width:0;margin:0 8px}
+  html.hl-q nav.quick ul{position:relative;display:flex;justify-content:center;align-items:center;gap:2px;list-style:none;margin:0;padding:0}
+  html.hl-q nav.quick li[hidden]{display:none}
+  nav.quick a{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:12px;color:var(--ink2);font-weight:700;font-size:.95rem;text-decoration:none;white-space:nowrap;transition:color .25s ease,transform .25s ease}
+  nav.quick a svg{flex:none;opacity:.85;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  nav.quick a:hover,nav.quick a:focus-visible,nav.quick a[aria-current]{color:var(--ink)}
+  nav.quick a:hover svg,nav.quick a:focus-visible svg{transform:translateY(-2px) scale(1.12)}
+  nav.quick a:focus-visible{outline:2px solid var(--c-teal);outline-offset:1px}
+  nav.quick .q-glow{position:absolute;left:0;top:50%;height:40px;margin-top:-20px;width:0;border-radius:12px;pointer-events:none;opacity:0;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--c-teal) 20%,transparent),color-mix(in srgb,var(--c-sky) 12%,transparent));
+    box-shadow:0 0 20px -2px color-mix(in srgb,var(--c-teal) 60%,transparent),inset 0 -2px 0 var(--c-teal);
+    transition:transform .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+  nav.quick .q-admin{margin-left:6px;padding-left:8px;border-left:1px solid var(--line)}
+  nav.quick .q-admin a{color:var(--c-amber)}
+  nav.quick .q-admin a:hover,nav.quick .q-admin a[aria-current]{color:var(--c-amber)}
+  /* with the quick bar the menu is always the drop-down Menu, also on very wide screens */
+  html.hl-q.hl-si:not(.hl-narrow) .nav-toggle,html.hl-q.hl-si:not(.hl-narrow) .si-bar{display:inline-flex}
+  html.hl-q.hl-si:not(.hl-narrow) .si-bar{display:flex}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 20px 16px;max-height:calc(100vh - 76px);overflow-y:auto}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open{display:block}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main ul{flex-direction:column;align-items:stretch;gap:2px}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main a{width:100%}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main li.more{display:list-item}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main li.more.first{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+  html.hl-q.hl-si:not(.hl-narrow) header.site .bar{flex-wrap:nowrap}
+  html.hl-q.hl-si:not(.hl-narrow) header .wrap{max-width:1760px}
+}
+@media (prefers-reduced-motion:reduce){nav.quick .q-glow,nav.quick a,nav.quick a svg,a.card.starttask,a.card.starttask .ico{transition:none}}

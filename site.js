@@ -1151,6 +1151,7 @@
       var more = ul.querySelectorAll('li.more'), x = document.createElement('li'); x.className = 'more'; x.id = 'admLi';
       var l = document.createElement('a'); l.href = 'admin.html'; l.textContent = 'Admin'; x.appendChild(l);
       if(more.length) more[more.length - 1].parentNode.insertBefore(x, more[more.length - 1].nextSibling); else ul.appendChild(x);
+      try{ if(window.HLQuickAdmin_) window.HLQuickAdmin_(); }catch(e){}
       try{ window.dispatchEvent(new Event('hl-fit')); }catch(e){}
     }
     function ownerCheck(a){
@@ -1183,6 +1184,7 @@
       var t = e.target.closest ? e.target.closest(SEL) : null; if(!t) return;
       if(!t.classList.contains('tilt')) t.classList.add('tilt');
       var r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      t.style.setProperty('--mx', (e.clientX - r.left).toFixed(0) + 'px'); t.style.setProperty('--my', (e.clientY - r.top).toFixed(0) + 'px');
       t.classList.add('is-tilting');
       t.style.transform = 'perspective(900px) translateY(-6px) rotateX(' + (-y * MAX).toFixed(2) + 'deg) rotateY(' + (x * MAX).toFixed(2) + 'deg)';
     }
@@ -1193,5 +1195,76 @@
     }
     document.addEventListener('mousemove', on, { passive: true });
     document.addEventListener('mouseout', off, { passive: true });
+  }catch(e){}
+})();
+
+
+/* QUICK BAR in the header (wide screens, signed-in layout): the main pages as pills with a glow that slides to the page you point at. The Admin pill is added ONLY for a signed-in owner (the server decides). Everything else stays in the Menu. */
+(function(){
+  'use strict';
+  try{
+    var root = document.documentElement, bar = document.querySelector('header.site .bar'), tg = document.getElementById('navToggle'), src = document.querySelector('nav.main ul');
+    if(!bar || !tg || !src || !/(^|\s)hl-si(\s|$)/.test(root.className)) return;
+    var ICON = {
+      mock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+      past:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+      pdf:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9.5 15.5 12 18l2.5-2.5"/>',
+      lib:'<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/>',
+      news:'<path d="M5 4h12a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+      tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      admin:'<path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
+    };
+    var WANT = [['mock','?go=mock'],['past','past-questions.html'],['pdf','pdf-tools.html'],['lib','library.html'],['news','news.html'],['tools','tools.html']];
+    var nav = document.createElement('nav'); nav.className = 'quick'; nav.id = 'hlQuick'; nav.setAttribute('aria-label', 'Quick links');
+    var ul = document.createElement('ul'), glow = document.createElement('li'); glow.className = 'q-glow'; glow.setAttribute('aria-hidden', 'true'); ul.appendChild(glow);
+    function pill(key, a, extra){
+      var li = document.createElement('li'); if(extra) li.className = extra;
+      var l = document.createElement('a'); l.href = a.getAttribute('href'); if(a.getAttribute('aria-current')) l.setAttribute('aria-current', a.getAttribute('aria-current'));
+      l.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[key] + '</svg><span></span>';
+      l.lastChild.textContent = a.textContent; li.appendChild(l); ul.appendChild(li); return li;
+    }
+    var links = src.querySelectorAll('a[href]');
+    WANT.forEach(function(w){ for(var i = 0; i < links.length; i++){ var h = links[i].getAttribute('href') || ''; if(h.indexOf(w[1]) !== -1 && !links[i].classList.contains('btn')){ pill(w[0], links[i]); break; } } });
+    if(ul.children.length < 2) return;
+    nav.appendChild(ul); bar.insertBefore(nav, bar.children[1] || tg);
+    root.className += ' hl-q';
+    var cur = ul.querySelector('a[aria-current]');
+    function place(a){
+      if(!a){ glow.style.opacity = '0'; return; }
+      glow.style.width = a.offsetWidth + 'px'; glow.style.transform = 'translateX(' + a.offsetLeft + 'px)'; glow.style.opacity = '1';
+    }
+    function rest(){ place(ul.querySelector('a[aria-current]')); }
+    ul.addEventListener('mouseover', function(e){ var a = e.target.closest && e.target.closest('a'); if(a && ul.contains(a)) place(a); });
+    ul.addEventListener('focusin', function(e){ var a = e.target.closest && e.target.closest('a'); if(a) place(a); });
+    ul.addEventListener('mouseleave', rest); ul.addEventListener('focusout', function(){ setTimeout(function(){ if(!ul.contains(document.activeElement)) rest(); }, 0); });
+    /* owner only */
+    window.HLQuickAdmin_ = function(){
+      if(document.getElementById('qAdmin')) return;
+      var li = pill('admin', { getAttribute: function(){ return 'admin.html'; }, textContent: 'Admin' }, 'q-admin'); li.id = 'qAdmin';
+      var cp = document.title.indexOf('Website admin') === 0 || /admin\.html$/.test(location.pathname); if(cp) li.firstChild.setAttribute('aria-current', 'page');
+      fit(); rest();
+    };
+    /* fit: if the header is too narrow, drop the last pills (they stay in the Menu); never the Admin pill */
+    var ft = null;
+    function fit(){
+      var li = ul.children, i;
+      for(i = 1; i < li.length; i++) li[i].hidden = false; nav.hidden = false;
+      if(!window.matchMedia || !window.matchMedia('(min-width:1000px)').matches){ rest(); return; }
+      function over(){
+        var w = 0, k; for(k = 1; k < li.length; k++){ if(!li[k].hidden) w += li[k].getBoundingClientRect().width + 2; }
+        return w > nav.clientWidth - 8 || bar.scrollWidth > bar.clientWidth + 1 || bar.getBoundingClientRect().height > 84;
+      }
+      var guard = 12; while(over() && guard-- > 0){
+        var hid = false; for(i = li.length - 1; i >= 1; i--){ if(!li[i].hidden && !li[i].classList.contains('q-admin')){ li[i].hidden = true; hid = true; break; } }
+        if(!hid){ nav.hidden = true; break; }
+      }
+      rest();
+    }
+    function fitSoon(){ clearTimeout(ft); ft = setTimeout(fit, 70); }
+    window.addEventListener('resize', fitSoon); window.addEventListener('hl-fit', fitSoon);
+    try{ var sb = document.getElementById('siBtn'); if(sb) new MutationObserver(fitSoon).observe(sb, { childList: true, characterData: true, subtree: true }); }catch(e){}
+    try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit); }catch(e){}
+    fit();
+    if(document.getElementById('admLi')) window.HLQuickAdmin_();
   }catch(e){}
 })();
