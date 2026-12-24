@@ -640,7 +640,8 @@
     };
     artMore.addEventListener('click', function(){ artShown += 6; drawArt(); });
     getJSON('siteArticles', 8000).then(function(d){
-      artAll = cleanArticles(d && d.articles); if(!artAll.length) return;
+      artAll = cleanArticles(d && d.articles); var em = document.getElementById('articleEmpty');
+      if(!artAll.length){ if(em) em.hidden = false; return; }
       artBox.hidden = false; drawArt();
       var lk = document.getElementById('articlesLink'); if(lk) lk.hidden = false;
       var nba = document.getElementById('nbArticles'); if(nba) nba.hidden = false;

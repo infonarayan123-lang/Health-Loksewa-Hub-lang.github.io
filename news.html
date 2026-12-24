@@ -77,19 +77,16 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><i aria-hidden="true">/</i><span aria-current="page">News</span></nav>
     <h1 id="h1">News, notices and vacancies</h1>
     <p class="lead">Short updates for Loksewa and health-exam aspirants, in our own words, each with a link to the official source.</p>
-    <p><a class="btn btn-ghost btn-sm" href="past-questions.html">Past questions and answer keys</a> <a class="btn btn-ghost btn-sm" id="articlesLink" href="#articles" hidden>Articles</a></p>
+    <p><a class="btn btn-ghost btn-sm" href="past-questions.html">Past questions and answer keys</a> <a class="btn btn-ghost btn-sm" id="articlesLink" href="#articles">Articles</a></p>
   </div>
 </section>
 <div class="newsbar" id="newsBar">
   <nav class="nbnav" aria-label="News sections">
     <div class="wrap nbwrap">
       <ul class="nblist" id="nbList">
-        <li><button type="button" class="nbtab" data-nb="All" aria-current="true">All news</button></li>
-        <li><button type="button" class="nbtab" data-nb="News">News</button></li>
-        <li><button type="button" class="nbtab" data-nb="Vacancy">Vacancies</button></li>
+        <li><button type="button" class="nbtab" data-nb="All" aria-current="true">News</button></li>
         <li><button type="button" class="nbtab" data-nb="Notice">Notices</button></li>
-        <li><button type="button" class="nbtab" data-nb="Exam">Exam calendar</button></li>
-        <li><a class="nbtab" href="#articles" id="nbArticles" hidden>Articles</a></li>
+        <li><a class="nbtab" href="#articles" id="nbArticles">Articles</a></li>
         <li><a class="nbtab" href="past-questions.html">Past questions</a></li>
         <li><button type="button" class="nbtab nbsearch" id="nbSearch" aria-label="Search the news">Search</button></li>
       </ul>
@@ -103,10 +100,11 @@
   </div>
 </div>
 
-<section id="articles" aria-labelledby="art-h" hidden>
+<section id="articles" aria-labelledby="art-h">
   <div class="wrap">
     <div class="head"><span class="eyebrow">Articles</span><h2 id="art-h">Study articles</h2><p>Guides and advice written by Health Loksewa. Share any article with your friends.</p></div>
     <div class="newslist" id="articleList"></div>
+    <p class="empty" id="articleEmpty" hidden>No articles yet. New study articles will appear here.</p>
     <div class="cta" style="margin-top:22px"><button class="btn btn-ghost" id="articleMore" type="button" hidden>Show more articles</button></div>
   </div>
 </section>
