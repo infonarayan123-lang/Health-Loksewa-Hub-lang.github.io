@@ -309,9 +309,9 @@
         inp = el('select'); ['Yes', 'No'].forEach(function(o){ var op = el('option', null, o); op.value = o; inp.appendChild(op); });
         inp.value = (!r) ? 'Yes' : (/^(no|false|0|hide|hidden)$/i.test(cur.trim()) ? 'No' : 'Yes');
       } else if(LONG_RE.test(h) || cur.length > 90){
-        inp = el('textarea'); inp.rows = 4; inp.value = cur;
+        inp = el('textarea'); inp.rows = (h === 'Body') ? 14 : 4; inp.value = cur;
       } else { inp = el('input'); inp.type = 'text'; inp.value = cur; if(/date|start|end/i.test(h)) inp.placeholder = 'YYYY-MM-DD'; }
-      inp.id = id; inp.maxLength = 4000; fields[h] = inp; wrap.appendChild(lab); wrap.appendChild(inp); form.appendChild(wrap);
+      inp.id = id; inp.maxLength = (h === 'Body') ? 30000 : 4000; fields[h] = inp; wrap.appendChild(lab); wrap.appendChild(inp); form.appendChild(wrap);
     });
     var msg = el('p', 'adm-msg bad'); msg.hidden = true; form.appendChild(msg);
     showModal(copy ? 'New item (a copy)' : isNew ? 'Add new: ' + state.tab.name : 'Edit', form, 'Save', function(){
