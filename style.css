@@ -1457,3 +1457,17 @@ nav.quick{display:none}
 .reco-s{grid-column:1;color:var(--muted);font-size:.93rem;margin-top:2px}
 .reco-ar{grid-column:2;grid-row:1 / span 2;width:20px;height:20px;color:var(--muted)}
 @media (max-width:600px){.reco-row{padding:13px 14px}}
+
+/* Articles and sharing */
+.sharebox{margin-top:auto;padding-top:6px}
+.sharetoggle{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.sharetoggle:hover,.sharetoggle[aria-expanded="true"]{border-color:var(--link);color:var(--link)}
+.sharerow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sharebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:.92rem;text-decoration:none;cursor:pointer}
+.sharebtn:hover,.sharebtn:focus-visible{border-color:var(--link);color:var(--link)}
+.articlebody{max-width:760px;font-size:1.08rem;line-height:1.8}
+.articlebody p{margin:0 0 1.1em}
+.articlebody h2{font-size:1.35rem;margin:1.6em 0 .6em}
+.articleshare{max-width:760px;margin:28px 0 8px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.sharelead{font-weight:700;margin:0 0 4px}
+#articleWrap .disclaimer{margin-bottom:18px}

@@ -29,7 +29,7 @@
      3. If the Sheet does not answer, it is asked ONE more time at once (the first request often only wakes it up).
      4. If it still fails and nothing is remembered, the page says so clearly and offers "Try again" (it never says "coming soon" for a failure). ---------- */
   var netFail = Object.create(null);
-  var CACHE_RE = /^(siteNews|siteLinks|siteDocuments|siteProducts|siteHealthDays|sitePublicHolidays|siteFaqs|siteTestimonials|sitePeople|siteCompany|appSettings|siteStartCards|recommendedTopics)(&|$)/;
+  var CACHE_RE = /^(siteNews|siteLinks|siteDocuments|siteProducts|siteHealthDays|sitePublicHolidays|siteFaqs|siteTestimonials|sitePeople|siteCompany|appSettings|siteStartCards|recommendedTopics|siteArticles|siteArticle)(&|$)/;
   function cacheGet(action){
     var m = CACHE_RE.exec(action); if(!m) return null;
     try{ var o = JSON.parse(localStorage.getItem('hl:c:' + action)), age = Date.now() - o.t, max = (m[1] === 'siteNews' ? 3 : 24) * 3600000; if(o && typeof o.t === 'number' && o.d && typeof o.d === 'object' && age >= 0 && age < max) return o; }catch(e){}
@@ -188,6 +188,43 @@
     if(d <= 7) return { text: 'Closing soon: ' + d + (d === 1 ? ' day' : ' days') + ' left', cls: 'soon' };
     return { text: 'Open until ' + niceDate(n.closing), cls: 'open' };
   }
+  /* ---------- SHARE buttons (articles and news). Opens each platform's own share page in a new tab; nothing is sent from here. The phone's own share menu is added when the browser has one (TikTok, Viber, SMS and others appear there). ---------- */
+  function shareRow(url, title){
+    var u = encodeURIComponent(url), t = encodeURIComponent(title), tu = encodeURIComponent(title + ' ' + url);
+    var row = el('div', 'sharerow'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Share');
+    var list = [
+      ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u],
+      ['WhatsApp', 'https://wa.me/?text=' + tu],
+      ['Telegram', 'https://t.me/share/url?url=' + u + '&text=' + t],
+      ['X', 'https://twitter.com/intent/tweet?url=' + u + '&text=' + t],
+      ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u]
+    ];
+    if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) list.push(['Messenger', 'fb-messenger://share/?link=' + u]);
+    list.forEach(function(x){ var a = el('a', 'sharebtn', x[0]); a.href = x[1]; if(x[0] !== 'Messenger'){ a.target = '_blank'; a.rel = 'noopener noreferrer'; } a.setAttribute('aria-label', 'Share on ' + x[0]); row.appendChild(a); });
+    var cp = el('button', 'sharebtn', 'Copy link'); cp.type = 'button';
+    cp.addEventListener('click', function(){
+      var done = function(ok){ cp.textContent = ok ? 'Link copied' : 'Press and hold to copy'; setTimeout(function(){ cp.textContent = 'Copy link'; }, 2200); };
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); }); return; }
+        var ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok);
+      }catch(e){ done(false); }
+    });
+    row.appendChild(cp);
+    if(navigator.share){ var mo = el('button', 'sharebtn', 'More...'); mo.type = 'button'; mo.addEventListener('click', function(){ try{ navigator.share({ title: title, url: url }).catch(function(){}); }catch(e){} }); row.appendChild(mo); }
+    return row;
+  }
+  function shareToggle(url, title){
+    var box = el('div', 'sharebox'), btn = el('button', 'sharetoggle', 'Share'); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+    var row = null;
+    btn.addEventListener('click', function(){
+      if(!row){ row = shareRow(url, title); box.appendChild(row); }
+      var open = row.hidden; row.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    box.appendChild(btn); return box;
+  }
+  window.HLSite_ = window.HLSite_ || {};
+  window.HLSite_.shareRow = shareRow;
+
   var CAT_TONE = { News: 't1', Vacancy: 't4', Notice: 't2', Exam: 't3' }, CAT_LABEL = { News: 'News', Vacancy: 'Vacancy', Notice: 'Notice', Exam: 'Exam calendar' };
   function newsCard(n, tone, showCat){
     var a = el('article', 'newscard ' + tone);
@@ -208,6 +245,7 @@
       if(n.link){ if(n.source) f.appendChild(document.createTextNode(' \u00b7 ')); var l = el('a', 'read', 'Read the official source'); l.href = n.link; l.target = '_blank'; l.rel = 'noopener noreferrer'; f.appendChild(l); }
       a.appendChild(f);
     }
+    a.appendChild(shareToggle(n.link || 'https://healthloksewa.com/news.html', n.title));
     return a;
   }
   var homeNews = document.getElementById('newsList');
@@ -532,6 +570,66 @@
     });
   }
 
+
+  /* ---------- ARTICLES (Admin > Site Articles). News page: a list of cards. article.html: one article. Everything from the Sheet goes on the page as plain text. ---------- */
+  var SLUG_RE = /^[a-z0-9-]{1,80}$/;
+  function cleanArticles(a){
+    var out = []; (Array.isArray(a) ? a : []).slice(0, 60).forEach(function(x){
+      if(!x || typeof x !== 'object') return; var slug = String(x.slug || ''), title = txt(x.title, 140); if(!SLUG_RE.test(slug) || !title) return;
+      out.push({ slug: slug, title: title, summary: txt(x.summary, 300), date: txt(x.date, 10), author: txt(x.author, 60) });
+    }); return out;
+  }
+  var artBox = document.getElementById('articles');
+  if(artBox){
+    var artList = document.getElementById('articleList'), artMore = document.getElementById('articleMore'), artShown = 6, artAll = [];
+    var drawArt = function(){
+      clear(artList);
+      artAll.slice(0, artShown).forEach(function(x, i){
+        var c = el('article', 'newscard ' + TONES[i % TONES.length]), url = 'https://healthloksewa.com/article.html?a=' + x.slug;
+        if(x.date){ c.appendChild(el('time', null, niceDate(x.date))); }
+        var h = el('h3'), a = el('a', null, x.title); a.href = 'article.html?a=' + x.slug; h.appendChild(a); c.appendChild(h);
+        if(x.summary) c.appendChild(el('p', null, x.summary));
+        var f = el('div', 'src'), r = el('a', 'read', 'Read the article'); r.href = 'article.html?a=' + x.slug; f.appendChild(r); c.appendChild(f);
+        c.appendChild(shareToggle(url, x.title)); artList.appendChild(c);
+      });
+      artMore.hidden = artAll.length <= artShown;
+    };
+    artMore.addEventListener('click', function(){ artShown += 6; drawArt(); });
+    getJSON('siteArticles', 8000).then(function(d){
+      artAll = cleanArticles(d && d.articles); if(!artAll.length) return;
+      artBox.hidden = false; drawArt();
+      var lk = document.getElementById('articlesLink'); if(lk) lk.hidden = false;
+    });
+  }
+  var artPage = document.getElementById('articlePage');
+  if(artPage){
+    var slug = ''; try{ slug = (new URLSearchParams(location.search).get('a') || '').toLowerCase(); }catch(e){}
+    var msg = document.getElementById('articleMsg');
+    var bad = function(){ msg.textContent = 'We could not find this article. Please check the link, or see all articles on the News page.'; msg.hidden = false; };
+    if(!SLUG_RE.test(slug)){ bad(); } else {
+      getJSON('siteArticle&slug=' + slug, 9000).then(function(d){
+        var a = d && d.article; if(!a || typeof a !== 'object' || !txt(a.title, 140) || typeof a.body !== 'string'){ if(d) bad(); else { msg.textContent = 'Could not load the article now. Please check your internet and try again.'; msg.hidden = false; } return; }
+        var title = txt(a.title, 140), url = 'https://healthloksewa.com/article.html?a=' + slug;
+        document.title = title + ' | Health Loksewa Hub';
+        try{
+          var setM = function(sel, attr, val){ var m = document.querySelector(sel); if(m) m.setAttribute(attr, val); };
+          var desc = txt(a.summary, 200); setM('meta[name="description"]', 'content', desc); setM('meta[property="og:title"]', 'content', title); setM('meta[property="og:description"]', 'content', desc); setM('meta[property="og:url"]', 'content', url);
+          var cn = document.querySelector('link[rel="canonical"]'); if(!cn){ cn = document.createElement('link'); cn.rel = 'canonical'; document.head.appendChild(cn); } cn.href = url;
+        }catch(e){}
+        document.getElementById('articleTitle').textContent = title; var h1 = document.getElementById('h1'); if(h1) h1.textContent = title;
+        var meta = []; if(a.date) meta.push(niceDate(txt(a.date, 10))); if(a.author) meta.push('By ' + txt(a.author, 60));
+        var mEl = document.getElementById('articleMeta'); if(mEl) mEl.textContent = meta.join(' \u00b7 ');
+        var body = document.getElementById('articleBody'); clear(body);
+        String(a.body).slice(0, 30000).split(/\n{2,}/).forEach(function(p){
+          p = p.trim(); if(!p) return;
+          if(/^##\s+/.test(p)){ body.appendChild(el('h2', null, p.replace(/^##\s+/, '').slice(0, 140))); return; }
+          var para = el('p'); p.split('\n').forEach(function(line, i){ if(i) para.appendChild(document.createElement('br')); para.appendChild(document.createTextNode(line)); }); body.appendChild(para);
+        });
+        var sh = document.getElementById('articleShare'); clear(sh); sh.appendChild(el('p', 'sharelead', 'Share this article')); sh.appendChild(shareRow(url, title));
+        document.getElementById('articleWrap').hidden = false; document.getElementById('articleLoading').hidden = true;
+      });
+    }
+  }
 
   /* ---------- FEATURED STUDY MATERIALS slider on Home. Items come from the same "Site Documents" list: set Section = Featured on a row to feature it (Admin > Website > Documents). With none set, the newest documents are shown instead. ---------- */
   var fsSec = document.getElementById('featured');

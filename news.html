@@ -77,9 +77,17 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><i aria-hidden="true">/</i><span aria-current="page">News</span></nav>
     <h1 id="h1">News, notices and vacancies</h1>
     <p class="lead">Short updates for Loksewa and health-exam aspirants, in our own words, each with a link to the official source.</p>
-    <p><a class="btn btn-ghost btn-sm" href="past-questions.html">Past questions and answer keys</a></p>
+    <p><a class="btn btn-ghost btn-sm" href="past-questions.html">Past questions and answer keys</a> <a class="btn btn-ghost btn-sm" id="articlesLink" href="#articles" hidden>Articles</a></p>
   </div>
 </section>
+<section id="articles" aria-labelledby="art-h" hidden>
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">Articles</span><h2 id="art-h">Study articles</h2><p>Guides and advice written by Health Loksewa. Share any article with your friends.</p></div>
+    <div class="newslist" id="articleList"></div>
+    <div class="cta" style="margin-top:22px"><button class="btn btn-ghost" id="articleMore" type="button" hidden>Show more articles</button></div>
+  </div>
+</section>
+
 <section id="wpNews" class="alt" aria-labelledby="wpn-h" hidden>
   <div class="wrap">
     <div class="head"><span class="eyebrow">From our news site</span><h2 id="wpn-h">Latest news and vacancies</h2><p>New posts from our news site. Each one opens on news.healthloksewa.com.</p></div>
