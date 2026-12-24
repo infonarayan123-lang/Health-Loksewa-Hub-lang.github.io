@@ -613,16 +613,18 @@
   }
   var artBox = document.getElementById('articles');
   if(artBox){
-    var artList = document.getElementById('articleList'), artMore = document.getElementById('articleMore'), artShown = 6, artAll = [];
+    var artList = document.getElementById('articleList'), artMore = document.getElementById('articleMore'), artShown = 6, artAll = [], artCat = '';
     var drawArt = function(){
       clear(artList);
       if(artAll.length){
         artList.className = 'sectors'; artMore.hidden = true;
-        var groups = [], map = {};
+        var groups = [], map = {}, mkIt = function(x){ return { title: x.title, href: 'article.html?a=' + x.slug, image: x.image, summary: x.summary, date: x.date ? niceDate(x.date) : '' }; };
         artAll.forEach(function(x){ var k = x.category || 'More articles'; if(!map[k]){ map[k] = []; groups.push(k); } map[k].push(x); });
-        groups.slice(0, 8).forEach(function(k){
-          artList.appendChild(sectorBlock(k, map[k].slice(0, 5).map(function(x){ return { title: x.title, href: 'article.html?a=' + x.slug, image: x.image, summary: x.summary, date: x.date ? niceDate(x.date) : '' }; })));
-        });
+        if(artCat && map[artCat]){
+          for(var i = 0; i < map[artCat].length && i < 36; i += 6){ artList.appendChild(sectorBlock(i ? 'More ' + artCat : artCat, map[artCat].slice(i, i + 6).map(mkIt))); }
+          return;
+        }
+        groups.slice(0, 8).forEach(function(k){ artList.appendChild(sectorBlock(k, map[k].slice(0, 6).map(mkIt))); });
         return;
       }
       artList.className = 'newslist';
@@ -646,6 +648,25 @@
       artBox.hidden = false; drawArt();
       var lk = document.getElementById('articlesLink'); if(lk) lk.hidden = false;
       var nba = document.getElementById('nbArticles'); if(nba) nba.hidden = false;
+      /* Sub-line under the Articles tab: one button for each Category typed in Admin > Site Articles */
+      var sub = document.getElementById('nbSub'), subList = document.getElementById('nbSubList'), cats = [];
+      artAll.forEach(function(x){ if(x.category && cats.indexOf(x.category) < 0) cats.push(x.category); });
+      var setCat = function(c){
+        artCat = c; drawArt();
+        all('button', subList).forEach(function(b){ b.setAttribute('aria-pressed', (b.getAttribute('data-cat') || '') === c ? 'true' : 'false'); });
+        if(artBox.scrollIntoView) artBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      if(sub && subList && cats.length){
+        [''].concat(cats.slice(0, 12)).forEach(function(c){
+          var li = el('li'), b = el('button', 'nbsubbtn', c || 'All articles'); b.type = 'button'; b.setAttribute('data-cat', c); b.setAttribute('aria-pressed', c ? 'false' : 'true');
+          b.addEventListener('click', function(){ setCat(c); }); li.appendChild(b); subList.appendChild(li);
+        });
+        if(nba) nba.addEventListener('click', function(ev){
+          ev.preventDefault(); sub.hidden = !sub.hidden || false;
+          nba.setAttribute('aria-expanded', sub.hidden ? 'false' : 'true');
+          if(!sub.hidden){ all('.nbtab[data-nb]').forEach(function(x){ x.removeAttribute('aria-current'); }); nba.setAttribute('aria-current', 'true'); setCat(''); }
+        });
+      }
     });
   }
   var artPage = document.getElementById('articlePage');

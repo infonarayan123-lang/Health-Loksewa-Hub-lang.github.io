@@ -1677,3 +1677,11 @@ nav.quick{display:none}
 .wprow .wpn-cat{color:#fff !important}.wprow .wpn-cat.cc0{background:#1D4ED8 !important}.wprow .wpn-cat.cc1{background:#BE123C !important}.wprow .wpn-cat.cc2{background:#0F766E !important}.wprow .wpn-cat.cc3{background:#B45309 !important}.wprow .wpn-cat.cc4{background:#6D28D9 !important}.wprow .wpn-cat.cc5{background:#15803D !important}
 .sec-item .sec-date{width:auto}
 .fchip[hidden]{display:none}
+
+/* Sub-line under the Articles tab (categories typed in Admin) */
+.nbsub{background:#F8FAFC;border-bottom:2px solid #1D4ED8}
+.nbsublist{list-style:none;margin:0;padding:10px 0;display:flex;gap:10px;flex-wrap:wrap}
+.nbsubbtn{min-height:40px;padding:0 16px;border-radius:99px;border:2px solid #1D4ED8;background:#fff;color:#0A1424;font:inherit;font-weight:800;cursor:pointer}
+.nbsubbtn:hover{background:#DBEAFE}
+.nbsubbtn[aria-pressed="true"]{background:#1D4ED8;color:#fff}
+.nbsub[hidden]{display:none}
