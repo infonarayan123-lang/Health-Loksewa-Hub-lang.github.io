@@ -583,8 +583,9 @@
 
 
   /* ---------- SECTOR layout (like a news portal): a heading, one big lead story with its picture, and a column of smaller stories. Used on the News page when there are many articles or posts. items: { title, href, image, summary, date, external } ---------- */
+  var secTone = 0;
   function sectorBlock(label, items){
-    var sec = el('section', 'sector'), head = el('div', 'sectorhead'); head.appendChild(el('h3', null, label)); sec.appendChild(head);
+    var sec = el('section', 'sector ' + TONES[secTone++ % TONES.length]), head = el('div', 'sectorhead'); head.appendChild(el('h3', null, label)); sec.appendChild(head);
     var leads = items.slice(0, 2), rest = items.slice(2, 6);
     var body = el('div', 'sectorbody' + (rest.length ? ' has-side' : '') + (leads.length > 1 ? ' two' : ''));
     var mk = function(it, cls){
