@@ -29,7 +29,7 @@
      3. If the Sheet does not answer, it is asked ONE more time at once (the first request often only wakes it up).
      4. If it still fails and nothing is remembered, the page says so clearly and offers "Try again" (it never says "coming soon" for a failure). ---------- */
   var netFail = Object.create(null);
-  var CACHE_RE = /^(siteNews|siteLinks|siteDocuments|siteProducts|siteHealthDays|sitePublicHolidays|siteFaqs|siteTestimonials|sitePeople|siteCompany|appSettings)(&|$)/;
+  var CACHE_RE = /^(siteNews|siteLinks|siteDocuments|siteProducts|siteHealthDays|sitePublicHolidays|siteFaqs|siteTestimonials|sitePeople|siteCompany|appSettings|siteStartCards)(&|$)/;
   function cacheGet(action){
     var m = CACHE_RE.exec(action); if(!m) return null;
     try{ var o = JSON.parse(localStorage.getItem('hl:c:' + action)), age = Date.now() - o.t, max = (m[1] === 'siteNews' ? 3 : 24) * 3600000; if(o && typeof o.t === 'number' && o.d && typeof o.d === 'object' && age >= 0 && age < max) return o; }catch(e){}
@@ -466,6 +466,75 @@
     getJSON('siteDocuments&latest=6').then(function(d){
       var list = cleanDocs(d && d.docs).filter(function(x){ return x.date; }).slice(0, 6); if(!list.length) return;
       var ul = document.getElementById('latestList'); clear(ul); list.forEach(function(x){ ul.appendChild(docRow(x, true)); }); latestSec.hidden = false;
+    });
+  }
+
+
+  /* ---------- "START HERE" CARDS on Home, editable in the Admin (Site Start Cards). If the list cannot be loaded, the cards already on the page stay. ---------- */
+  var scGrid = document.querySelector('.startgrid');
+  if(scGrid){
+    var SC_ICON = {
+      check: '<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',
+      timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+      doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+      bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+      home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+      book: '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/>',
+      star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+      chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.2A8 8 0 1 1 21 12z"/>',
+      tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>'
+    };
+    getJSON('siteStartCards', 8000).then(function(d){
+      var src = d && Array.isArray(d.cards) ? d.cards : []; var cards = [];
+      src.slice(0, 8).forEach(function(c){
+        if(!c || typeof c !== 'object') return; var title = txt(c.title, 60), text = txt(c.text, 140), page = String(c.page || ''), app = String(c.app || ''), icon = String(c.icon || '');
+        if(!title) return; if(!/^[a-z0-9][a-z0-9-]{0,60}\.html$/.test(page)) page = ''; if(!/^[a-z]{2,12}$/.test(app)) app = ''; if(!page && !app) return;
+        cards.push({ title: title, text: text, page: page, app: app, icon: SC_ICON[icon] ? icon : 'check' });
+      });
+      if(!cards.length) return;   /* nothing usable: the cards already on the page stay */
+      var appUrl = https(SITE.appUrl);
+      clear(scGrid);
+      cards.forEach(function(c){
+        var a = el('a', 'card starttask'), ico = el('div', 'ico tile');
+        ico.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SC_ICON[c.icon] + '</svg>';
+        a.appendChild(ico); a.appendChild(el('h3', null, c.title)); if(c.text) a.appendChild(el('p', null, c.text));
+        if(c.app && appUrl){ a.setAttribute('data-app', ''); a.setAttribute('data-go', c.app); a.href = appUrl + '?go=' + c.app; } else if(c.page){ a.href = c.page; } else { a.href = 'index.html#get'; }
+        scGrid.appendChild(a);
+      });
+      scGrid.setAttribute('data-n', String(cards.length));
+    });
+  }
+
+
+  /* ---------- FEATURED STUDY MATERIALS slider on Home. Items come from the same "Site Documents" list: set Section = Featured on a row to feature it (Admin > Website > Documents). With none set, the newest documents are shown instead. ---------- */
+  var fsSec = document.getElementById('featured');
+  if(fsSec){
+    getDocs().then(function(docs){
+      var feat = docs.filter(function(d){ return d.section.toLowerCase() === 'featured'; }), isFeat = feat.length > 0, list = isFeat ? feat : docs.slice().sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
+      list = list.slice(0, 12); if(!list.length) return;
+      var h = document.getElementById('fsTitle'); if(h) h.textContent = isFeat ? 'Featured study materials' : 'Newest study materials';
+      var track = document.getElementById('fsTrack'), prev = document.getElementById('fsPrev'), next = document.getElementById('fsNext'); if(!track) return;
+      clear(track);
+      list.forEach(function(d){
+        var li = el('li', 'fs-item'), a = el('a', 'fs-card'); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        var tag = [d.group, d.subgroup].filter(Boolean).join(' \u203A ') || (isFeat ? 'Featured' : d.section);
+        a.appendChild(el('span', 'fs-tag', tag)); a.appendChild(el('span', 'fs-t', d.title));
+        if(d.note) a.appendChild(el('span', 'fs-n', d.note));
+        var nd = niceDate(d.date); if(nd) a.appendChild(el('span', 'fs-d', nd));
+        a.appendChild(el('span', 'fs-open', 'Open'));
+        li.appendChild(a); track.appendChild(li);
+      });
+      fsSec.hidden = false;
+      function step(dir){ var w = track.firstChild ? track.firstChild.getBoundingClientRect().width + 16 : 280; track.scrollBy({ left: dir * w, behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches) ? 'auto' : 'smooth' }); }
+      function sync(){ var max = track.scrollWidth - track.clientWidth - 2; if(prev) prev.disabled = track.scrollLeft <= 2; if(next) next.disabled = track.scrollLeft >= max; }
+      if(prev) prev.addEventListener('click', function(){ step(-1); }); if(next) next.addEventListener('click', function(){ step(1); });
+      track.addEventListener('scroll', function(){ clearTimeout(track._t); track._t = setTimeout(sync, 60); }, { passive: true }); window.addEventListener('resize', sync); sync();
+      /* gentle auto-advance; stops when the visitor points at it, touches it, focuses it, or asks for less motion */
+      var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches), tm = null;
+      function stop(){ still = true; clearInterval(tm); }
+      ['mouseenter', 'touchstart', 'focusin', 'keydown'].forEach(function(ev){ fsSec.addEventListener(ev, stop, { passive: true }); });
+      if(!still && list.length > 2) tm = setInterval(function(){ if(document.hidden || still) return; var max = track.scrollWidth - track.clientWidth - 2; if(track.scrollLeft >= max) track.scrollTo({ left: 0, behavior: 'smooth' }); else step(1); }, 4500);
     });
   }
 

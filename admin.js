@@ -10,6 +10,7 @@
     { tab: 'Site Links', page: 'loksewa.html', name: 'Important links', help: 'Official websites shown on the Important links page.' },
     { tab: 'Site Documents', page: 'library.html', name: 'Library documents', help: 'Syllabus, rules, notices and other documents shown in the Library.' },
     { tab: 'Site Products', page: 'products.html', name: 'Study packs', help: 'Study packs shown on the Study packs page.' },
+    { tab: 'Site Start Cards', page: 'index.html', name: 'Start here cards', help: 'The "What do you want to do today?" cards on the Home page. Page = a website page (for example news.html). App = an app screen (exams, mock, past, news, rapid, premium). Icon: check, timer, doc, bell, home, book, star, chat, tools or cap. Up to 8 cards.' },
     { tab: 'Site FAQs', page: 'faqs.html', name: 'FAQs', help: 'Questions and answers shown on the website.' },
     { tab: 'Site Testimonials', page: 'index.html', name: 'Student words', help: 'Student words. A row is shown only when the Permission column says Yes.' },
     { tab: 'Site People', page: 'index.html', name: 'People cards', help: 'Photo cards. A row is shown only when the Permission column says Yes.' },
