@@ -1453,6 +1453,16 @@ button,input,select,textarea{font-family:var(--hl-font)}
 
   .home-greeting{ font-size:13px; color:var(--ink-soft); margin-bottom:4px; }
   .home-title{ font-family:var(--hl-font); font-size:22px; margin-bottom:18px; }
+  .hl-reco{ margin:0 0 18px; }
+  .hl-reco-h{ font-size:13px; font-weight:700; color:var(--ink-soft); margin:0 0 8px; letter-spacing:.2px; }
+  .hl-reco-list{ list-style:none; margin:0; padding:0; border:1px solid rgba(128,140,160,.38); border-radius:14px; overflow:hidden; background:var(--panel); }
+  .hl-reco-list li + li{ border-top:1px solid rgba(128,140,160,.32); }
+  .hl-reco-row{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; padding:12px 14px; color:var(--ink); font-family:inherit; cursor:pointer; }
+  .hl-reco-row:active{ background:rgba(128,140,160,.16); }
+  .hl-reco-tx{ flex:1; min-width:0; }
+  .hl-reco-t{ display:block; font-weight:700; font-size:15px; }
+  .hl-reco-s{ display:block; font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+  .hl-reco-ar{ width:18px; height:18px; flex:none; color:var(--ink-soft); }
   .dash-grid{
     display:grid; grid-template-columns:1fr 1fr; gap:12px;
     margin-bottom:22px;
@@ -3462,6 +3472,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
 
       <div class="home-greeting" id="homeGreeting">नमस्ते! 👋</div>
       <div class="home-title">What do you want to study today?</div>
+      <div class="hl-reco" id="hlReco" aria-labelledby="hlRecoH"><div class="hl-reco-h" id="hlRecoH">Recommended topics</div><ul class="hl-reco-list" id="hlRecoList"></ul></div>
       <div id="homeMovedNotice" class="hl-nudge hl-moved" style="display:none;" role="status"><div class="hl-nudge-flame" aria-hidden="true">🏠</div><div class="hl-nudge-txt"><div class="hl-nudge-t">We have moved to a new address!</div><div class="hl-nudge-d">Health Loksewa is now at healthloksewa.com/app. First download your data here, then open the new address, sign in and use Restore my data.</div></div><div class="hl-nudge-btns"><a id="homeMovedOpen" class="hl-moved-open" href="https://healthloksewa.com/app/">Open new address →</a><button type="button" id="homeMovedData">Download my data</button><button type="button" id="homeMovedLater" class="later">Not now</button></div></div>
       <div id="homeNotifNudge" class="hl-nudge" style="display:none;" role="status"><div class="hl-nudge-flame" aria-hidden="true">🔔</div><div class="hl-nudge-txt"><div class="hl-nudge-t">Turn on notifications</div><div class="hl-nudge-d" id="homeNotifDesc">Get updates, new questions and your daily study reminder.</div></div><div class="hl-nudge-btns"><button type="button" id="homeNotifGo">Turn on</button><button type="button" id="homeNotifLater" class="later">Not now</button></div></div>
       <div id="homeStreakNudge" class="hl-nudge" style="display:none;" role="status"><div class="hl-nudge-flame" aria-hidden="true">🔥</div><div class="hl-nudge-txt"><div class="hl-nudge-t">Keep your streak alive!</div><div class="hl-nudge-s"><b id="homeStreakNum">0</b> day streak</div><div class="hl-nudge-d">Practise even 5 questions today to keep it going.</div></div><div class="hl-nudge-btns"><button type="button" id="homeStreakGo">Practise now →</button><button type="button" id="homeStreakLater" class="later">Not now</button></div></div>
@@ -10579,7 +10590,7 @@ function consumeOneRealHistoryEntry(){
 let SCREEN_REFRESH_MAP;
 try{
 SCREEN_REFRESH_MAP = {
-  homeScreen: () => { if(window.hlLoadViewCount_) hlLoadViewCount_(); if(window.renderHomeMovedNotice) renderHomeMovedNotice(); if(window.hlNotifNudgeRender_) hlNotifNudgeRender_(); if(window.renderHomeStreakNudge) renderHomeStreakNudge(); if(window.renderHomeWebPortal) renderHomeWebPortal(); if(window.renderHomeTopicsCard) renderHomeTopicsCard(); if(window.loadQuestionOfDay) loadQuestionOfDay(); if(window.loadExamDates) loadExamDates(); if(window.loadNotifications) loadNotifications(); if(window.loadCarouselSlides) loadCarouselSlides(); if(window.renderHomePremiumBanner) renderHomePremiumBanner(); },
+  homeScreen: () => { if(window.hlLoadViewCount_) hlLoadViewCount_(); if(window.renderHomeMovedNotice) renderHomeMovedNotice(); if(window.hlNotifNudgeRender_) hlNotifNudgeRender_(); if(window.renderHomeStreakNudge) renderHomeStreakNudge(); if(window.renderHomeWebPortal) renderHomeWebPortal(); if(window.renderHomeTopicsCard) renderHomeTopicsCard(); if(window.loadQuestionOfDay) loadQuestionOfDay(); if(window.loadExamDates) loadExamDates(); if(window.loadNotifications) loadNotifications(); if(window.loadCarouselSlides) loadCarouselSlides(); if(window.renderHomePremiumBanner) renderHomePremiumBanner(); if(window.hlRecoLoad_) hlRecoLoad_(); },
   currentAffairsScreen: () => renderCurrentAffairs(),
   syllabusScreen: () => renderSyllabusPosts(),
   gkScreen: () => renderGkCategories(),
@@ -31494,6 +31505,71 @@ async function hlRfTakePre_(post, count){
 // (1) a tiny request wakes the server up (the first request after a rest is the slow one), (2) Rapid Fire questions are fetched and kept in memory for 10 minutes,
 // (3) the news of the last-used source is fetched and kept on this phone. Runs at most once every 3 minutes, and not at all when the phone is in data-saver mode.
 let hlBgWarmAt_ = 0;
+// ---------- v766: Recommended topics list at the top of Home. Rows come from the Admin (Recommended Topics tab); the last good list is kept on the phone, and a built-in list shows when nothing has loaded yet. ----------
+const HL_RECO_FALLBACK_ = [
+  { title: 'Mock tests', text: 'Timed tests like the real exam, with your score at the end.', app: 'mock' },
+  { title: 'Past questions', text: 'Questions from earlier exams, with answer keys.', app: 'past' },
+  { title: 'Subject practice', text: 'Practise one subject at a time and see why each answer is right.', app: 'exams' },
+  { title: 'PDF tools', text: 'Merge, split and convert PDF files for free.', app: 'pdftools' },
+  { title: 'News and vacancies', text: 'New notices and vacancies, each with the official link.', app: 'news' },
+  { title: 'Study guide', text: 'A simple plan to prepare for your Loksewa exam.', page: 'study-guide.html' }
+];
+let hlRecoAt_ = 0;
+function hlRecoClean_(list){
+  const out = [];
+  (Array.isArray(list) ? list : []).slice(0, 10).forEach(c => {
+    if(!c || typeof c !== 'object') return;
+    const title = String(c.title || '').replace(/\s+/g, ' ').trim().slice(0, 50), text = String(c.text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    let page = String(c.page || ''), app = String(c.app || ''), exam = String(c.exam || '');
+    if(!title) return;
+    if(!/^[a-z0-9][a-z0-9-]{0,60}\.html$/.test(page)) page = '';
+    if(!/^[a-z]{2,12}$/.test(app)) app = '';
+    if(!/^[a-z][a-z0-9_]{1,19}$/.test(exam) || app !== 'exam') exam = '';
+    if(!page && !app) return;
+    out.push({ title, text, page, app, exam });
+  });
+  return out;
+}
+function hlRecoOpen_(r){
+  try{
+    if(r.app){
+      // the same fixed list the website links use: an unknown word simply does nothing
+      window.history.replaceState({}, document.title, window.location.pathname + '?go=' + r.app + (r.exam ? '&exam=' + r.exam : ''));
+      checkForNotificationDeepLinkAndNavigate();
+    } else if(r.page){
+      window.open('https://healthloksewa.com/' + r.page, '_blank', 'noopener');
+    }
+  }catch(e){}
+}
+function hlRecoRender_(list){
+  const ul = document.getElementById('hlRecoList'), box = document.getElementById('hlReco'); if(!ul || !box) return;
+  const rows = hlRecoClean_(list); if(!rows.length){ box.style.display = 'none'; return; }
+  box.style.display = ''; ul.textContent = '';
+  rows.forEach(r => {
+    const li = document.createElement('li'), b = document.createElement('button'), tx = document.createElement('span'), t = document.createElement('span');
+    b.type = 'button'; b.className = 'hl-reco-row'; tx.className = 'hl-reco-tx'; t.className = 'hl-reco-t'; t.textContent = r.title; tx.appendChild(t);
+    if(r.text){ const s = document.createElement('span'); s.className = 'hl-reco-s'; s.textContent = r.text; tx.appendChild(s); }
+    b.appendChild(tx);
+    b.insertAdjacentHTML('beforeend', '<svg class="hl-reco-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>');
+    b.addEventListener('click', () => hlRecoOpen_(r));
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+async function hlRecoLoad_(){
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem('hl_cache_reco') || 'null'); }catch(e){}
+  hlRecoRender_(saved && Array.isArray(saved.topics) && saved.topics.length ? saved.topics : HL_RECO_FALLBACK_);
+  try{
+    if(Date.now() - hlRecoAt_ < 120000) return; hlRecoAt_ = Date.now();
+    const base = String(window.SHEET_API_URL || SHEET_API_URL || ''); if(!base || !navigator.onLine) return;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);
+    const r = await fetch(base + '?action=recommendedTopics', { signal: ctl.signal }); clearTimeout(tm);
+    const d = await r.json(); const rows = hlRecoClean_(d && d.topics);
+    if(rows.length){ try{ localStorage.setItem('hl_cache_reco', JSON.stringify({ topics: rows, at: Date.now() })); }catch(e){} hlRecoRender_(rows); }
+  }catch(e){ hlRecoAt_ = 0; }
+}
+window.hlRecoLoad_ = hlRecoLoad_;
+
 async function hlBackgroundWarm_(force){
   try{
     if(Date.now() - hlBgWarmAt_ < 180000 && !force) return; hlBgWarmAt_ = Date.now();
@@ -33187,7 +33263,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v765'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v766'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
