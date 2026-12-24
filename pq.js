@@ -9,7 +9,7 @@
   function txt(s){ var d = document.createElement('textarea'); d.innerHTML = String(s == null ? '' : s); return d.value; }
   function nice(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if(!m) return ''; var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return Number(m[3]) + ' ' + M[Number(m[2]) - 1] + ' ' + m[1]; }
   function get(url){ var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if(ctl) ctl.abort(); }, 8000); return fetch(url, { signal: ctl ? ctl.signal : undefined }).then(function(r){ clearTimeout(t); if(!r.ok) throw new Error('bad'); return r.json(); }, function(e){ clearTimeout(t); throw e; }); }
-  function filtered(){ var q = state.q.toLowerCase(); return state.all.filter(function(p){ if(state.slug !== 'all' && p.slugs.indexOf(state.slug) < 0) return false; return !q || (p.title + ' ' + p.catText).toLowerCase().indexOf(q) >= 0; }); }
+  function filtered(){ var qs = state.q.toLowerCase().split('|').map(function(x){ return x.trim(); }).filter(Boolean); return state.all.filter(function(p){ if(state.slug !== 'all' && p.slugs.indexOf(state.slug) < 0) return false; if(!qs.length) return true; var hay = (p.title + ' ' + p.catText).toLowerCase(); return qs.some(function(x){ return hay.indexOf(x) >= 0; }); }); }
   function draw(){
     var f = filtered(); while(list.firstChild) list.removeChild(list.firstChild);
     f.slice(0, state.shown).forEach(function(p){
@@ -41,6 +41,7 @@
       draw();
     });
   }).catch(fail);
+  (function(){ var pg = document.getElementById('pqPage'), pre = pg ? String(pg.getAttribute('data-q') || '').slice(0, 120) : ''; if(pre){ state.q = pre; search.value = pre.split('|')[0]; } })();   /* an exam page starts with its own words (words separated by | : any one matches) */
   cats.addEventListener('click', function(e){ var b = e.target.closest ? e.target.closest('button[data-slug]') : null; if(!b) return; state.slug = b.getAttribute('data-slug'); state.shown = 30; Array.prototype.forEach.call(cats.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); draw(); });
   search.addEventListener('input', function(){ state.q = search.value.trim().slice(0, 80); state.shown = 30; draw(); });
   more.addEventListener('click', function(){ state.shown += 30; draw(); });
