@@ -1685,3 +1685,4 @@ nav.quick{display:none}
 .nbsubbtn:hover{background:#DBEAFE}
 .nbsubbtn[aria-pressed="true"]{background:#1D4ED8;color:#fff}
 .nbsub[hidden]{display:none}
+@media (min-width:1000px){nav.quick a{padding:0 9px;gap:6px;font-size:.92rem}}

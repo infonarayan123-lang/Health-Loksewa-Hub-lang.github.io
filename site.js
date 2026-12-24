@@ -1531,9 +1531,10 @@
       lib:'<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6"/>',
       news:'<path d="M5 4h12a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
       tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      art:'<path d="M4 4h10l6 6v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M14 4v6h6M8 14h8M8 18h5"/>',
       admin:'<path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
     };
-    var WANT = [['mock','mock-tests.html'],['past','past-questions.html'],['pdf','pdf-tools.html'],['lib','library.html'],['news','news.html'],['tools','tools.html']];
+    var WANT = [['mock','mock-tests.html'],['past','past-questions.html'],['pdf','pdf-tools.html'],['news','news.html'],['art','news.html#articles'],['lib','library.html'],['tools','tools.html']];
     var nav = document.createElement('nav'); nav.className = 'quick'; nav.id = 'hlQuick'; nav.setAttribute('aria-label', 'Quick links');
     var ul = document.createElement('ul'), glow = document.createElement('li'); glow.className = 'q-glow'; glow.setAttribute('aria-hidden', 'true'); ul.appendChild(glow);
     function pill(key, a, extra){
@@ -1543,7 +1544,7 @@
       l.lastChild.textContent = a.textContent; li.appendChild(l); ul.appendChild(li); return li;
     }
     var links = src.querySelectorAll('a[href]');
-    WANT.forEach(function(w){ for(var i = 0; i < links.length; i++){ var h = links[i].getAttribute('href') || ''; if(h.indexOf(w[1]) !== -1 && !links[i].classList.contains('btn')){ pill(w[0], links[i]); break; } } });
+    WANT.forEach(function(w){ if(w[0] === 'art'){ pill('art', { getAttribute: function(n){ return n === 'href' ? 'news.html#articles' : null; }, textContent: 'Articles' }); return; } for(var i = 0; i < links.length; i++){ var h = links[i].getAttribute('href') || ''; if(h.indexOf(w[1]) !== -1 && !links[i].classList.contains('btn')){ pill(w[0], links[i]); break; } } });
     if(ul.children.length < 2) return;
     nav.appendChild(ul); bar.insertBefore(nav, bar.children[1] || tg);
     root.className += ' hl-q';
