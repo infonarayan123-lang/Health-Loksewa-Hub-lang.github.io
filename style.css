@@ -1053,3 +1053,275 @@ main>section:not(.hero):not(.pagehero) .card,.steps li,.plan,.stat,.newscard,.wp
 }
 .marq{padding-bottom:46px}
 .marq a::after,.marq span::after{color:#2DD4BF}
+
+/* ===== PLAIN, EVEN BOXES (Dec 2026): every box has the same thin border on all four sides, no colour stripe on one side ===== */
+.newscard,.linkcard,.docitem,.dictitem,.dayitem,.pack,.quote,.excard,.wpn-card,.doclist>.docitem,.abcard,.aqcard,.card,.steps li,.plan,.plan.pro,.stat{
+  border:1px solid var(--line) !important;border-radius:16px !important;background-color:var(--panel) !important;background-image:none !important}
+.plan.pro{border:1px solid var(--btn-bg) !important}
+section:not(.feat) .card,.steps li,.plan:not(.pro){background-image:none !important}
+.abcard::before,.aqcard::before,.card::before,.pack::before,.wpn-card::before{display:none !important}
+.stat{border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important}
+.stat+.stat{border-left:1px solid var(--line) !important}
+@media (max-width:760px){.stat+.stat{border-left:0 !important;border-top:1px solid var(--line) !important}}
+.strip .stats{background:#FFFFFF;border:1px solid rgba(10,20,36,.10);border-radius:18px;box-shadow:0 8px 16px rgba(4,12,26,.22),0 22px 44px rgba(4,12,26,.28)}
+.excard{padding-left:18px}
+
+/* ===== Start here: five big task buttons (every label starts with a verb) ===== */
+.startgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.startgrid .starttask{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;padding:22px 20px;min-height:176px}
+.startgrid .starttask .ico{margin-bottom:6px}
+.startgrid .starttask h3{font-size:1.12rem}
+.startgrid .starttask p{margin:0;color:var(--ink2);font-size:.96rem}
+.startgrid .starttask:focus-visible{outline:3px solid var(--btn-bg);outline-offset:3px}
+/* the light middle now starts at "Start here" */
+#start{position:relative}
+#start::before{content:"";display:block !important;position:absolute;left:0;right:0;top:-30px;height:30px;background:#F4F8FD;border-radius:30px 30px 0 0;box-shadow:0 -14px 26px rgba(4,12,26,.28),0 -3px 0 rgba(45,212,191,.35);pointer-events:none}
+#exams::before{display:none !important}
+main>.wrap:has(>.hlj){padding-bottom:46px}
+
+
+/* ===== 3D DEPTH, HD (Dec 2026). Same navy / light / teal colours; depth comes from light, edges and shadow, not from glow. ===== */
+/* 1. cards: a gentle surface, a bright top edge, a solid bottom edge, soft long shadow, and a real tilt on hover */
+main>section:not(.hero):not(.pagehero) .card,.steps li,.plan,.newscard,.wpn-card,.docitem,.abcard,.aqcard,.dictitem,.dayitem,.linkcard,.quote,.pack,.excard,.faq details,details.q{
+  background-image:linear-gradient(180deg,#FFFFFF 0%,#F3F7FC 100%) !important;
+  box-shadow:inset 0 1px 0 #FFFFFF,inset 0 -1px 0 rgba(10,20,36,.05),0 1px 0 rgba(10,20,36,.06),0 2px 3px rgba(10,20,36,.05),0 8px 14px rgba(10,20,36,.07),0 22px 34px -6px rgba(10,20,36,.12) !important;
+  transform-style:preserve-3d;will-change:transform}
+section:not(.feat) .card,.steps li,.plan:not(.pro){background-image:linear-gradient(180deg,#FFFFFF 0%,#F3F7FC 100%) !important;background-size:auto !important}
+.tilt{transition:transform .18s ease-out,box-shadow .25s ease !important}
+.tilt.is-tilting{transition:transform .06s linear,box-shadow .25s ease !important;
+  box-shadow:inset 0 1px 0 #FFFFFF,0 2px 3px rgba(10,20,36,.06),0 16px 24px rgba(10,20,36,.12),0 36px 52px -8px rgba(10,20,36,.22) !important}
+/* 2. icon tiles: bevelled, like a small solid key (one teal, lit from the top) */
+.tile,.abic,.md-ic,.md-gn,.doclist>.docitem::before{
+  background-image:linear-gradient(160deg,#1AA396 0%,#0F766E 55%,#0A5C56 100%) !important;background-color:#0F766E !important;color:#FFFFFF !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #08463F,0 8px 14px rgba(8,70,63,.32) !important;border-radius:14px}
+.hero .tile,.strip .tile,header .tile,footer .tile{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #08463F,0 6px 10px rgba(8,70,63,.28) !important}
+.steps li::before{background-image:linear-gradient(160deg,#1AA396,#0A5C56) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 0 #08463F !important}
+/* 3. the light middle: stacked sheets. Each second section is a little darker and its top edge is shaded, so the page has layers */
+main>section.alt{background-color:#EAF1F9 !important;box-shadow:inset 0 14px 16px -14px rgba(10,20,36,.22),inset 0 -14px 16px -14px rgba(10,20,36,.16)}
+main>section.alt .card,main>section.alt .newscard{background-color:#FFFFFF !important}
+/* 4. the main buttons: solid, with a lit top edge */
+.btn-primary{background-image:linear-gradient(180deg,#43E3D0 0%,#2DD4BF 55%,#22B8A5 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 0 #168276,0 10px 16px rgba(4,12,26,.28)}
+main>section .btn-primary,.band .btn-primary{background-image:linear-gradient(180deg,#14968A 0%,#0F766E 60%,#0B5F58 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 #08463F,0 10px 16px rgba(8,70,63,.28);color:#fff}
+.band .btn-primary{background-image:linear-gradient(180deg,#43E3D0 0%,#2DD4BF 55%,#22B8A5 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 0 #168276,0 10px 16px rgba(4,12,26,.4);color:#06101F}
+/* 5. hero: a 3D phone with a sample question (a picture of the app, not a live screen) */
+.hero-art{display:none}
+@media (min-width:980px){
+  .hero-compact .hero-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:30px;align-items:center}
+  .hero-art{display:block;perspective:1100px;min-height:340px}
+}
+.ph-wrap{position:relative;width:260px;height:420px;margin:-30px auto -60px;transform-style:preserve-3d;transform:rotateY(-14deg) rotateX(5deg) rotateZ(2deg);animation:phfloat 7s ease-in-out infinite}
+@keyframes phfloat{0%,100%{transform:rotateY(-14deg) rotateX(5deg) rotateZ(2deg) translateY(0)}50%{transform:rotateY(-10deg) rotateX(4deg) rotateZ(2deg) translateY(-10px)}}
+.ph-shadow{position:absolute;left:8%;right:-6%;bottom:-26px;height:34px;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);filter:blur(6px);transform:translateZ(-60px)}
+.phone{position:absolute;inset:0;border-radius:36px;background:linear-gradient(145deg,#2B4468,#0E2038 60%,#0A1830);padding:10px;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22),inset 0 2px 0 rgba(255,255,255,.28),-14px 0 0 -4px #0B1A31,-22px 18px 40px rgba(0,0,0,.55),0 30px 50px rgba(0,0,0,.4)}
+.ph-notch{position:absolute;top:16px;left:50%;width:62px;height:16px;margin-left:-31px;border-radius:10px;background:#050C18;z-index:2}
+.ph-screen{height:100%;border-radius:27px;background:#F4F8FD;padding:44px 16px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden;color:#0A1424;font-size:12px}
+.ph-top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.ph-top span{color:#0F766E}.ph-top b{font-weight:600;color:#475569;font-size:11px}
+.ph-bar{height:6px;border-radius:6px;background:#DCE6F2;overflow:hidden}.ph-bar i{display:block;height:100%;width:30%;background:#0F766E;border-radius:6px}
+.ph-q{margin:6px 0 2px;font-size:14px;line-height:1.35;font-weight:800}
+.ph-opt{padding:10px 12px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(10,20,36,.14);font-weight:600;box-shadow:0 2px 0 rgba(10,20,36,.06),0 6px 10px rgba(10,20,36,.05);display:flex;justify-content:space-between}
+.ph-ok{background:#E3F5F1;border-color:#0F766E;color:#0A5C56}.ph-ok em{font-style:normal;font-weight:900}
+.ph-btn{margin-top:auto;text-align:center;padding:11px;border-radius:12px;background:linear-gradient(180deg,#14968A,#0F766E);color:#fff;font-weight:800;box-shadow:0 3px 0 #08463F}
+.ph-card{position:absolute;right:-70px;bottom:46px;width:170px;padding:12px 14px;border-radius:14px;background:#FFFFFF;color:#0A1424;font-size:12px;line-height:1.35;transform:translateZ(60px);box-shadow:0 2px 0 rgba(10,20,36,.08),0 18px 30px rgba(0,0,0,.4)}
+.ph-card b{display:block;color:#0F766E;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){.ph-wrap{animation:none}.tilt,.tilt.is-tilting{transition:none !important}}
+.startgrid .starttask{grid-column:auto !important}
+@media (min-width:1100px){.startgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* no glow: the last step of the journey only pops in, it does not pulse */
+.js .hlj.in .hlj-steps li:last-child .hlj-dot{animation:hlDotPop .5s cubic-bezier(.3,1.5,.5,1) 1.2s backwards !important;box-shadow:0 2px 0 rgba(0,0,0,.25) !important}
+/* phones: the five tasks become compact rows (icon left, words right) so all five can be seen at a glance */
+@media (max-width:640px){
+  .startgrid{grid-template-columns:1fr;gap:12px}
+  .startgrid .starttask{display:grid;grid-template-columns:56px 1fr;column-gap:14px;row-gap:2px;align-items:center;min-height:0;padding:14px 16px}
+  .startgrid .starttask .ico{grid-row:1 / span 2;margin:0}
+  .startgrid .starttask h3{font-size:1.05rem;align-self:end}
+  .startgrid .starttask p{font-size:.9rem;align-self:start}
+}
+
+/* ===== PHONES: small, flat, tidy (Dec 2026). The four "Today" boxes and the four facts under the buttons are now compact. ===== */
+@media (max-width:640px){
+  .todaystrip{padding:10px 0 2px}
+  .ts-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .ts-box{padding:8px 10px;gap:0;border-radius:12px}
+  .ts-k{font-size:.6rem;letter-spacing:.05em}
+  .ts-v{font-size:.88rem;line-height:1.2}
+  .ts-ne,.ts-title{font-size:.84rem}
+  .ts-s{font-size:.68rem;line-height:1.25}
+  .strip{margin-top:-30px}
+  .strip .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:transparent !important;border:0 !important;border-radius:0;box-shadow:none !important;overflow:visible}
+  .strip .stat,.strip .stat+.stat{display:flex;align-items:center;gap:9px;padding:10px 10px !important;background:#12294A !important;border:1px solid rgba(255,255,255,.14) !important;border-radius:12px !important;box-shadow:none !important;transform:none !important;min-height:0}
+  .strip .stat:hover .si{transform:none}
+  .strip .stat .si{width:34px;height:34px;border-radius:10px}
+  .strip .stat .si svg{width:18px;height:18px}
+  .strip .stat div b{color:#FFFFFF;font-size:.86rem;line-height:1.15}
+  .strip .stat div span{color:#B4C2D6;font-size:.7rem;line-height:1.25;margin-top:1px}
+  .strip .stat::after,.strip .stat .chev{display:none}
+  .strip .stat{background-image:none !important}
+}
+
+/* the swipe line now sits at the very top, right under the menu and the Today boxes: slim */
+.marq{padding:9px 0 !important;border-top:0;border-bottom:1px solid rgba(255,255,255,.12)}
+.marq span,.marq a{font-size:clamp(.95rem,2.2vw,1.15rem) !important;font-weight:800;padding:0 18px !important;color:#FFFFFF;text-decoration:none}
+.marq span::after,.marq a::after{margin-left:34px !important}
+@media (max-width:640px){
+  .hero .cta{display:flex;flex-wrap:wrap;gap:8px}
+  .hero .cta .btn{min-height:44px;padding:0 16px;font-size:.92rem;width:auto}
+  .hero-compact .lead{font-size:1rem;line-height:1.55}
+  .hero-compact{padding-top:26px}
+}
+
+/* ===== Website admin page ===== */
+.sr-only{position:absolute !important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.adm-gate{max-width:520px;margin:10px auto;padding:26px 22px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 14px rgba(10,20,36,.07),0 22px 34px -6px rgba(10,20,36,.12)}
+.adm-gate p{margin:8px 0 18px;color:var(--ink2)}
+.adm-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.adm-who{margin:0;color:var(--muted);font-weight:650}
+.adm-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:6px;scrollbar-width:thin}
+.adm-tab{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.adm-tab.on{background:#0F766E;border-color:#0F766E;color:#fff}
+.adm-panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 14px rgba(10,20,36,.06),0 22px 34px -6px rgba(10,20,36,.10)}
+.adm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.adm-head h3{font-size:1.25rem}
+.adm-help{margin:4px 0 0;color:var(--muted);font-size:.92rem;max-width:60ch}
+.adm-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.adm-tools input{flex:1 1 220px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#0A1424;font:inherit}
+.adm-count{color:var(--muted);font-weight:650;font-size:.9rem}
+.adm-list{display:grid;gap:10px}
+.adm-item{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.adm-main{min-width:0;flex:1 1 240px}
+.adm-main h4{margin:0;font-size:1rem;color:var(--ink);overflow-wrap:anywhere}
+.adm-meta{margin:3px 0 0;color:var(--muted);font-size:.84rem;overflow-wrap:anywhere}
+.adm-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adm-vis{min-height:36px;padding:0 12px;border-radius:999px;font:inherit;font-weight:800;font-size:.82rem;cursor:pointer;border:1px solid}
+.adm-vis.on{background:#E3F5F1;border-color:#0F766E;color:#0A5C56}
+.adm-vis.off{background:#EEF1F5;border-color:#94A3B8;color:#475569}
+.adm-del{color:#B42318 !important;border-color:rgba(180,35,24,.4) !important}
+.adm-empty{margin:8px 0;color:var(--muted)}.adm-empty.bad,.adm-msg.bad{color:#B42318;font-weight:650}
+.adm-note{margin:14px 2px 0;color:var(--muted);font-size:.9rem}
+.adm-toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:120;max-width:min(92vw,520px);padding:12px 18px;border-radius:12px;background:#0B1F3A;color:#fff;font-weight:650;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.adm-toast.bad{background:#B42318}
+.adm-modal{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,12,26,.62);padding:12px}
+.adm-modal[hidden]{display:none}
+.adm-card{width:min(640px,100%);max-height:92vh;overflow:auto;background:#fff;color:#0A1424;border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.adm-card h3{color:#0A1424;margin-bottom:12px}
+@media (min-width:700px){.adm-modal{align-items:center}}
+.adm-field{display:grid;gap:4px;margin-bottom:12px}
+.adm-field label{font-weight:750;font-size:.9rem;color:#26344A}
+.adm-field input,.adm-field textarea,.adm-field select{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid rgba(10,20,36,.25);background:#fff;color:#0A1424;font:inherit}
+.adm-field textarea{resize:vertical}
+.adm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px;flex-wrap:wrap}
+.adm-card .btn-ghost{color:#0A1424;border-color:rgba(10,20,36,.3)}
+.btn-danger{background:#B42318;color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 20px;font:inherit;font-weight:800;cursor:pointer}
+.adm-quote{padding:10px 12px;border-left:0;border:1px solid rgba(10,20,36,.15);border-radius:10px;background:#F4F8FD;font-weight:650;overflow-wrap:anywhere}
+.adm-btns{display:inline-flex;gap:8px;flex-wrap:wrap}
+
+/* ===== FINISHING + MOTION (Dec 2026) ===== */
+/* anchors never hide under the sticky header */
+section[id],div[id]{scroll-margin-top:84px}
+/* cards rise one after another when their block scrolls into view (a short, calm cascade) */
+@keyframes hlRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .js .reveal.in.startgrid>*,.js .reveal.in.exams>*,.js .reveal.in.explore>*,.js .reveal.in.bento>*{animation:hlRise .55s cubic-bezier(.2,.7,.2,1) both}
+  .js .reveal.in>*:nth-child(1){animation-delay:.00s}.js .reveal.in>*:nth-child(2){animation-delay:.07s}.js .reveal.in>*:nth-child(3){animation-delay:.14s}
+  .js .reveal.in>*:nth-child(4){animation-delay:.21s}.js .reveal.in>*:nth-child(5){animation-delay:.28s}.js .reveal.in>*:nth-child(6){animation-delay:.35s}
+  .js .reveal.in>*:nth-child(7){animation-delay:.42s}.js .reveal.in>*:nth-child(8){animation-delay:.49s}
+  /* the teal line before each small heading draws itself */
+  .js .reveal.in .eyebrow::before,.js .head.reveal.in .eyebrow::before{transform-origin:left center;animation:hlDraw .6s ease-out both}
+  @keyframes hlDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  /* the 3D sheet edges settle as the page opens */
+  #start::before,footer{animation:hlSettle .7s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes hlSettle{from{transform:translateY(14px);opacity:.0}to{transform:none;opacity:1}}
+}
+/* keyboard users: every button and card shows a clear ring */
+a.card:focus-visible,.btn:focus-visible,.adm-tab:focus-visible{outline:3px solid #2DD4BF;outline-offset:3px}
+
+/* ===== TODAY BOXES: smaller, with a small thin glow (Dec 24) ===== */
+.todaystrip{padding:8px 0 2px}
+.ts-grid{gap:8px}
+.ts-box{padding:6px 10px !important;gap:0 !important;border-radius:10px !important;
+  background:#10264A !important;
+  border:1px solid rgba(45,212,191,.38) !important;
+  box-shadow:0 0 0 1px rgba(45,212,191,.06),0 0 6px rgba(45,212,191,.22) !important}
+.ts-k{font-size:.58rem !important;letter-spacing:.05em !important;line-height:1.2}
+.ts-v{font-size:.84rem !important;line-height:1.2 !important}
+.ts-ne,.ts-title{font-size:.8rem !important}
+.ts-s{font-size:.64rem !important;line-height:1.2 !important}
+@media (max-width:640px){
+  .todaystrip{padding:6px 0 0}
+  .ts-grid{gap:6px}
+  .ts-box{padding:5px 8px !important;border-radius:9px !important}
+  .ts-k{font-size:.54rem !important}
+  .ts-v{font-size:.78rem !important}
+  .ts-ne,.ts-title{font-size:.74rem !important}
+  .ts-s{font-size:.6rem !important}
+}
+@media (prefers-reduced-motion:no-preference){.ts-box{transition:box-shadow .3s}}
+
+/* ===== TODAY BOXES: four in one row, two lines each, thin (Dec 24) ===== */
+.ts-grid{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}
+.ts-box{padding:4px 7px !important;border-radius:8px !important;min-width:0;overflow:hidden}
+.ts-box .ts-s{display:none !important}
+.ts-k,.ts-v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ts-k{font-size:.56rem !important;letter-spacing:.04em !important}
+.ts-v,.ts-ne,.ts-title{font-size:.78rem !important;line-height:1.25 !important}
+@media (max-width:640px){
+  .ts-grid{gap:4px !important}
+  .ts-box{padding:4px 5px !important;border-radius:7px !important}
+  .ts-k{font-size:.5rem !important;letter-spacing:.02em !important;text-transform:uppercase}
+  .ts-v,.ts-ne,.ts-title{font-size:.66rem !important}
+}
+@media (max-width:640px){
+  .ts-box{padding:4px 4px !important}
+  .ts-v,.ts-ne,.ts-title{font-size:.62rem !important;letter-spacing:-.01em}
+  .ts-k{font-size:.48rem !important;letter-spacing:.01em !important}
+}
+
+/* ===== ADMIN: full panel design (Dec 24). Plain even boxes, one teal accent, clear order: sections -> tools -> list ===== */
+#admSections{display:flex;gap:4px;padding:4px;margin:0 0 16px;background:#E4ECF6;border:1px solid #CBD7E6;border-radius:14px;overflow-x:auto;scrollbar-width:none}
+#admSections::-webkit-scrollbar{display:none}
+#admSections .adm-tab{flex:1 0 auto;min-height:46px;border:0;border-radius:10px;background:transparent;color:#1B2B45;font-weight:750;padding:0 18px}
+#admSections .adm-tab:hover{background:rgba(255,255,255,.6)}
+#admSections .adm-tab.on{background:#0B1F3A;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.18),0 6px 12px -4px rgba(11,31,58,.5)}
+.adm-panel .adm-tabs{padding:0 0 12px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.adm-sub{margin:22px 0 8px;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:#4A5B74;font-weight:800}
+.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.adm-stat{display:flex;flex-direction:column;gap:2px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+.adm-stat-k{font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:#4A5B74;font-weight:800}
+.adm-stat-v{font-size:1.7rem;line-height:1.15;color:#0A1424;font-weight:850;overflow-wrap:anywhere}
+.adm-stat-n{font-size:.82rem;color:#5A6B82}
+.adm-quick{display:flex;flex-wrap:wrap;gap:8px}
+.adm-appsel{display:grid;gap:6px;margin:0 0 14px}
+.adm-appsel label{font-weight:750;font-size:.9rem;color:var(--ink)}
+.adm-appsel select,.adm-tools select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#0A1424;font:inherit}
+.adm-tools select{flex:0 1 190px}
+.adm-bulk{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;border:1px solid #0F766E;border-radius:12px;background:#E9F6F3}
+.adm-bulk .adm-count{color:#0A5C56}
+.adm-cb{width:22px;height:22px;flex:none;accent-color:#0F766E}
+.adm-log .adm-main h4{font-size:.98rem}
+.adm-diff{margin:6px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#F4F8FD;color:#26344A;font-size:.82rem;white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.adm-tag{padding:4px 10px;border-radius:999px;border:1px solid #CBD7E6;background:#EEF1F5;color:#475569;font-size:.78rem;font-weight:750}
+.adm-check{display:inline-flex;align-items:center;gap:8px;font-weight:650;color:var(--ink)}
+.adm-check input{width:20px;height:20px;accent-color:#0F766E}
+.adm-item{transition:border-color .2s,box-shadow .2s}
+.adm-item:hover{border-color:#9FB3CC;box-shadow:0 6px 14px -6px rgba(10,20,36,.18)}
+.adm-panel{background:#fff}
+.adm-head h3{color:#0A1424}
+@media (max-width:640px){
+  #admSections .adm-tab{padding:0 12px;font-size:.88rem}
+  .adm-item{padding:12px}
+  .adm-side{width:100%}
+  .adm-tools select{flex:1 1 140px}
+}
+@media (max-width:640px){.adm-stats{grid-template-columns:1fr 1fr}.adm-stat{padding:11px}.adm-stat-v{font-size:1.35rem}}
+.adm-stat-v.sm{font-size:1rem;line-height:1.3;padding-top:5px}
+.adm-tools .adm-check{flex:0 0 auto}
+.adm-tools .adm-check input{flex:none;width:20px;height:20px;min-height:0;padding:0;border-radius:4px}
+.adm-gate-btns{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin:18px 0 0 !important}
+.adm-quiet{background:none;border:0;padding:8px 6px;font:inherit;font-size:.82rem;color:#6B7B93;text-decoration:underline;cursor:pointer;min-height:44px}
+.adm-quiet:hover{color:#26344A}
+
+/* ===== RHYTHM (Dec 24): exam cards fill their rows (7 cards, no empty corner); slightly tighter section spacing ===== */
+@media (min-width:1100px){.exams{grid-template-columns:repeat(4,minmax(0,1fr))}.exams .excard:last-child:nth-child(7){grid-column:span 2}}
+@media (min-width:640px) and (max-width:1099px){.exams{grid-template-columns:repeat(2,minmax(0,1fr))}.exams .excard:last-child:nth-child(7){grid-column:span 2}}
+@media (min-width:900px){section{padding:72px 0}}

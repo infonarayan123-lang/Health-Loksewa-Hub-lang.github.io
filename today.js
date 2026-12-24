@@ -59,7 +59,8 @@
     var k = dayKey(n); if(k === lastDay) return; lastDay = k;
     var utc = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()), bs = toBs(utc);
     elAd.textContent = n.getUTCDate() + ' ' + EN_MON3[n.getUTCMonth()] + ' ' + n.getUTCFullYear();
-    elNe.textContent = bs ? NE_DAYS[n.getUTCDay()] + ', ' + neNum(bs.d, 2) + ' ' + NE_MONTHS[bs.m] + ' ' + neNum(bs.y) : NE_DAYS[n.getUTCDay()];
+    elNe.textContent = bs ? neNum(bs.d, 2) + ' ' + NE_MONTHS[bs.m] + ' ' + neNum(bs.y) : NE_DAYS[n.getUTCDay()];
+    try{ elNe.title = (bs ? NE_DAYS[n.getUTCDay()] + ', ' + neNum(bs.d, 2) + ' ' + NE_MONTHS[bs.m] + ' ' + neNum(bs.y) : NE_DAYS[n.getUTCDay()]) + ' (' + elAd.textContent + ')'; }catch(e){}
   }
   function clockText(n){ var h = n.getUTCHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12; if(h === 0) h = 12; return pad2(h) + ':' + pad2(n.getUTCMinutes()) + ':' + pad2(n.getUTCSeconds()) + ' ' + ap; }
 
@@ -90,7 +91,7 @@
   var KEY = 'hl_today_hd_v1';
   function showHd(list){
     var n = nepalNow(), today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()), b = nextHealthDay(list, today);
-    if(!b){ elHdT.textContent = 'Health days calendar'; elHdS.textContent = 'See all days and themes'; return; }
+    if(!b){ elHdT.textContent = 'Health days'; elHdS.textContent = 'See all days and themes'; return; }
     elHdT.textContent = b.title.slice(0, 70);
     elHdS.textContent = b.days === 0 ? 'Today' : (b.days === 1 ? 'Tomorrow' : 'In ' + b.days + ' days');
   }

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com; object-src 'none'; frame-src https://health-loksewa.firebaseapp.com; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | Health Loksewa</title>
+<meta name="description" content="Owner-only page to manage the Health Loksewa website content.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A1424">
+<meta name="color-scheme" content="dark light">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="icon" type="image/png" href="favicon-48.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>document.documentElement.className+=' js';</script>
+<link rel="preload" href="noto-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="noto-sans-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="lang.js"></script>
+<script src="member.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Health Loksewa home">
+      <img src="logo-icon.svg" width="38" height="38" alt="" decoding="async">
+      <span>Health Loksewa Hub</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <nav class="main" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="https://healthloksewa.com/app/?go=mock">Mock tests</a></li>
+        <li><a href="past-questions.html">Past questions</a></li>
+        <li><a href="loksewa.html">Loksewa</a></li>
+        <li><a href="license.html">Licence</a></li>
+        <li><a href="library.html">Library</a></li>
+        <li><a href="news.html">News</a></li>
+        <li><a href="tools.html">Tools</a></li>
+        <li class="more first"><a href="products.html">Study packs</a></li>
+        <li class="more"><a href="resources.html">Resources</a></li>
+        <li class="more"><a href="about.html">About</a></li>
+        <li class="more"><a href="faqs.html">FAQs</a></li>
+        <li class="more"><a href="contact.html">Contact</a></li>
+        <li class="more"><a href="dictionary.html">Dictionary</a></li>
+        <li class="more"><a href="health-days.html">Health days</a></li>
+        <li class="more"><a href="public-holidays.html">Public holidays</a></li>
+        <li class="more"><a href="question-of-the-day.html">Question of the day</a></li>
+        <li class="more"><a href="planner.html">Study planner</a></li>
+        <li class="more"><a href="search.html">Search</a></li>
+        <li><a class="btn btn-primary btn-sm" data-app href="index.html#get">Open the app</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="pagehero vivid" id="admHero" hidden aria-labelledby="h1">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><i aria-hidden="true">/</i><span aria-current="page">Website admin</span></nav>
+    <h1 id="h1">Website admin</h1>
+    <p class="lead">Manage the website and app content, see the latest changes and undo mistakes. Only the owner can use this page.</p>
+  </div>
+</section>
+<section id="admApp" aria-labelledby="adm-h">
+  <div class="wrap">
+    <h2 id="adm-h" class="sr-only">Manage the website</h2>
+    <div id="admGate" class="adm-gate" role="status">
+      <h3 id="admGateTitle">Page not found</h3>
+      <p id="admGateText">We could not find this page. It may have moved, or the address may be wrong.</p>
+      <p class="adm-gate-btns"><a class="btn btn-primary" id="admHome" href="index.html">Go to Home</a> <button class="adm-quiet" id="admSignIn" type="button">Staff sign-in</button></p>
+    </div>
+    <div id="admMain" hidden>
+      <div class="adm-top">
+        <p class="adm-who" id="admWho"></p>
+        <span class="adm-btns"><a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">View the website</a> <button class="btn btn-ghost btn-sm" id="admOut" type="button">Sign out</button></span>
+      </div>
+      <div class="adm-tabs" id="admSections" role="tablist" aria-label="Admin sections"></div>
+
+      <div id="admOverview" class="adm-panel" hidden>
+        <div class="adm-head"><div><h3>Overview</h3><p class="adm-help">How the app is doing right now, and quick ways to get to the things you change most.</p></div><button class="btn btn-ghost btn-sm" id="admOvRefresh" type="button">Refresh</button></div>
+        <div id="admStats" class="adm-stats" aria-live="polite"></div>
+        <h4 class="adm-sub">Quick actions</h4>
+        <div id="admQuick" class="adm-quick"></div>
+        <h4 class="adm-sub">Last changes</h4>
+        <div id="admRecent" class="adm-list"></div>
+        <h4 class="adm-sub">More controls are in the app</h4>
+        <p class="adm-help">Students, Premium, free limits, plans, security, questions and broadcast messages are managed in the Admin Center inside the app. Sign in there with the same Google account.</p>
+        <p><a class="btn btn-ghost btn-sm" href="https://healthloksewa.com/app/" target="_blank" rel="noopener">Open the app</a></p>
+      </div>
+
+      <div id="admContent" class="adm-panel" hidden>
+        <div class="adm-tabs" id="admTabs" role="tablist" aria-label="Website content"></div>
+        <div class="adm-appsel" id="admAppWrap" hidden><label for="admAppSel">Choose what to manage</label><select id="admAppSel"></select></div>
+        <div class="adm-head">
+          <div><h3 id="admTitle"></h3><p id="admHelp" class="adm-help"></p></div>
+          <span class="adm-btns"><a class="btn btn-ghost btn-sm" id="admView" href="index.html" target="_blank" rel="noopener" hidden>See it on the website</a> <button class="btn btn-primary btn-sm" id="admAdd" type="button">Add new</button></span>
+        </div>
+        <div class="adm-tools">
+          <label class="sr-only" for="admSearch">Search this list</label>
+          <input id="admSearch" type="search" placeholder="Search this list" autocomplete="off">
+          <label class="sr-only" for="admFilter">Show</label>
+          <select id="admFilter"><option value="all">All items</option><option value="shown">Only shown</option><option value="hidden">Only hidden</option></select>
+          <label class="sr-only" for="admSort">Order</label>
+          <select id="admSort"><option value="sheet">Order in the Sheet</option><option value="newest">Newest added first</option><option value="az">A to Z</option></select>
+        </div>
+        <div class="adm-tools">
+          <span id="admCount" class="adm-count"></span>
+          <span class="adm-btns"><button class="btn btn-ghost btn-sm" id="admSelect" type="button">Select several</button> <button class="btn btn-ghost btn-sm" id="admExport" type="button">Download as CSV</button> <button class="btn btn-ghost btn-sm" id="admReload" type="button">Refresh</button></span>
+        </div>
+        <div id="admBulk" class="adm-bulk" hidden>
+          <span id="admBulkCount" class="adm-count"></span>
+          <span class="adm-btns"><button class="btn btn-ghost btn-sm" id="admBulkAll" type="button">Select all in the list</button> <button class="btn btn-ghost btn-sm" id="admBulkShow" type="button">Show</button> <button class="btn btn-ghost btn-sm" id="admBulkHide" type="button">Hide</button> <button class="btn btn-ghost btn-sm adm-del" id="admBulkDel" type="button">Delete</button></span>
+        </div>
+        <div id="admList" class="adm-list" aria-live="polite"></div>
+        <p><button class="btn btn-ghost btn-sm" id="admMore" type="button" hidden>Show more</button></p>
+      </div>
+
+      <div id="admLog" class="adm-panel" hidden>
+        <div class="adm-head"><div><h3>Activity and undo</h3><p class="adm-help">Every change made from the app or this page. Press Undo to put a change back. Undo only works when it is safe: it never overwrites a newer change.</p></div><button class="btn btn-ghost btn-sm" id="admLogReload" type="button">Refresh</button></div>
+        <div class="adm-tools"><label class="adm-check"><input type="checkbox" id="admLogSite"> Only website items</label><span id="admLogCount" class="adm-count"></span></div>
+        <div id="admLogList" class="adm-list" aria-live="polite"></div>
+      </div>
+      <p class="adm-note">Every change is saved in your Google Sheet and written to the Admin log, so a mistake can be undone. Visitors see a change within a few minutes.</p>
+    </div>
+  </div>
+</section>
+<div id="admToast" class="adm-toast" role="status" aria-live="polite" hidden></div>
+<div id="admModal" class="adm-modal" hidden>
+  <div class="adm-card" role="dialog" aria-modal="true" aria-labelledby="admModalTitle">
+    <h3 id="admModalTitle"></h3>
+    <div id="admModalBody"></div>
+    <div class="adm-actions"><button class="btn btn-ghost" id="admCancel" type="button">Cancel</button><button class="btn btn-primary" id="admOk" type="button">Save</button></div>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div><strong style="color:var(--ink)">Health Loksewa</strong><br>Study smarter for Nepal's health Loksewa exams.</div>
+      <div><h2>Explore</h2><ul class="col"><li><a href="loksewa.html">Loksewa</a></li><li><a href="license.html">Licence</a></li><li><a href="library.html">Library</a></li><li><a href="products.html">Study packs</a></li><li><a href="news.html">News</a></li><li><a href="resources.html">Resources</a></li><li><a href="tools.html">Tools</a></li><li><a href="about.html">About</a></li><li><a href="faqs.html">FAQs</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+      <div><h2>Study helpers</h2><ul class="col"><li><a href="question-of-the-day.html">Question of the day</a></li><li><a href="dictionary.html">Dictionary</a></li><li><a href="health-days.html">Health days</a></li><li><a href="public-holidays.html">Public holidays</a></li><li><a href="planner.html">Study planner</a></li><li><a href="search.html">Search</a></li></ul></div>
+      <div><h2>Exams</h2><ul class="col"><li><a href="exam-pho.html">PHO</a></li><li><a href="exam-ha.html">HA</a></li><li><a href="exam-sn.html">Staff Nurse</a></li><li><a href="exam-ahw.html">AHW</a></li><li><a href="exam-anm.html">ANM</a></li><li><a href="exam-ha-licence.html">HA Licence</a></li><li><a href="exam-bph-licence.html">BPH Licence</a></li></ul></div>
+      <div><h2>Legal</h2><ul class="col">
+        <li><a data-legal="privacy.html" href="https://healthloksewa.com/app/privacy.html">Privacy Policy</a></li>
+        <li><a data-legal="terms.html" href="https://healthloksewa.com/app/terms.html">Terms of Use</a></li>
+        <li><a data-legal="community-rules.html" href="https://healthloksewa.com/app/community-rules.html">Community Rules</a></li>
+        <li><a href="content-policy.html">How we check content</a></li>
+        <li><a data-legal="delete-account.html" href="https://healthloksewa.com/app/delete-account.html">Delete your account</a></li>
+      </ul></div>
+    </div>
+    <p class="disc">Health Loksewa is an independent educational app and is not affiliated with the Public Service Commission (Lok Sewa Aayog). Study material is for exam preparation and is not medical advice. Links to other websites open sites we do not control: always check dates and rules on the official site.</p>
+    <p class="disc">&copy; <span id="year">2026</span> Health Loksewa. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="admin.js" defer></script>
+<script src="texts.js" defer></script>
+<script src="appnav.js" defer></script>
+<script src="copyguard.js" defer></script>
+</body>
+</html>

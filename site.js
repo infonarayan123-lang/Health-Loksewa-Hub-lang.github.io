@@ -1145,7 +1145,53 @@
       try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit); }catch(e){}
       fit();
     }
-    if(stored){ var idle = window.requestIdleCallback || function(f){ setTimeout(f, 1500); }; idle(function(){ load().then(function(a){ a.init(); }, function(){}); }); }
+    /* An "Admin" link appears in the menu ONLY for a signed-in owner account (the server says who is an owner). Everyone else never sees it. The admin page checks the owner again on the server, so this link is only a shortcut. */
+    function addAdmin(){
+      if(document.getElementById('admLi')) return;
+      var more = ul.querySelectorAll('li.more'), x = document.createElement('li'); x.className = 'more'; x.id = 'admLi';
+      var l = document.createElement('a'); l.href = 'admin.html'; l.textContent = 'Admin'; x.appendChild(l);
+      if(more.length) more[more.length - 1].parentNode.insertBefore(x, more[more.length - 1].nextSibling); else ul.appendChild(x);
+      try{ window.dispatchEvent(new Event('hl-fit')); }catch(e){}
+    }
+    function ownerCheck(a){
+      var tries = 0;
+      (function go(){
+        var uid = ''; try{ uid = a.uid ? a.uid() : ''; }catch(e){}
+        if(!uid){ if(++tries < 10) setTimeout(go, 900); return; }
+        try{ if(sessionStorage.getItem('hl:own') === uid){ addAdmin(); return; } }catch(e){}
+        Promise.resolve(a.token()).then(function(tk){
+          if(!tk) return;
+          return fetch('https://script.google.com/macros/s/AKfycbzi3jXFZBOLPef9lA2--JT4ApsbTEG44ekplM8o1axL7K5mY4NPyCeEDX8PWaiyB3Dj2w/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ idToken: tk, action: 'whoAmI' }) })
+            .then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok && d.owner === true){ try{ sessionStorage.setItem('hl:own', uid); }catch(e){} addAdmin(); } });
+        }).catch(function(){});
+      })();
+    }
+    if(stored){ var idle = window.requestIdleCallback || function(f){ setTimeout(f, 1500); }; idle(function(){ load().then(function(a){ a.init(); ownerCheck(a); }, function(){}); }); }
   })();
   window.HLSite = { SITE: SITE, https: https, email: email, txt: txt, niceDate: niceDate, DEFAULT_LINKS: DEFAULT_LINKS, cleanNews: cleanNews, cleanLinks: cleanLinks, cleanDocs: cleanDocs, cleanQotd: cleanQotd, calc: CALC, netFail: netFail, u: { el: el, clear: clear, all: all, txt: txt, stripTags: stripTags, isoDate: isoDate, niceDate: niceDate, https: https, getJSON: getJSON, getNews: getNews, getDocs: getDocs, cleanNews: cleanNews, cleanDocs: cleanDocs } };
+})();
+
+
+/* 3D tilt on cards (mouse only; off for touch screens and for people who ask for less motion). A few degrees, so it feels solid, not playful. */
+(function(){
+  'use strict';
+  try{
+    if(!window.matchMedia || !window.matchMedia('(hover:hover) and (pointer:fine)').matches || window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var SEL = 'main>section:not(.hero):not(.pagehero) a.card, .steps li, .plan, .newscard, .wpn-card, .abcard, .docitem';
+    var MAX = 4;
+    function on(e){
+      var t = e.target.closest ? e.target.closest(SEL) : null; if(!t) return;
+      if(!t.classList.contains('tilt')) t.classList.add('tilt');
+      var r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      t.classList.add('is-tilting');
+      t.style.transform = 'perspective(900px) translateY(-6px) rotateX(' + (-y * MAX).toFixed(2) + 'deg) rotateY(' + (x * MAX).toFixed(2) + 'deg)';
+    }
+    function off(e){
+      var t = e.target.closest ? e.target.closest(SEL) : null; if(!t) return;
+      if(e.relatedTarget && t.contains(e.relatedTarget)) return;
+      t.classList.remove('is-tilting'); t.style.transform = '';
+    }
+    document.addEventListener('mousemove', on, { passive: true });
+    document.addEventListener('mouseout', off, { passive: true });
+  }catch(e){}
 })();
