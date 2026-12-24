@@ -116,7 +116,7 @@
   all('[data-app]').forEach(function(a){
     var u = https(SITE.appUrl); if(!u) return;
     var g = a.getAttribute('data-go'), ex = a.getAttribute('data-exam'), q = '';
-    if(g && /^[a-z]{2,12}$/.test(g)){ q = '?go=' + g; if(g === 'exam' && ex && /^[a-z][a-z0-9_]{1,19}$/.test(ex)) q += '&exam=' + ex; }   /* exam = a plain exam key such as pho or ha_license */
+    if(g && /^[a-z]{2,12}$/.test(g)){ q = '?go=' + g; if(g === 'exam' && ex && /^[a-z][a-z0-9_]{1,19}$/.test(ex)) q += '&exam=' + ex; var tl = a.getAttribute('data-tool'); if(g === 'pdftool' && tl && /^[a-z0-9]{2,12}$/.test(tl)) q += '&tool=' + tl; }   /* exam = a plain exam key such as pho or ha_license */
     a.setAttribute('href', u + q);
   });
   all('[data-legal]').forEach(function(a){ var base = https(SITE.legalUrl); if(base) a.setAttribute('href', base + a.getAttribute('data-legal')); });
