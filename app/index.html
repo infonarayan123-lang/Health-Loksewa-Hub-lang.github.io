@@ -24299,10 +24299,12 @@ async function renderHomePremiumBannerCore_(){
   }
 }
 
-// v752: the small x on the Question of the Day card hides it for the rest of today (Nepal time); it comes back tomorrow, or when the student opens it from the Home slide.
-function hlQotdDayKey_(){ return new Date(Date.now() + 20700000).toISOString().slice(0, 10); }
-function hlQotdApplyHide_(){ try{ const c = document.getElementById('cardQotd'); if(!c) return; let d = ''; try{ d = localStorage.getItem('hl_qotd_hidden_day') || ''; }catch(e){} c.style.display = (d === hlQotdDayKey_()) ? 'none' : ''; }catch(e){} }
-safeOn('qotdHideBtn', 'click', (ev) => { ev.stopPropagation(); try{ localStorage.setItem('hl_qotd_hidden_day', hlQotdDayKey_()); }catch(e){} hlQotdApplyHide_(); });
+// v762: the small x on the Question of the Day card hides it for 24 hours (counted from the tap), then it comes back by itself. Opening it from the Home slide brings it back at once.
+const HL_QOTD_HIDE_MS_ = 24 * 60 * 60 * 1000;
+let hlQotdTimer_ = null;
+function hlQotdHiddenLeft_(){ let t = 0; try{ t = parseInt(localStorage.getItem('hl_qotd_hidden_at') || '0', 10) || 0; }catch(e){} if(!t) return 0; const left = t + HL_QOTD_HIDE_MS_ - Date.now(); return (left > 0 && left <= HL_QOTD_HIDE_MS_) ? left : 0; }   /* a time in the future (clock changed) never hides it for more than 24 hours */
+function hlQotdApplyHide_(){ try{ const c = document.getElementById('cardQotd'); if(!c) return; const left = hlQotdHiddenLeft_(); c.style.display = left ? 'none' : ''; clearTimeout(hlQotdTimer_); if(left) hlQotdTimer_ = setTimeout(hlQotdApplyHide_, Math.min(left + 500, 2147000000)); }catch(e){} }
+safeOn('qotdHideBtn', 'click', (ev) => { ev.stopPropagation(); try{ localStorage.setItem('hl_qotd_hidden_at', String(Date.now())); }catch(e){} hlQotdApplyHide_(); });
 hlQotdApplyHide_();
 document.addEventListener('visibilitychange', () => { if(!document.hidden) hlQotdApplyHide_(); });
 // v752: EVERY line in this banner (trial, trial ended, Premium ended, ends soon, "go Pro?") can be closed with the small x and then stays away for 12 hours.
@@ -26495,7 +26497,7 @@ DEFAULT_CAROUSEL_SLIDES = [
   { bg:'linear-gradient(135deg,#1B3B6F,#0F2648)', icon:'🏆', title:'Try the Mock Test', sub:'Real Loksewa exam pattern, timed practice', action:() => { showScreen(mockPostScreen); renderMockPosts(); } },
   { bg:'linear-gradient(135deg,#0D9488,#0B4A63)', icon:'🤖', title:'Ask the AI Assistant', sub:'Get instant help with subjects and study tips', action:() => { showScreen(aiChatScreen); initChat(); } },
   { bg:'linear-gradient(135deg,#1B3B6F,#0F2648)', icon:'🧠', title:'General Knowledge and Guidelines', sub:'Constitution, Acts, Samsamayik &amp; more', action:() => { showScreen(gkScreen); renderGkCategories(); } },
-  { bg:'linear-gradient(135deg,#0D9488,#14B8A6)', icon:'🎯', title:'Question of the Day', sub:'One free question, updated every day', action:() => { try{ localStorage.removeItem('hl_qotd_hidden_day'); hlQotdApplyHide_(); }catch(e){} document.getElementById('cardQotd').scrollIntoView({behavior:'smooth', block:'center'}); } },
+  { bg:'linear-gradient(135deg,#0D9488,#14B8A6)', icon:'🎯', title:'Question of the Day', sub:'One free question, updated every day', action:() => { try{ localStorage.removeItem('hl_qotd_hidden_at'); localStorage.removeItem('hl_qotd_hidden_day'); hlQotdApplyHide_(); }catch(e){} document.getElementById('cardQotd').scrollIntoView({behavior:'smooth', block:'center'}); } },
   { bg:'linear-gradient(135deg,#0D9488,#0B4A63)', icon:'🌐', title:'Resources &amp; News', sub:'Official notices, e-papers &amp; documents', action:() => { showScreen(resourcesScreen); renderResources(); } },
 ];
 }catch(err){ DEFAULT_CAROUSEL_SLIDES = undefined; if(window.showDebugError) showDebugError("A required setting (" + "DEFAULT_CAROUSEL_SLIDES" + ") failed to initialize.\n\nReal error: " + (err && err.message ? err.message : String(err))); }
@@ -27914,7 +27916,7 @@ async function loadNewsPortalSource(key, sources){
   try{ saved = JSON.parse(localStorage.getItem(ck) || 'null'); }catch(e){}
   const freshMem = newsPortalArticlesCache[key] && (Date.now() - (newsPortalFetchedAt[key] || 0) < 300000);
   if(freshMem){ renderNewsArticleCards(newsPortalArticlesCache[key], source.Name); return; }
-  const hasOld = saved && Array.isArray(saved.a) && saved.a.length && (Date.now() - saved.t < 3 * 86400000);
+  const hasOld = saved && Array.isArray(saved.a) && saved.a.length && (Date.now() - saved.t < 30 * 86400000);   // v761: an older copy is still shown at once (then replaced); before, anything older than 3 days made the student wait
   if(hasOld){
     newsPortalArticlesCache[key] = saved.a; renderNewsArticleCards(saved.a, source.Name);
     if(Date.now() - saved.t < 120000) return;   // under 2 minutes old: nothing to refresh
@@ -29289,6 +29291,7 @@ function renderMockPosts(){
     });
   });
   try{ posts.forEach(p => { if(p && p.ready) hlPostCounts_(p.key); }); }catch(e){}   // v730: warm the subject counts now, so tapping an exam does not wait for them
+  try{ hlWarmServer_(); }catch(e){}   // v761: wake the server while the student chooses the exam
 }
 
 // Small reusable loading overlay — shown while Mock Test / a Set's questions load from the
@@ -29443,11 +29446,49 @@ hlWhenDomReady_(() => safeOn('debugErrorDismissBtn', 'click', () => {
   document.getElementById('debugErrorOverlay').style.display = 'none';
 }));
 
+// v761: WAKE THE SERVER EARLY. The server (Apps Script) sleeps when nobody uses it and takes a few seconds to wake up. This sends one tiny, free request (it counts no mock test and no limit) a few seconds after the app opens,
+// and again when the Mock Test exam list is shown, so the real request finds the server awake. It also gets the login token ready. At most once every 4 minutes.
+let hlWarmAt_ = 0;
+function hlWarmServer_(){
+  try{
+    if(navigator.onLine === false) return;
+    if(Date.now() - hlWarmAt_ < 240000) return;
+    hlWarmAt_ = Date.now();
+    if(window.getAiAuthToken){ try{ Promise.resolve(window.getAiAuthToken()).catch(() => {}); }catch(e){} }
+    fetch(SHEET_API_URL + '?action=version', { cache: 'no-store' }).catch(() => {});
+  }catch(e){}
+}
+// v761: the newest news of the last-used source is fetched quietly a few seconds after the app opens, so the News screen opens with it ready.
+async function hlNewsPrefetch_(){
+  try{
+    if(navigator.onLine === false) return;
+    try{ if(navigator.connection && navigator.connection.saveData) return; }catch(e){}
+    const sources = await fetchNewsPortalSources();
+    if(!sources || !sources.length) return;
+    let key = ''; try{ key = localStorage.getItem('hl_news_last') || ''; }catch(e){}
+    if(!sources.some(x => x.Key === key)) key = sources[0].Key;
+    const src = sources.find(x => x.Key === key); if(!src) return;
+    let saved = null; try{ saved = JSON.parse(localStorage.getItem('hl_cache_news_' + key) || 'null'); }catch(e){}
+    if(saved && saved.t && Date.now() - saved.t < 600000) return;   // fresh enough
+    const fresh = await fetchFeedArticles(src.RssURL);
+    if(!fresh || !fresh.length) return;
+    newsPortalArticlesCache[key] = fresh; newsPortalFetchedAt[key] = Date.now();
+    try{ localStorage.setItem('hl_cache_news_' + key, JSON.stringify({ t: Date.now(), a: fresh.slice(0, 25).map(a => ({ Title: a.Title, Snippet: String(a.Snippet || '').slice(0, 220), Link: a.Link, ImageURL: a.ImageURL, TimeLabel: a.TimeLabel, SourceName: a.SourceName })) })); }catch(e){}
+  }catch(e){}
+}
+(function(){ const go = () => { setTimeout(() => { try{ hlWarmServer_(); }catch(e){} }, 3000); setTimeout(() => { try{ hlNewsPrefetch_(); }catch(e){} }, 9000); }; if(document.readyState === 'complete') go(); else window.addEventListener('load', go); })();
+let hlQuizSlowTimer_ = null;
 function showQuizLoading(message){
   document.getElementById('quizLoadingText').textContent = message || 'Please wait, loading your questions… this may take a moment.';
   document.getElementById('quizLoadingOverlay').classList.add('active');
+  clearTimeout(hlQuizSlowTimer_);
+  hlQuizSlowTimer_ = setTimeout(() => {   // v761: after 7 seconds, say plainly that it is the internet, so the student keeps waiting
+    const o = document.getElementById('quizLoadingOverlay'), t = document.getElementById('quizLoadingText');
+    if(o && t && o.classList.contains('active')) t.textContent = 'Still loading… your internet may be slow. Please keep this screen open.';
+  }, 7000);
 }
 function hideQuizLoading(){
+  clearTimeout(hlQuizSlowTimer_);
   document.getElementById('quizLoadingOverlay').classList.remove('active');
 }
 
@@ -33055,7 +33096,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v760'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v762'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
