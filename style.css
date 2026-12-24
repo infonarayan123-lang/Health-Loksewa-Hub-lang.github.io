@@ -1445,3 +1445,15 @@ nav.quick{display:none}
   .startgrid[data-n="4"],.startgrid[data-n="7"],.startgrid[data-n="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}
   .startgrid[data-n="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Recommended topics list (Home) */
+.reco{padding:26px 0 6px}
+.reco-h{font-size:1.25rem;margin:0 0 12px}
+.reco-list{list-style:none;margin:0;padding:0;max-width:880px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--shadow);overflow:hidden}
+.reco-list li+li{border-top:1px solid var(--line)}
+.reco-row{display:grid;grid-template-columns:1fr 22px;column-gap:12px;align-items:center;padding:14px 18px;text-decoration:none;color:var(--ink);transition:background .15s}
+.reco-row:hover,.reco-row:focus-visible{background:var(--panel2)}
+.reco-t{font-weight:700;font-size:1.05rem;grid-column:1}
+.reco-s{grid-column:1;color:var(--muted);font-size:.93rem;margin-top:2px}
+.reco-ar{grid-column:2;grid-row:1 / span 2;width:20px;height:20px;color:var(--muted)}
+@media (max-width:600px){.reco-row{padding:13px 14px}}

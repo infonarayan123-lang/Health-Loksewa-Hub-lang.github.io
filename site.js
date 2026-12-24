@@ -29,7 +29,7 @@
      3. If the Sheet does not answer, it is asked ONE more time at once (the first request often only wakes it up).
      4. If it still fails and nothing is remembered, the page says so clearly and offers "Try again" (it never says "coming soon" for a failure). ---------- */
   var netFail = Object.create(null);
-  var CACHE_RE = /^(siteNews|siteLinks|siteDocuments|siteProducts|siteHealthDays|sitePublicHolidays|siteFaqs|siteTestimonials|sitePeople|siteCompany|appSettings|siteStartCards)(&|$)/;
+  var CACHE_RE = /^(siteNews|siteLinks|siteDocuments|siteProducts|siteHealthDays|sitePublicHolidays|siteFaqs|siteTestimonials|sitePeople|siteCompany|appSettings|siteStartCards|recommendedTopics)(&|$)/;
   function cacheGet(action){
     var m = CACHE_RE.exec(action); if(!m) return null;
     try{ var o = JSON.parse(localStorage.getItem('hl:c:' + action)), age = Date.now() - o.t, max = (m[1] === 'siteNews' ? 3 : 24) * 3600000; if(o && typeof o.t === 'number' && o.d && typeof o.d === 'object' && age >= 0 && age < max) return o; }catch(e){}
@@ -469,6 +469,32 @@
     });
   }
 
+
+  /* ---------- RECOMMENDED TOPICS list on Home (Admin > Recommended topics). If the list cannot be read, the rows already on the page stay. ---------- */
+  var recoList = document.getElementById('recoList');
+  if(recoList){
+    getJSON('recommendedTopics', 8000).then(function(d){
+      var src = d && Array.isArray(d.topics) ? d.topics : [], rows = [], appUrl = https(SITE.appUrl);
+      src.slice(0, 10).forEach(function(c){
+        if(!c || typeof c !== 'object') return;
+        var title = txt(c.title, 50), text = txt(c.text, 120), page = String(c.page || ''), app = String(c.app || ''), exam = String(c.exam || '');
+        if(!title) return; if(!/^[a-z0-9][a-z0-9-]{0,60}\.html$/.test(page)) page = ''; if(!/^[a-z]{2,12}$/.test(app)) app = ''; if(!/^[a-z][a-z0-9_]{1,19}$/.test(exam) || app !== 'exam') exam = '';
+        if(!page && !app) return;
+        var href = '';
+        if(page) href = page; else if(appUrl) href = appUrl + '?go=' + app + (exam ? '&exam=' + exam : '');
+        if(!href) return;
+        rows.push({ title: title, text: text, href: href });
+      });
+      if(!rows.length) return;
+      clear(recoList);
+      rows.forEach(function(r){
+        var li = el('li'), a = el('a', 'reco-row'); a.href = r.href;
+        a.appendChild(el('span', 'reco-t', r.title)); if(r.text) a.appendChild(el('span', 'reco-s', r.text));
+        a.insertAdjacentHTML('beforeend', '<svg class="reco-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>');
+        li.appendChild(a); recoList.appendChild(li);
+      });
+    });
+  }
 
   /* ---------- "START HERE" CARDS on Home, editable in the Admin (Site Start Cards). If the list cannot be loaded, the cards already on the page stay. ---------- */
   var scGrid = document.querySelector('.startgrid');
