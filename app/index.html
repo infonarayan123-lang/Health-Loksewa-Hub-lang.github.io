@@ -32437,12 +32437,15 @@ async function hlSpUnlock_(kind, row, backScreen){   // -> the row with its prem
 }
 async function hlSpOpenPdfRow_(kind, row, title, backScreen){
   const full = await hlSpUnlock_(kind, row, backScreen);
-  if(full) hlSpOpenPdf_(title, full.Link, backScreen);
+  if(!full) return;
+  if(/drive\.google\.com/i.test(String(full.Link || '')) && await hlRdrOpen_(kind, full, title)) return;   // v767: the reader; anything else falls back to the old viewer below
+  hlSpOpenPdf_(title, full.Link, backScreen);
 }
 function hlSpPdfCard_(p){
   const href = hlSpUrl_(p.Link), ctx = [hlSpLabel_('Unit', p.Unit), p.Topic].filter(Boolean).join(' · ');
   const inner = (ctx ? '<div class="ca-date">' + hlEsc(ctx) + '</div>' : '') + '<h4>' + hlEsc(p.Title || 'PDF') + '</h4>' + (p.Description ? '<p>' + hlEsc(p.Description) + '</p>' : '');
   if(hlSpLocked_(p)){ hlSp_.lockedPdfs = hlSp_.lockedPdfs || {}; hlSp_.lockedPdfs[p.Id] = p; return '<button type="button" class="content-card" data-act="pdflock" data-id="' + hlEsc(p.Id) + '" style="display:block; width:100%; text-align:left; color:inherit;">' + inner.replace('<h4>', '<h4>🔒 ') + '<div class="ca-date">Premium · tap to open</div></button>'; }
+  if(href && p.Id && /drive\.google\.com/i.test(href)){ hlSp_.lockedPdfs = hlSp_.lockedPdfs || {}; hlSp_.lockedPdfs[p.Id] = p; return '<button type="button" class="content-card" data-act="pdflock" data-id="' + hlEsc(p.Id) + '" style="display:block; width:100%; text-align:left; color:inherit;">' + inner + '<div class="ca-date">Tap to read</div></button>'; }   // v767: a Google Drive PDF opens in the reader
   return href ? '<a class="content-card" style="display:block; text-decoration:none; color:inherit;" href="' + hlEsc(href) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<div class="content-card">' + inner + '</div>';
 }
 function hlSpRenderPdfs_(box){
@@ -32552,6 +32555,148 @@ function hlSpViewerUrl_(url){
   const d1 = url.match(/drive\.google\.com\/.*\/d\/([a-zA-Z0-9_-]+)/), d2 = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
   const id = d1 ? d1[1] : (d2 ? d2[1] : null);
   return id ? 'https://drive.google.com/file/d/' + id + '/preview' : 'https://docs.google.com/gview?embedded=1&url=' + encodeURIComponent(url);   // Google's viewer for any other public PDF
+}
+// ---------- v767: Second Paper PDF reader. Page arrows and page number, zoom + / -, light / soft / dark reading colours and full screen, drawn with the pdf.js the app already has.
+// The file's bytes come from the backend (action secondPaperPdf: login + the same Free / Premium check as secondPaperUnlock), in pieces, and are kept only in memory (the last 2 files). There is no download button.
+// When the reader cannot be used (old backend, PDF over 15 MB, link not on Google Drive, pdf.js missing) the old Google Drive viewer opens instead, exactly as before. ----
+const HL_RDR_ = { doc: null, page: 1, total: 0, zoom: 1, theme: 'light', key: '', cache: {}, order: [], run: 0, task: null, sx: 0, sy: 0, built: false };
+function hlRdrCss_(){
+  if(document.getElementById('hlRdrCss')) return;
+  const st = document.createElement('style'); st.id = 'hlRdrCss';
+  st.textContent = '#hlRdr{position:fixed;inset:0;z-index:20000;display:none;flex-direction:column;background:#E9EEF4;color:#0A1424;font-family:inherit}#hlRdr.on{display:flex}' +
+    '#hlRdr .rd-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#0A1424;color:#fff}' +
+    '#hlRdr .rd-top{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0}#hlRdr .rd-title{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#hlRdr .rd-grp{display:flex;align-items:center;gap:4px;padding:3px;border:1.5px solid rgba(255,255,255,.28);border-radius:12px}' +
+    '#hlRdr button{font:inherit;min-width:40px;min-height:40px;border:0;border-radius:9px;background:transparent;color:#fff;font-weight:800;font-size:16px;cursor:pointer}#hlRdr button:active{background:rgba(255,255,255,.2)}#hlRdr button[disabled]{opacity:.35}#hlRdr button.sel{background:#1D4ED8}' +
+    '#hlRdr input{width:52px;min-height:36px;border-radius:8px;border:1.5px solid rgba(255,255,255,.4);background:#fff;color:#0A1424;font:inherit;font-weight:800;text-align:center}#hlRdr .rd-of{font-weight:700;font-size:14px;padding:0 6px 0 2px}#hlRdr .rd-zv{min-width:46px;text-align:center;font-weight:800;font-size:14px}' +
+    '#hlRdr .rd-stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;text-align:center;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    '#hlRdr canvas{display:inline-block;max-width:none;background:#fff;box-shadow:0 4px 0 rgba(15,23,42,.12),0 10px 24px rgba(15,23,42,.25);border-radius:4px}' +
+    '#hlRdr .rd-msg{position:absolute;left:0;right:0;top:35%;padding:0 24px;font-weight:800;font-size:16px;color:inherit}#hlRdr .rd-note{flex:none;text-align:center;font-size:12px;padding:4px;background:#0A1424;color:#9fb0c8}' +
+    '#hlRdr.t-soft{background:#E8DFC8;color:#3b2f1a}#hlRdr.t-soft canvas{filter:sepia(.45) saturate(.9) brightness(.96)}#hlRdr.t-dark{background:#0E1217;color:#dbe4f0}#hlRdr.t-dark canvas{filter:invert(.92) hue-rotate(180deg)}';
+  document.head.appendChild(st);
+}
+function hlRdrBuild_(){
+  if(HL_RDR_.built) return; HL_RDR_.built = true; hlRdrCss_();
+  const d = document.createElement('div'); d.id = 'hlRdr'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'PDF reader');
+  d.innerHTML = '<div class="rd-bar"><div class="rd-top"><button type="button" id="rdClose" aria-label="Close the reader">←</button><div class="rd-title" id="rdTitle"></div><button type="button" id="rdFull" aria-label="Full screen">⛶</button></div>' +
+    '<div class="rd-grp"><button type="button" id="rdPrev" aria-label="Previous page">‹</button><input id="rdNum" type="text" inputmode="numeric" aria-label="Page number" value="1"><span class="rd-of" id="rdOf">/ 1</span><button type="button" id="rdNext" aria-label="Next page">›</button></div>' +
+    '<div class="rd-grp"><button type="button" id="rdZo" aria-label="Zoom out">−</button><span class="rd-zv" id="rdZv">100%</span><button type="button" id="rdZi" aria-label="Zoom in">+</button></div>' +
+    '<div class="rd-grp"><button type="button" id="rdTl" aria-label="Light colours">☀</button><button type="button" id="rdTs" aria-label="Soft colours">▣</button><button type="button" id="rdTd" aria-label="Dark colours">☾</button></div></div>' +
+    '<div class="rd-stage" id="rdStage"><canvas id="rdCanvas"></canvas><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
+  document.body.appendChild(d);
+  const $ = id => document.getElementById(id);
+  $('rdClose').addEventListener('click', hlRdrClose_);
+  $('rdPrev').addEventListener('click', () => hlRdrGo_(HL_RDR_.page - 1));
+  $('rdNext').addEventListener('click', () => hlRdrGo_(HL_RDR_.page + 1));
+  $('rdNum').addEventListener('keydown', e => { if(e.key === 'Enter'){ hlRdrGo_(parseInt($('rdNum').value, 10)); $('rdNum').blur(); } });
+  $('rdNum').addEventListener('change', () => hlRdrGo_(parseInt($('rdNum').value, 10)));
+  $('rdZo').addEventListener('click', () => hlRdrZoom_(HL_RDR_.zoom - 0.25));
+  $('rdZi').addEventListener('click', () => hlRdrZoom_(HL_RDR_.zoom + 0.25));
+  $('rdTl').addEventListener('click', () => hlRdrTheme_('light')); $('rdTs').addEventListener('click', () => hlRdrTheme_('soft')); $('rdTd').addEventListener('click', () => hlRdrTheme_('dark'));
+  $('rdFull').addEventListener('click', () => { try{ if(document.fullscreenElement) document.exitFullscreen(); else if(d.requestFullscreen) d.requestFullscreen(); }catch(e){} });
+  $('rdCanvas').addEventListener('contextmenu', e => e.preventDefault());
+  const stage = $('rdStage');
+  stage.addEventListener('touchstart', e => { if(e.touches.length === 1){ HL_RDR_.sx = e.touches[0].clientX; HL_RDR_.sy = e.touches[0].clientY; } }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if(HL_RDR_.zoom > 1.01 || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - HL_RDR_.sx, dy = e.changedTouches[0].clientY - HL_RDR_.sy;
+    if(Math.abs(dx) > 70 && Math.abs(dy) < 50) hlRdrGo_(HL_RDR_.page + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  document.addEventListener('keydown', e => {
+    if(!d.classList.contains('on') || e.target === $('rdNum')) return;
+    if(e.key === 'Escape') hlRdrClose_(); else if(e.key === 'ArrowRight') hlRdrGo_(HL_RDR_.page + 1); else if(e.key === 'ArrowLeft') hlRdrGo_(HL_RDR_.page - 1);
+  });
+  window.addEventListener('resize', () => { if(d.classList.contains('on') && HL_RDR_.doc) hlRdrDraw_(); });
+}
+function hlRdrMsg_(t){ const m = document.getElementById('rdMsg'); if(m){ m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; } }
+function hlRdrTheme_(t){
+  HL_RDR_.theme = (t === 'soft' || t === 'dark') ? t : 'light';
+  try{ localStorage.setItem('hl_rdr_theme', HL_RDR_.theme); }catch(e){}
+  const d = document.getElementById('hlRdr'); d.classList.remove('t-soft', 't-dark'); if(HL_RDR_.theme !== 'light') d.classList.add('t-' + HL_RDR_.theme);
+  [['rdTl', 'light'], ['rdTs', 'soft'], ['rdTd', 'dark']].forEach(x => document.getElementById(x[0]).classList.toggle('sel', x[1] === HL_RDR_.theme));
+}
+function hlRdrZoom_(z){
+  HL_RDR_.zoom = Math.max(0.5, Math.min(3, Math.round(z * 4) / 4));
+  document.getElementById('rdZv').textContent = Math.round(HL_RDR_.zoom * 100) + '%';
+  if(HL_RDR_.doc) hlRdrDraw_();
+}
+function hlRdrGo_(n){
+  if(!HL_RDR_.doc || !isFinite(n)) { document.getElementById('rdNum').value = HL_RDR_.page; return; }
+  n = Math.max(1, Math.min(HL_RDR_.total, Math.floor(n)));
+  HL_RDR_.page = n; try{ localStorage.setItem('hl_rdr_p_' + HL_RDR_.key, String(n)); }catch(e){}
+  hlRdrDraw_(); document.getElementById('rdStage').scrollTop = 0;
+}
+async function hlRdrDraw_(){
+  const doc = HL_RDR_.doc; if(!doc) return;
+  const run = ++HL_RDR_.run, n = HL_RDR_.page;
+  document.getElementById('rdNum').value = n; document.getElementById('rdOf').textContent = '/ ' + HL_RDR_.total;
+  document.getElementById('rdPrev').disabled = n <= 1; document.getElementById('rdNext').disabled = n >= HL_RDR_.total;
+  try{
+    if(HL_RDR_.task){ try{ HL_RDR_.task.cancel(); }catch(e){} HL_RDR_.task = null; }
+    const page = await doc.getPage(n); if(run !== HL_RDR_.run) return;
+    const stage = document.getElementById('rdStage'), base = page.getViewport({ scale: 1 });
+    const fit = Math.min(900, Math.max(120, stage.clientWidth - 24)) / base.width, vp = page.getViewport({ scale: fit * HL_RDR_.zoom });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), cv = document.getElementById('rdCanvas'), ctx = cv.getContext('2d');
+    const rv = page.getViewport({ scale: fit * HL_RDR_.zoom * dpr });
+    cv.width = Math.floor(rv.width); cv.height = Math.floor(rv.height); cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
+    const task = page.render({ canvasContext: ctx, viewport: rv }); HL_RDR_.task = task;
+    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); }
+  }catch(e){ if(e && e.name === 'RenderingCancelledException') return; hlRdrMsg_('This page could not be drawn.'); }
+}
+function hlRdrClose_(){
+  const d = document.getElementById('hlRdr'); if(!d) return;
+  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  HL_RDR_.run++; try{ if(HL_RDR_.task) HL_RDR_.task.cancel(); }catch(e){} HL_RDR_.task = null;
+  try{ if(HL_RDR_.doc) HL_RDR_.doc.destroy(); }catch(e){} HL_RDR_.doc = null;
+  d.classList.remove('on'); document.body.style.overflow = '';
+}
+async function hlRdrBytes_(kind, row){
+  const key = kind + ':' + row.Id;
+  if(HL_RDR_.cache[key]) return HL_RDR_.cache[key];
+  let parts = 1, buf = null, off = 0;
+  for(let p = 0; p < parts; p++){
+    let d = null;
+    try{
+      hlRdrMsg_(parts > 1 ? 'Loading… part ' + (p + 1) + ' of ' + parts : 'Loading…');
+      const res = await postJsonWithTimeout({ action: 'secondPaperPdf', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), kind: kind, id: String(row.Id || ''), part: p }, 60000);
+      d = await res.json();
+    }catch(e){ throw new Error('net'); }
+    if(!d || d.ok !== true || typeof d.data !== 'string') throw new Error((d && d.error) || 'fail');
+    if(p === 0){ parts = Math.max(1, d.parts | 0); buf = new Uint8Array(d.size | 0); }
+    const bin = atob(d.data); if(off + bin.length > buf.length) throw new Error('fail');
+    for(let i = 0; i < bin.length; i++) buf[off + i] = bin.charCodeAt(i);
+    off += bin.length;
+  }
+  HL_RDR_.cache[key] = buf; HL_RDR_.order.push(key);
+  while(HL_RDR_.order.length > 2){ delete HL_RDR_.cache[HL_RDR_.order.shift()]; }
+  return buf;
+}
+// -> true when the reader showed the PDF; false when the old viewer should be used instead
+async function hlRdrOpen_(kind, row, title){
+  if(!row || !row.Id) return false;
+  hlRdrBuild_();
+  const d = document.getElementById('hlRdr'); let th = 'light'; try{ th = localStorage.getItem('hl_rdr_theme') || 'light'; }catch(e){}
+  HL_RDR_.key = kind + ':' + row.Id; HL_RDR_.doc = null; HL_RDR_.page = 1; HL_RDR_.total = 0; HL_RDR_.zoom = 1; hlRdrZoom_(1); hlRdrTheme_(th);
+  document.getElementById('rdTitle').textContent = title || 'PDF';
+  const cv = document.getElementById('rdCanvas'); cv.width = 1; cv.height = 1; cv.style.width = '0px'; cv.style.height = '0px';
+  document.getElementById('rdNum').value = '1'; document.getElementById('rdOf').textContent = '/ 1';
+  d.classList.add('on'); document.body.style.overflow = 'hidden'; hlRdrMsg_('Loading…');
+  try{
+    const lib = window.pdfjsLib || await (async () => { for(let i = 0; i < 40 && !window.pdfjsLib; i++) await new Promise(r => setTimeout(r, 200)); return window.pdfjsLib; })();
+    if(!lib) throw new Error('pdfjs');
+    const bytes = await hlRdrBytes_(kind, row);
+    const doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
+    if(!d.classList.contains('on')){ try{ doc.destroy(); }catch(e){} return true; }
+    HL_RDR_.doc = doc; HL_RDR_.total = doc.numPages;
+    let p = 1; try{ p = parseInt(localStorage.getItem('hl_rdr_p_' + HL_RDR_.key), 10) || 1; }catch(e){}
+    HL_RDR_.page = Math.max(1, Math.min(doc.numPages, p)); hlRdrMsg_('Loading…'); hlRdrDraw_();
+    return true;
+  }catch(err){
+    const code = err && err.message ? err.message : '';
+    hlRdrClose_();
+    if(code === 'auth'){ alert('Please close the app completely and open it again, then try once more.'); return true; }
+    return false;
+  }
 }
 function hlSpOpenPdf_(title, link, backScreen){
   const url = hlSpUrl_(link);
@@ -33263,7 +33408,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v766'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v767'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
