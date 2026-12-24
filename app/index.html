@@ -2869,7 +2869,7 @@ button,input,select,textarea{font-family:var(--hl-font)}
   #homeScreen #cardQuiz, #homeScreen #cardMock, #homeScreen #cardPastQuestions, #homeScreen #cardTournament, #homeScreen #cardRapidFire,
   #homeScreen #cardSyllabus, #homeScreen #cardSecondPaper, #homeScreen #cardSmartToolsHome, #homeScreen #cardHealthGuide, #homeScreen #cardHandbookHome{ display:none !important; }
   .dash-grid > .hl-hub{ grid-column:1 / -1; background:var(--panel, rgba(15,36,71,.9)); border:1px solid var(--line, rgba(255,255,255,.14)); border-left:5px solid var(--hubc, #14B8A6); border-radius:16px; padding:12px 14px 12px; box-shadow:0 12px 24px -18px var(--hubc, #14B8A6); font-family:var(--hl-font); color:var(--ink); }
-  .hl-hub-practice{ --hubc:#14B8A6; } .hl-hub-learn{ --hubc:#8B5CF6; }
+  .hl-hub-practice{ --hubc:#14B8A6; } .hl-hub-learn{ --hubc:#8B5CF6; } .hl-hub-tools{ --hubc:#F59E0B; }
   .hl-hub-head{ display:flex; align-items:center; gap:12px; width:100%; background:none; border:none; padding:0 0 10px; cursor:pointer; text-align:left; color:inherit; font-family:inherit; }
   .hl-hub-ic{ width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; flex:none; font-size:18px; color:var(--hubc); background:rgba(255,255,255,.16); background:color-mix(in srgb, var(--hubc) 30%, transparent); }
   .hl-hub-txt{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
@@ -3569,15 +3569,28 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         <div class="hl-hub hl-hub-learn" id="cardLearnHub" role="group" aria-label="Learn">
           <button type="button" class="hl-hub-head" id="cardLearnHubOpen">
             <span class="hl-hub-ic"><i class="bi bi-mortarboard-fill"></i></span>
-            <span class="hl-hub-txt"><span class="hl-hub-t">Learn</span><span class="hl-hub-s">Syllabus, guides and study tools</span></span>
+            <span class="hl-hub-txt"><span class="hl-hub-t">Learn</span><span class="hl-hub-s">Syllabus, notes and guides</span></span>
             <i class="bi bi-chevron-right hl-hub-go"></i>
           </button>
           <div class="hl-hub-chips">
             <button type="button" class="hl-chip" data-go="cardSyllabus"><i class="bi bi-book"></i><span>Syllabus</span></button>
             <button type="button" class="hl-chip" data-go="cardSecondPaper"><i class="bi bi-journal-text"></i><span>Second Paper</span></button>
             <button type="button" class="hl-chip" data-go="cardHandbookHome"><i class="bi bi-journal-bookmark"></i><span>Handbook</span></button>
-            <button type="button" class="hl-chip" data-go="cardSmartToolsHome"><i class="bi bi-calculator"></i><span>Smart Tools</span></button>
             <button type="button" class="hl-chip" data-go="cardHealthGuide"><i class="bi bi-heart-pulse"></i><span>Health Guide</span></button>
+          </div>
+        </div>
+        <div class="hl-hub hl-hub-tools" id="cardToolsHub" role="group" aria-label="Smart Tools">
+          <button type="button" class="hl-hub-head" id="cardToolsHubOpen">
+            <span class="hl-hub-ic"><i class="bi bi-tools"></i></span>
+            <span class="hl-hub-txt"><span class="hl-hub-t">Smart Tools</span><span class="hl-hub-s">Calculators, PDF tools and everyday helpers</span></span>
+            <i class="bi bi-chevron-right hl-hub-go"></i>
+          </button>
+          <div class="hl-hub-chips">
+            <button type="button" class="hl-chip" data-go="goToPdfTools"><i class="bi bi-file-earmark-pdf"></i><span>PDF Tools</span></button>
+            <button type="button" class="hl-chip" data-go="goToBmiCalc"><i class="bi bi-arrow-left-right"></i><span>BMI</span></button>
+            <button type="button" class="hl-chip" data-go="goToHealthCalc"><i class="bi bi-heart-pulse"></i><span>Health Calc</span></button>
+            <button type="button" class="hl-chip" data-go="goToStudyTimer"><i class="bi bi-stopwatch"></i><span>Study Timer</span></button>
+            <button type="button" class="hl-chip" data-go="cardSmartToolsHome"><i class="bi bi-grid"></i><span>All tools</span></button>
           </div>
         </div>
         <button class="dash-card c-quiz" id="cardQuiz">
@@ -3609,7 +3622,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
           <div class="dc-icon"><i class="bi bi-tools"></i></div>
           <div style="text-align:left;">
             <div class="dc-label">Smart Tools</div>
-            <div class="dc-sub">BMI, health indicators &amp; epidemiology calculators</div>
+            <div class="dc-sub">Calculators, PDF tools &amp; everyday helpers</div>
           </div>
         </button>
         <button class="dash-card c-ai" id="cardAi">
@@ -4997,11 +5010,6 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         <div class="dc-icon"><i class="bi bi-book"></i></div>
         <div class="dc-label">Handbook</div>
         <div class="dc-sub">Notes &amp; references</div>
-      </a>
-      <a class="dash-card hub-tile t5" href="#" id="goToSmartToolsFromLearn">
-        <div class="dc-icon"><i class="bi bi-calculator"></i></div>
-        <div class="dc-label">Smart Tools</div>
-        <div class="dc-sub">Calculators</div>
       </a>
       <a class="dash-card hub-tile t6" href="#" id="goToHealthGuideFromLearn">
         <div class="dc-icon"><i class="bi bi-heart-pulse"></i></div>
@@ -10767,20 +10775,21 @@ function updateBottomNav(activeScreen){
   }
   nav.style.display = 'flex';
 
-  const homeScreens = [window.homeScreen];
-  const learnScreens = [learnScreen, secondPaperScreen, secondPaperTopicScreen, secondPaperYearScreen, syllabusScreen, gkScreen, ainSangrahaScreen, samsamayikScreen, docListScreen, docViewerScreen, currentAffairsScreen, resourcesScreen, webPortalScreen, newsPortalScreen, videoScreen, studyResourcesScreen, formulaScreen, studyNotesScreen, studyNoteReaderScreen, quickRefScreen, quickRefDetailScreen, mnemonicsScreen, mnemonicDetailScreen, mnemonicCreateScreen, mnemonicPracticeScreen, healthDaysScreen, dictionaryScreen, enNpDictionaryScreen, inspirationHubScreen, inspirationDetailScreen, healthDayDetailScreen, healthDayCalendarScreen, faqsScreen, calculatorScreen, basicCalcScreen, bmiCalcScreen, healthCalcScreen, hcBmrScreen, hcIbwScreen, hcWhrScreen, hcWhtrScreen, hcBsaScreen, hcBfScreen, hcEddScreen, hcAgeScreen, hcChildGrowthScreen, indicatorCalcScreen, icImrScreen, icMmrScreen, icCfrScreen, icAttackScreen, icCbrScreen, icCdrScreen, icNmrScreen, icU5mrScreen, epiCalcScreen, epiScreeningScreen, epiIncidenceScreen, epiPrevalenceScreen, epiRiskOddsScreen, epiCfrScreen, epiVeScreen, epiSarScreen, epiParScreen, epiNnhScreen, statsCalcScreen, statsDescriptiveScreen, statsZScreen, statsSampleSizeScreen, statsCiScreen, statsChiScreen, statsRngScreen, statsTtestScreen, statsAnovaScreen, statsCorrScreen, statsAlphaScreen, studyToolsCalcScreen, studyTimerScreen, immunizationScreen, pensionScreen, taxCalcScreen, salaryCalcScreen, salaryComparisonScreen, realSalaryScreen, myHealthScreen, everydayToolsScreen, wellnessScreen, safetySignalScreen, healthGuideScreen, cprDemoScreen];
+  const homeScreens = [window.homeScreen];   // (the Smart Tools screens are added to this list just below)
+  const learnScreens = [learnScreen, secondPaperScreen, secondPaperTopicScreen, secondPaperYearScreen, syllabusScreen, gkScreen, ainSangrahaScreen, samsamayikScreen, docListScreen, docViewerScreen, currentAffairsScreen, resourcesScreen, webPortalScreen, newsPortalScreen, videoScreen, studyResourcesScreen, formulaScreen, studyNotesScreen, studyNoteReaderScreen, quickRefScreen, quickRefDetailScreen, mnemonicsScreen, mnemonicDetailScreen, mnemonicCreateScreen, mnemonicPracticeScreen, healthDaysScreen, dictionaryScreen, enNpDictionaryScreen, inspirationHubScreen, inspirationDetailScreen, healthDayDetailScreen, healthDayCalendarScreen, faqsScreen, healthGuideScreen, cprDemoScreen];
+  const smartToolsScreens = [calculatorScreen, basicCalcScreen, bmiCalcScreen, healthCalcScreen, hcBmrScreen, hcIbwScreen, hcWhrScreen, hcWhtrScreen, hcBsaScreen, hcBfScreen, hcEddScreen, hcAgeScreen, hcChildGrowthScreen, indicatorCalcScreen, icImrScreen, icMmrScreen, icCfrScreen, icAttackScreen, icCbrScreen, icCdrScreen, icNmrScreen, icU5mrScreen, epiCalcScreen, epiScreeningScreen, epiIncidenceScreen, epiPrevalenceScreen, epiRiskOddsScreen, epiCfrScreen, epiVeScreen, epiSarScreen, epiParScreen, epiNnhScreen, statsCalcScreen, statsDescriptiveScreen, statsZScreen, statsSampleSizeScreen, statsCiScreen, statsChiScreen, statsRngScreen, statsTtestScreen, statsAnovaScreen, statsCorrScreen, statsAlphaScreen, studyToolsCalcScreen, studyTimerScreen, immunizationScreen, pensionScreen, taxCalcScreen, salaryCalcScreen, salaryComparisonScreen, realSalaryScreen, myHealthScreen, everydayToolsScreen, wellnessScreen, safetySignalScreen, pdfToolsScreen, pdfWorkScreen];   // Smart Tools is its own part of Home now, so Home stays lit while a tool is open
   const practiceScreens = [practiceScreen, mcqPostScreen, subjectPickScreen, offlinePackScreen, setSelectScreen, setupScreen, resultsScreen, mockPostScreen, specialSetsScreen, pastQuestionsPostScreen, pastQuestionsYearScreen, tournamentPostScreen, tournamentScreen, monthlyTournamentScreen, revisionScreen, revisionSubjectPickScreen, revisionTopicPickScreen, revisionCalendarScreen, examRevisionScreen, sevenDayRevisionScreen, studyPlannerSetupScreen, studyPlannerScreen, bookmarksScreen, myBookmarksHubScreen, mistakeBookScreen, flashcardsScreen, fcDeckDetailScreen, fcCardEditScreen, fcStudyScreen, fcProgressScreen, fcAiGenerateScreen, fcCommunityScreen, answerCheckerScreen, battleScreen, battleLobbyScreen, quickBattleSearchScreen, battleLiveScreen, battleResultScreen, dailyBattleResultScreen, rapidFireScreen, rapidFireSetupScreen];
   const myProgressScreens = [progressScreen, subjectProgressScreen, subjectDetailScreen, questionPerformanceScreen, weakAreasScreen, achievementsScreen, achievementDetailScreen, learnHubProgressScreen, revisionProgressScreen, studyActivityScreen, progressGoalsScreen, progressHistoryScreen, leaderboardScreen, studyGroupsScreen, groupCreateScreen, groupPreviewScreen, groupDetailScreen, startDiscussionScreen, discussionThreadScreen, notesScreen];
   const profileScreens = [profileScreen, adminCenterScreen, appLockSettingsScreen, screenTimeScreen, focusSessionScreen, changePasswordScreen, legalInfoScreen, upgradeScreen, notificationsScreen, reminderScreen, notificationPrefsScreen];
 
   let activeKey = '';
-  if(homeScreens.includes(activeScreen)) activeKey = 'home';
+  if(homeScreens.includes(activeScreen) || smartToolsScreens.includes(activeScreen)) activeKey = 'home';
   else if(learnScreens.includes(activeScreen)) activeKey = 'learn';
   else if(practiceScreens.includes(activeScreen)) activeKey = 'practice';
   else if(myProgressScreens.includes(activeScreen)) activeKey = 'myprogress';
   else if(profileScreens.includes(activeScreen)) activeKey = 'profile';
 
-  if(homeScreens.includes(activeScreen)) window.hlNavFromProfile_ = false;
+  if(homeScreens.includes(activeScreen) || smartToolsScreens.includes(activeScreen)) window.hlNavFromProfile_ = false;
   if(window.hlNavFromProfile_ && (activeKey === 'learn' || activeKey === 'practice' || activeKey === 'myprogress')) activeKey = 'profile';
   try{ const nb = document.querySelector('#newsPortalScreen .back-link'); if(nb) nb.textContent = (window.hlNavFromProfile_ ? '← Back' : '← Back to Home'); }catch(e){}
   document.querySelectorAll('.bottom-nav-item').forEach(item => {
@@ -10907,6 +10916,7 @@ safeOn('cardMock', 'click', () => {
 
 // v683: Home group cards - the head opens the full hub screen, each chip opens one feature (it presses the original card, which is only hidden)
 safeOn('cardPracticeHubOpen', 'click', () => { const b = document.getElementById('navPractice'); if(b) b.click(); });
+safeOn('cardToolsHubOpen', 'click', () => { const b = document.getElementById('cardSmartToolsHome'); if(b) b.click(); });
 safeOn('cardLearnHubOpen', 'click', () => { const b = document.getElementById('navLearn'); if(b) b.click(); });
 document.querySelectorAll('.hl-hub .hl-chip').forEach(ch => ch.addEventListener('click', () => { const t = document.getElementById(ch.dataset.go); if(t) t.click(); }));
 safeOn('cardPastQuestions', 'click', () => {
@@ -24795,6 +24805,9 @@ function checkForNotificationDeepLinkAndNavigate(){
     tournament: () => { showScreen(tournamentPostScreen); renderTournamentPosts(); },
     update: () => { showScreen(currentAffairsScreen); renderCurrentAffairs(); },
     handbook: () => { showScreen(studyResourcesScreen); },
+    // v763: the website's PDF tools page opens the PDF Tools list, or one tool (only an id that exists in the tool list is accepted)
+    pdftools: () => { hlPdfInit_(); showScreen(pdfToolsScreen); },
+    pdftool: () => { const id = (params.get('tool') || '').toLowerCase(); hlPdfInit_(); if(/^[a-z0-9]{2,12}$/.test(id) && Array.isArray(HL_PDF_TOOLS_) && HL_PDF_TOOLS_.some(t => t.id === id)){ hlPdfOpenTool_(id); } else { showScreen(pdfToolsScreen); } },
     // One exam: its subject list (the same thing a tap on that exam card does); an unknown or not-ready exam opens the exam list instead
     exam: () => {
       const post = (typeof MCQ_POSTS !== 'undefined' && Array.isArray(MCQ_POSTS)) ? MCQ_POSTS.find(p => p.key === examKey) : null;
@@ -33096,7 +33109,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v762'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v764'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -36645,7 +36658,7 @@ function hlOpenStudyLibrary_(){
 }
 // v694: Home layout. App Settings keys home_order (group and button order) and home_hide (buttons hidden from Home). Empty = the built-in layout.
 // A hidden button only disappears from Home: the feature itself still works (use Features on/off to switch a feature off).
-function hlHomeKey_(el){ return el.classList.contains('hl-chip') ? String(el.dataset.go || '').toLowerCase() : (el.id === 'cardPracticeHub' ? 'grp_practice' : (el.id === 'cardLearnHub' ? 'grp_learn' : '')); }
+function hlHomeKey_(el){ return el.classList.contains('hl-chip') ? String(el.dataset.go || '').toLowerCase() : (el.id === 'cardPracticeHub' ? 'grp_practice' : (el.id === 'cardLearnHub' ? 'grp_learn' : (el.id === 'cardToolsHub' ? 'grp_tools' : ''))); }
 function hlHomeList_(key){
   let raw = '';
   try{ if(hlAppSettings_) raw = hlSetting_(key, ''); else { const c = JSON.parse(localStorage.getItem('hl_app_settings_cache') || 'null'); if(c && typeof c[key] === 'string') raw = c[key]; } }catch(e){}
