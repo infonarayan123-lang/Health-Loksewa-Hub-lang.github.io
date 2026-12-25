@@ -314,6 +314,7 @@
     };
     all('.fchip', newsPage).forEach(function(b){ b.addEventListener('click', function(){ state.cat = b.getAttribute('data-cat'); state.shown = 12; all('.fchip', newsPage).forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); draw(); }); });
     nSearch.addEventListener('input', function(){ state.q = nSearch.value.slice(0, 80); state.shown = 12; draw(); });
+    try{ var nc = new URLSearchParams(location.search).get('cat'); if(nc && /^[A-Za-z]{2,12}$/.test(nc)){ var ch = newsPage.querySelector('.fchip[data-cat="' + nc + '"]'); if(ch) ch.click(); } }catch(e){}
     nMore.addEventListener('click', function(){ state.shown += 12; draw(); });
     getNews().then(function(d){
       state.all = cleanNews(d && d.items); document.getElementById('newsLoading').hidden = true;
@@ -783,6 +784,7 @@
       letters.sort(function(a, b){ return a === '#' ? 1 : b === '#' ? -1 : (a < b ? -1 : 1); });
       if(secs.length > 1) chipRow(libSecs, ['All'].concat(secs), 'sec'); else libSecs.hidden = true;
       chipRow(libAz, ['All'].concat(letters), 'letter');
+      try{ var lp = new URLSearchParams(location.search), ls = lp.get('section'), lq = lp.get('q'); if(ls && secs.indexOf(ls) !== -1){ libState.sec = ls; all('button', libSecs).forEach(function(x){ x.setAttribute('aria-pressed', x.textContent === ls ? 'true' : 'false'); }); } if(lq){ libState.q = txt(lq, 80); libSearch.value = libState.q; } }catch(e){}
       libTools.hidden = false; libDraw();
     });
   }
@@ -1891,46 +1893,98 @@
   }catch(e){}
 })();
 
-/* MEGA MENU: the header items are split like a menu bar; Mock tests and Past questions open a vertical list of the exams when you point at them (touch: tap the arrow). In the phone Menu the same list opens under the item. */
+/* MEGA MENU: every main item of the header opens its own list of sub-topics when you point at it (touch: tap the arrow). One design everywhere. In the phone Menu the same list opens under the item. */
 (function(){
   'use strict';
   try{
     var APP = (window.HLSite && window.HLSite.SITE && window.HLSite.SITE.appUrl) || 'https://healthloksewa.com/app/';
-    var EX = [['pho', 'PHO', 'Public Health Officer (PHO)', '#0D7377'], ['ha', 'HA', 'Health Assistant (HA)', '#1D4ED8'], ['sn', 'SN', 'Staff Nurse (SN)', '#BE185D'], ['ahw', 'AHW', 'Auxiliary Health Worker (AHW)', '#B45309'], ['anm', 'ANM', 'Auxiliary Nurse Midwife (ANM)', '#7C3AED'], ['ha_license', 'HAL', 'Health Assistant Licence (NHPC)', '#15803D'], ['bph_license', 'BPH', 'BPH Licence (NHPC)', '#C2410C']];
+    var PAL = ['#0F766E', '#1D4ED8', '#4338CA', '#0369A1', '#6D28D9', '#15803D', '#0E7490'];
+    var EX = [['pho', 'PHO', 'Public Health Officer (PHO)'], ['ha', 'HA', 'Health Assistant (HA)'], ['sn', 'SN', 'Staff Nurse (SN)'], ['ahw', 'AHW', 'Auxiliary Health Worker (AHW)'], ['anm', 'ANM', 'Auxiliary Nurse Midwife (ANM)'], ['ha_license', 'HAL', 'Health Assistant Licence (NHPC)'], ['bph_license', 'BPH', 'BPH Licence (NHPC)']];
+    function exams(href){ return { kind: 'tiles', items: EX.map(function(x, i){ return { t: x[2], tile: x[1], href: href(x[0]), c: PAL[i % PAL.length] }; }) }; }
+    function tool(k, t){ return { t: t, href: 'pdf-tools.html?tool=' + k }; }
     var SPECS = {
-      'mock-tests.html': { title: 'Mock tests', all: 'mock-tests.html', href: function(){ return APP + '?go=mock'; }, color: '#34D399' },
-      'past-questions.html': { title: 'Past questions', all: 'past-questions.html', href: function(k){ return 'past-questions.html?exam=' + k; }, color: '#60A5FA' }
+      'mock-tests.html': { title: 'Mock tests', all: 'mock-tests.html', load: function(){ return exams(function(){ return APP + '?go=mock'; }); } },
+      'past-questions.html': { title: 'Past questions', all: 'past-questions.html', load: function(){ return exams(function(k){ return 'past-questions.html?exam=' + k; }); } },
+      'pdf-tools.html': { title: 'PDF tools', all: 'pdf-tools.html', wide: true, load: function(){ return { kind: 'groups', groups: [
+        { name: 'Join, split and tidy', items: [tool('merge', 'Merge PDF'), tool('split', 'Split PDF'), tool('remove', 'Remove pages'), tool('extract', 'Extract pages'), tool('organize', 'Organize pages'), tool('rotate', 'Rotate PDF'), tool('crop', 'Crop PDF'), tool('makea4', 'Make A4'), tool('numbers', 'Page numbers'), tool('watermark', 'Watermark'), tool('sign', 'Sign PDF'), tool('addtext', 'Add text'), tool('pdfinfo', 'PDF info')] },
+        { name: 'Smaller files and pictures', items: [tool('compress', 'Compress PDF'), tool('grayscale', 'Black and white'), tool('jpg2pdf', 'JPG to PDF'), tool('pdf2jpg', 'PDF to JPG'), tool('imgconv', 'Picture converter'), tool('zipmake', 'Make ZIP'), tool('zipopen', 'Open ZIP')] },
+        { name: 'Word, Excel and PowerPoint', items: [tool('pdf2word', 'PDF to Word'), tool('pdf2excel', 'PDF to Excel'), tool('pdf2ppt', 'PDF to PowerPoint'), tool('pdf2text', 'PDF to Text'), tool('word2pdf', 'Word to PDF'), tool('excel2pdf', 'Excel to PDF'), tool('ppt2pdf', 'PowerPoint to PDF')] }
+      ] }; } },
+      'news.html': { title: 'News', all: 'news.html', load: function(){ return { kind: 'groups', groups: [
+        { name: 'Latest updates', items: [{ t: 'All news', href: 'news.html' }, { t: 'Vacancies', href: 'news.html?cat=Vacancy' }, { t: 'Notices', href: 'news.html?cat=Notice' }, { t: 'Exam calendar', href: 'news.html?cat=Exam' }] },
+        { name: 'Read', items: [{ t: 'Study articles', href: 'news.html#articles' }, { t: 'Question of the day', href: 'question-of-the-day.html' }] }
+      ] }; } },
+      'tools.html': { title: 'Tools', all: 'tools.html', wide: true, load: function(){ return { kind: 'groups', groups: [
+        { name: 'Every day', items: [{ t: 'Question of the day', href: 'question-of-the-day.html' }, { t: 'Health dictionary', href: 'dictionary.html' }, { t: 'Health days', href: 'health-days.html' }, { t: 'Public holidays', href: 'public-holidays.html' }, { t: 'Study planner', href: 'planner.html' }, { t: 'Search the site', href: 'search.html' }] },
+        { name: 'Calculators', items: [{ t: 'BMI calculator', href: 'tools.html' }, { t: 'Due date calculator', href: 'tools.html' }, { t: 'Sample size calculator', href: 'tools.html' }, { t: 'Risk and odds', href: 'tools.html' }, { t: 'Body surface area', href: 'tools.html' }, { t: 'IV drip rate', href: 'tools.html' }] }
+      ] }; } },
+      'library.html': { title: 'Library', all: 'library.html', wide: true, load: function(){ var g = libGroups(); return g.length ? { kind: 'groups', groups: g } : { kind: 'groups', groups: [{ name: 'Documents', items: [{ t: 'All documents', href: 'library.html' }] }] }; }, fetch: fetchLib }
     };
-    function mk(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
-    function specOf(a){ var h = (a.getAttribute('href') || '').split('#')[0].split('?')[0]; for(var k in SPECS){ if(h === k || h.slice(-k.length - 1) === '/' + k) return SPECS[k]; } return null; }
-    function build(spec){
-      var d = mk('div', 'mdrop'); d.style.setProperty('--q', spec.color);
-      var hd = mk('div', 'mdhead'); hd.appendChild(mk('span', null, spec.title)); var all = mk('a', null, 'See all \u203A'); all.href = spec.all; hd.appendChild(all); d.appendChild(hd);
-      var list = mk('div', 'mdlist'); EX.forEach(function(x){ var a = mk('a', 'mdrow'); a.href = spec.href(x[0]); a.style.setProperty('--c', x[3]); var t = mk('span', 'mdtile', x[1]); t.setAttribute('aria-hidden', 'true'); a.appendChild(t); a.appendChild(mk('span', 'mdname', x[2])); list.appendChild(a); });
-      d.appendChild(list); return d;
+    function libGroups(){
+      var o = null; try{ o = JSON.parse(localStorage.getItem('hl:navlib') || 'null'); }catch(e){} if(!Array.isArray(o)) return [];
+      return o.slice(0, 3).map(function(sec){ var items = [{ t: 'All of ' + sec.n, href: 'library.html?section=' + encodeURIComponent(sec.n) }]; (sec.g || []).slice(0, 7).forEach(function(n){ items.push({ t: n, href: 'library.html?section=' + encodeURIComponent(sec.n) + '&q=' + encodeURIComponent(n) }); }); return { name: sec.n, items: items }; });
     }
+    function fetchLib(done){
+      try{
+        var H = window.HLSite; if(!H || !H.u || !H.u.getJSON || !H.cleanDocs) return;
+        H.u.getJSON('siteDocuments', 8000).then(function(d){
+          var docs = H.cleanDocs(d && d.docs) || [], by = {}, order = [];
+          docs.forEach(function(x){ var s = x.section || 'Library'; if(!by[s]){ by[s] = []; order.push(s); } var g = x.group; if(g && by[s].indexOf(g) === -1) by[s].push(g); });
+          var out = order.map(function(n){ return { n: n, g: by[n] }; }); if(out.length){ try{ localStorage.setItem('hl:navlib', JSON.stringify(out.slice(0, 6))); }catch(e){} done(); }
+        }, function(){});
+      }catch(e){}
+    }
+    function mk(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
+    function specOf(a){ var h = (a.getAttribute('href') || ''); if(h.indexOf('#') !== -1) return null; h = h.split('?')[0]; for(var k in SPECS){ if(h === k || h.slice(-k.length - 1) === '/' + k) return SPECS[k]; } return null; }
+    function fill(spec, d){
+      var data = spec.load(); while(d.lastChild) d.removeChild(d.lastChild);
+      var hd = mk('div', 'mdhead'); hd.appendChild(mk('span', null, spec.title)); var all = mk('a', null, 'See all \u203A'); all.href = spec.all; hd.appendChild(all); d.appendChild(hd);
+      if(data.kind === 'tiles'){
+        var list = mk('div', 'mdlist'); data.items.forEach(function(x){ var a = mk('a', 'mdrow'); a.href = x.href; a.style.setProperty('--c', x.c); var t = mk('span', 'mdtile', x.tile); t.setAttribute('aria-hidden', 'true'); a.appendChild(t); a.appendChild(mk('span', 'mdname', x.t)); list.appendChild(a); }); d.appendChild(list);
+      } else {
+        var cols = mk('div', 'mdcols'); cols.style.setProperty('--n', Math.min(3, data.groups.length));
+        data.groups.forEach(function(g, i){ var box = mk('div', 'mdgrp'); box.style.setProperty('--c', PAL[i % PAL.length]); box.appendChild(mk('div', 'mdgt', g.name)); g.items.forEach(function(x){ var a = mk('a', 'mditem'); a.href = x.href; a.appendChild(mk('span', 'mdname', x.t)); box.appendChild(a); }); cols.appendChild(box); });
+        d.appendChild(cols);
+      }
+    }
+    function build(spec){ var d = mk('div', 'mdrop' + (spec.wide ? ' wide' : '')); fill(spec, d); return d; }
     var openLi = null, timer = 0;
+    function place(li){ var d = li.querySelector('.mdrop'); if(!d) return; d.classList.remove('right'); var r = d.getBoundingClientRect(); if(r.right > window.innerWidth - 8) d.classList.add('right'); }
     function setOpen(li, on){
       if(!li) return; li.classList.toggle('open', on); var b = li.querySelector('.mdtg'); if(b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
-      if(on){ openLi = li; var d = li.querySelector('.mdrop'); if(d){ d.classList.remove('right'); var r = d.getBoundingClientRect(); if(r.right > window.innerWidth - 8) d.classList.add('right'); } } else if(openLi === li) openLi = null;
+      if(on){ openLi = li; place(li); var sp = li._spec; if(sp && sp.fetch && !li._fetched){ li._fetched = true; sp.fetch(function(){ fill(sp, li.querySelector('.mdrop')); place(li); }); } } else if(openLi === li) openLi = null;
     }
     function attach(li, spec, hover){
-      if(li.classList.contains('has-drop')) return; li.classList.add('has-drop'); var a = li.querySelector('a'); if(!a) return;
-      var tg = mk('button', 'mdtg'); tg.type = 'button'; tg.setAttribute('aria-expanded', 'false'); tg.setAttribute('aria-label', 'Show the exams under ' + spec.title); li.appendChild(tg); li.appendChild(build(spec));
+      if(li.classList.contains('has-drop')) return; li.classList.add('has-drop'); li._spec = spec; var a = li.querySelector('a'); if(!a) return;
+      var tg = mk('button', 'mdtg'); tg.type = 'button'; tg.setAttribute('aria-expanded', 'false'); tg.setAttribute('aria-label', 'Show the sub-topics of ' + spec.title); li.appendChild(tg); li.appendChild(build(spec));
       tg.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var on = !li.classList.contains('open'); if(hover && openLi && openLi !== li) setOpen(openLi, false); setOpen(li, on); });
       if(hover){
         li.addEventListener('mouseenter', function(){ clearTimeout(timer); if(openLi && openLi !== li) setOpen(openLi, false); timer = setTimeout(function(){ setOpen(li, true); }, 90); });
-        li.addEventListener('mouseleave', function(){ clearTimeout(timer); timer = setTimeout(function(){ setOpen(li, false); }, 220); });
+        li.addEventListener('mouseleave', function(){ clearTimeout(timer); timer = setTimeout(function(){ setOpen(li, false); }, 240); });
         li.addEventListener('focusin', function(){ if(openLi && openLi !== li) setOpen(openLi, false); setOpen(li, true); });
         li.addEventListener('focusout', function(){ setTimeout(function(){ if(!li.contains(document.activeElement)) setOpen(li, false); }, 0); });
       }
     }
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && openLi){ var l = openLi; setOpen(l, false); var a = l.querySelector('a'); if(a) a.focus(); } });
     document.addEventListener('click', function(e){ if(openLi && !openLi.contains(e.target)) setOpen(openLi, false); });
-    function run(){
-      Array.prototype.forEach.call(document.querySelectorAll('nav.quick ul > li'), function(li){ var a = li.querySelector('a'); var s = a && specOf(a); if(s) attach(li, s, true); });
-      Array.prototype.forEach.call(document.querySelectorAll('nav.main ul > li'), function(li){ var a = li.querySelector('a:not(.btn)'); var s = a && specOf(a); if(s) attach(li, s, false); });
-    }
-    run();
+    Array.prototype.forEach.call(document.querySelectorAll('nav.quick ul > li'), function(li){ var a = li.querySelector('a'); var s = a && specOf(a); if(s) attach(li, s, true); });
+    Array.prototype.forEach.call(document.querySelectorAll('nav.main ul > li'), function(li){ var a = li.querySelector('a:not(.btn)'); var s = a && specOf(a); if(s) attach(li, s, false); });
+  }catch(e){}
+})();
+
+/* SUB-BAR under the header: Menu on the left; Health days, Subject-wise MCQs, About and a search box on the right (the search opens the site search with what was typed). */
+(function(){
+  'use strict';
+  try{
+    var h = document.querySelector('header.site'), tg = document.getElementById('navToggle'); if(!h || !tg || document.getElementById('subBar')) return;
+    var d = document.createElement('div'); d.id = 'subBar'; d.className = 'subbar'; var w = document.createElement('div'); w.className = 'wrap subwrap';
+    var left = document.createElement('div'); left.className = 'sub-l'; left.appendChild(tg);
+    var right = document.createElement('div'); right.className = 'sub-r';
+    var ln = document.createElement('nav'); ln.className = 'sub-links'; ln.setAttribute('aria-label', 'More');
+    [['Health days', 'health-days.html'], ['Subject-wise MCQs', 'subject-practice.html'], ['About', 'about.html']].forEach(function(x){ var a = document.createElement('a'); a.href = x[1]; a.textContent = x[0]; if(location.pathname.slice(-x[1].length) === x[1]) a.setAttribute('aria-current', 'page'); ln.appendChild(a); });
+    var f = document.createElement('form'); f.className = 'sub-search'; f.setAttribute('role', 'search'); f.action = 'search.html'; f.method = 'get';
+    var i = document.createElement('input'); i.type = 'search'; i.name = 'q'; i.maxLength = 80; i.placeholder = 'Search\u2026'; i.setAttribute('aria-label', 'Search the site'); i.autocomplete = 'off';
+    var b = document.createElement('button'); b.type = 'submit'; b.textContent = 'Search';
+    f.appendChild(i); f.appendChild(b); right.appendChild(ln); right.appendChild(f); w.appendChild(left); w.appendChild(right); d.appendChild(w); h.appendChild(d);
   }catch(e){}
 })();

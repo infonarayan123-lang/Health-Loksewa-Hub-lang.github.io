@@ -9,8 +9,9 @@
   var data = {}, q = '', sel = '', posts = document.getElementById('pqPosts'), note = document.getElementById('pqNote');
   function drawPosts(){
     if(!posts || !window.HLExamList) return;
-    HLExamList.render(posts, { selected: sel, sub: function(k){ var n = (data[k] || []).length; return n ? n + (n === 1 ? ' paper' : ' papers') + ' \u2022 tap to see' : 'Tap to see the papers'; }, onPick: function(k){ sel = (sel === k) ? '' : k; draw(); if(sel){ var t = document.getElementById('pqExams'); try{ t.scrollIntoView({ behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }catch(e){} } } });
-    if(note){ note.hidden = !sel; while(note.firstChild) note.removeChild(note.firstChild); if(sel){ var nm = ''; HLExamList.exams.forEach(function(x){ if(x[0] === sel) nm = x[2]; }); note.appendChild(document.createTextNode('Showing: ' + nm)); var b = el('button', 'btn btn-ghost btn-sm', 'Show all exams'); b.type = 'button'; b.addEventListener('click', function(){ sel = ''; draw(); }); note.appendChild(b); } }
+    posts.hidden = !!sel;
+    HLExamList.render(posts, { selected: sel, sub: function(k){ var n = (data[k] || []).length; return n ? n + (n === 1 ? ' paper' : ' papers') + ' \u2022 tap to see' : 'Tap to see the papers'; }, onPick: function(k){ sel = (sel === k) ? '' : k; draw(); if(sel){ var t = document.getElementById('pqNote'); try{ t.scrollIntoView({ behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }catch(e){} } } });
+    if(note){ note.hidden = !sel; while(note.firstChild) note.removeChild(note.firstChild); if(sel){ var nm = ''; HLExamList.exams.forEach(function(x){ if(x[0] === sel) nm = x[2]; }); note.appendChild(document.createTextNode(nm + ' \u2013 past papers')); var b = el('button', 'btn btn-ghost btn-sm', '\u2190 All exams'); b.type = 'button'; b.addEventListener('click', function(){ sel = ''; draw(); }); note.appendChild(b); } }
   }
   function el(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
   function clean(s){ return String(s == null ? '' : s).replace(/[\u0000-\u001F<>]/g, '').trim().slice(0, 120); }

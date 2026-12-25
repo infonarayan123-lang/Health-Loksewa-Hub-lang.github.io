@@ -2,13 +2,13 @@
 (function(){
   'use strict';
   var EX = [
-    ['pho', 'PHO', 'Public Health Officer (PHO)', '#0D7377'],
+    ['pho', 'PHO', 'Public Health Officer (PHO)', '#0F766E'],
     ['ha', 'HA', 'Health Assistant (HA)', '#1D4ED8'],
-    ['sn', 'SN', 'Staff Nurse (SN)', '#BE185D'],
-    ['ahw', 'AHW', 'Auxiliary Health Worker (AHW)', '#B45309'],
-    ['anm', 'ANM', 'Auxiliary Nurse Midwife (ANM)', '#7C3AED'],
+    ['sn', 'SN', 'Staff Nurse (SN)', '#4338CA'],
+    ['ahw', 'AHW', 'Auxiliary Health Worker (AHW)', '#0369A1'],
+    ['anm', 'ANM', 'Auxiliary Nurse Midwife (ANM)', '#6D28D9'],
     ['ha_license', 'HAL', 'Health Assistant Licence (NHPC)', '#15803D'],
-    ['bph_license', 'BPH', 'BPH Licence (NHPC)', '#C2410C']
+    ['bph_license', 'BPH', 'BPH Licence (NHPC)', '#0E7490']
   ];
   function el(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
   function render(box, o){
