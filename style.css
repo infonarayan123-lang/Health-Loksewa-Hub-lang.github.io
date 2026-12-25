@@ -1895,7 +1895,7 @@ nav.main .mdcols{grid-template-columns:1fr}
 .subwrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding-top:5px;padding-bottom:5px}
 .sub-l{display:flex;align-items:center;flex:none}
 .subbar .nav-toggle{display:inline-flex !important;align-items:center;gap:10px;margin:0 !important;min-height:38px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.07);color:#fff;font-weight:800}
-.subbar .nav-toggle::before{content:"";width:16px;height:2px;border-radius:2px;background:currentColor;box-shadow:0 5px 0 currentColor,0 -5px 0 currentColor}
+.subbar .nav-toggle::before{content:"";flex:none;width:4px;height:4px;margin:7px 4px;border-radius:50%;background:currentColor;box-shadow:0 7px 0 currentColor,0 -7px 0 currentColor}
 .subbar .nav-toggle:hover{background:rgba(255,255,255,.14)}
 .sub-r{display:flex;align-items:center;gap:12px;min-width:0}
 .sub-links{display:flex;gap:2px;flex:none}
@@ -1911,3 +1911,194 @@ nav.main .mdcols{grid-template-columns:1fr}
 #pqNote{scroll-margin-top:150px}
 .mdcols{align-items:start}
 @media (min-width:1000px){html.hl-q nav.quick ul{width:max-content;max-width:100%;margin:0 auto}}
+
+/* v4 menu panel on wide screens: only pages not already in the top bars, laid out as an even grid */
+@media (min-width:1000px){
+  html.hl-q.hl-si:not(.hl-narrow) nav.main li.mn-dup,html.hl-q.hl-si:not(.hl-narrow) nav.main .mdtg{display:none !important}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open{padding:20px 20px 24px}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:1120px;margin:0 auto}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li:not(.mn-dup){border:0;margin:0;padding:0;display:block}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a{min-height:48px;padding:0 16px;border:1px solid rgba(255,255,255,.16);border-left:4px solid #14B8A6;border-radius:10px;background:rgba(255,255,255,.04);font-weight:650;transition:background-color .14s ease,border-color .14s ease}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a:hover,html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a:focus-visible{background:rgba(255,255,255,.1);color:var(--ink)}
+}
+
+/* ===== ONE MOTION SYSTEM (v4) =====
+   Same speed, same curve, same small lift everywhere:
+   --mo-fast .16s (colour changes), --mo .24s (lift, shadow), one entrance (fade + 12px rise, .5s).
+   No spinning, no growing, no pulsing glows, no floating decorations. Tickers keep moving because they carry live information. */
+:root{--mo-ease:cubic-bezier(.2,.7,.2,1);--mo-fast:.16s;--mo:.24s;--lift:translateY(-2px);--lift-shadow:0 14px 26px -16px rgba(11,31,58,.38)}
+@keyframes hlIRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes hlRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes hlSettle{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes hlKFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes hlDotPop{from{opacity:0}to{opacity:1}}
+@keyframes hlLineGrow{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: no-preference){
+  /* cards and tiles: one lift, one shadow */
+  .card,.excard,.newscard,.linkcard,.contact a,.abcard,.md-card,.docitem,.doclist>.docitem,.wpn-card,.fs-card,.steps li,.plan,.stat,.pqrow,.exrow,.mdrow,a.card.starttask{
+    transition:transform var(--mo) var(--mo-ease),box-shadow var(--mo) var(--mo-ease),border-color var(--mo-fast) ease,background-color var(--mo-fast) ease !important}
+  .card:hover,.excard:hover,.newscard:hover,.linkcard:hover,.contact a:hover,.abcard:hover,.md-card:hover,.doclist>.docitem:hover,.wpn-card:hover,.fs-card:hover,.fs-card:focus-visible,.steps li:hover,.plan:hover,.exrow:hover,a.card.starttask:hover{
+    transform:var(--lift) !important;box-shadow:var(--lift-shadow) !important}
+  /* icons inside tiles stay still (no rotate / scale) */
+  .card:hover .si,.card:hover .ic,.excard:hover .si,.stat:hover .si,a.card.starttask:hover .ico,a.card.starttask:focus-visible .ico,nav.quick a:hover svg,nav.quick a:focus-visible svg{transform:none !important}
+  .abgal-grid figure:hover{transform:none}
+  .aq-opt:hover:not(:disabled){transform:none}
+  /* buttons */
+  .btn,.btn-primary,.nav-toggle,.si-top,.fchip,.chip{transition:transform var(--mo) var(--mo-ease),box-shadow var(--mo) var(--mo-ease),background-color var(--mo-fast) ease,border-color var(--mo-fast) ease,color var(--mo-fast) ease !important}
+  .btn:hover,.btn-primary:hover{transform:translateY(-1px) !important;box-shadow:0 10px 20px -12px rgba(11,31,58,.5) !important}
+  .btn:active,.btn-primary:active{transform:none !important;box-shadow:none !important}
+  /* links and menu rows: colour only */
+  nav.main a,nav.quick a,.sub-links a,.mditem,footer a,.latest li a{transition:color var(--mo-fast) ease,background-color var(--mo-fast) ease,border-color var(--mo-fast) ease !important}
+  /* entrance: the same everywhere */
+  .js .reveal{transition:opacity .5s var(--mo-ease),transform .5s var(--mo-ease)}
+  .js .reveal{transform:translateY(12px)}
+  .js .reveal.in{transform:none}
+  .reveal.in .card,.reveal.in .excard,.reveal.in .plan,.reveal.in .steps li,.reveal.in .stat{animation-duration:.5s}
+  /* decoration stays still */
+  .hero .blob,.hero .blob.b1,.hero .blob.b2,.hero .deco,.float,.ph-wrap,.js .hlj.in .hlj-art,.hero.vivid,.pagehero.vivid{animation:none !important}
+  .hero .btn:not(.btn-ghost):not(.btn-soft){animation:none !important}
+  .js .hlj.in .hlj-steps li:last-child .hlj-dot{animation:hlDotPop .4s ease 1.2s backwards !important}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}}
+
+/* ===== v4b: colourful top bar + lively drop-downs (same colours as the site, one motion) ===== */
+@media (min-width:1000px){
+  nav.quick ul>li:nth-child(2){--pc:#2DD4BF}
+  nav.quick ul>li:nth-child(3){--pc:#60A5FA}
+  nav.quick ul>li:nth-child(4){--pc:#FB923C}
+  nav.quick ul>li:nth-child(5){--pc:#FBBF24}
+  nav.quick ul>li:nth-child(6){--pc:#C4B5FD}
+  nav.quick ul>li:nth-child(7){--pc:#4ADE80}
+  nav.quick ul>li:nth-child(8){--pc:#22D3EE}
+  nav.quick ul>li:nth-child(9){--pc:#F472B6}
+  nav.quick ul>li{--q:var(--pc,#2DD4BF)}
+  nav.quick a,nav.quick a[href]{--q:var(--pc,#2DD4BF);position:relative}
+  nav.quick a svg{color:var(--pc,#5EEAD4);width:18px;height:18px}
+  nav.quick a::before{content:"";position:absolute;left:14px;right:14px;bottom:7px;height:3px;border-radius:3px;background:var(--pc,#2DD4BF);transform:scaleX(0);transform-origin:left;transition:transform .24s cubic-bezier(.2,.7,.2,1)}
+  nav.quick a:hover::before,nav.quick a:focus-visible::before,nav.quick li.open>a::before,nav.quick a[aria-current]::before{transform:scaleX(1)}
+  nav.quick a:hover,nav.quick a:focus-visible,nav.quick a[aria-current],nav.quick li.open>a{background:color-mix(in srgb,var(--pc,#2DD4BF) 16%,transparent);color:#fff}
+  nav.quick a{transition:background-color .16s ease,color .16s ease !important}
+  nav.quick{border-color:rgba(255,255,255,.18)}
+  nav.quick ul>li:not(.q-glow){border-left-color:rgba(255,255,255,.14)}
+}
+/* drop-down: slides and fades in, rows follow one after another, rows move when pointed at */
+.mdrop{border-top:4px solid var(--q,#2DD4BF) !important;border-radius:0 0 16px 16px;box-shadow:0 24px 48px -12px rgba(2,10,24,.55);transform:translateY(10px);transition:opacity .2s ease,transform .24s cubic-bezier(.2,.7,.2,1),visibility 0s linear .2s}
+li.has-drop.open>.mdrop{transform:none}
+nav.quick .mdhead{color:#0B1F3A}
+nav.quick .mdhead>*:first-child{border-left:4px solid var(--q,#2DD4BF);padding-left:8px}
+nav.quick .mditem,nav.quick .mdrow{opacity:0;transform:translateY(8px) !important;transition:opacity .22s ease,transform .26s cubic-bezier(.2,.7,.2,1),background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease !important}
+nav.quick li.has-drop.open .mditem,nav.quick li.has-drop.open .mdrow{opacity:1;transform:none !important}
+nav.quick li.has-drop.open .mdlist>*:nth-child(1),nav.quick li.has-drop.open .mdgrp .mditem:nth-of-type(1){transition-delay:.03s,.03s,0s,0s,0s,0s}
+nav.quick li.has-drop.open .mdlist>*:nth-child(2),nav.quick li.has-drop.open .mdgrp .mditem:nth-of-type(2){transition-delay:.06s,.06s,0s,0s,0s,0s}
+nav.quick li.has-drop.open .mdlist>*:nth-child(3),nav.quick li.has-drop.open .mdgrp .mditem:nth-of-type(3){transition-delay:.09s,.09s,0s,0s,0s,0s}
+nav.quick li.has-drop.open .mdlist>*:nth-child(4),nav.quick li.has-drop.open .mdgrp .mditem:nth-of-type(4){transition-delay:.12s,.12s,0s,0s,0s,0s}
+nav.quick li.has-drop.open .mdlist>*:nth-child(n+5),nav.quick li.has-drop.open .mdgrp .mditem:nth-of-type(n+5){transition-delay:.15s,.15s,0s,0s,0s,0s}
+nav.quick .mditem{position:relative;padding-left:22px;border-left:3px solid transparent}
+nav.quick .mditem::before{content:"";position:absolute;left:8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--c);opacity:.85;transition:transform .2s ease}
+nav.quick li.has-drop.open .mditem:hover,nav.quick li.has-drop.open .mditem:focus-visible{transform:translateX(5px) !important;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);border-left-color:var(--c);transition-delay:0s !important}
+nav.quick .mditem:hover::before{transform:scale(1.5)}
+nav.quick li.has-drop.open .mdrow:hover,nav.quick li.has-drop.open .mdrow:focus-visible{transform:translateX(5px) !important;background:color-mix(in srgb,var(--c) 12%,#fff);border-color:var(--c);box-shadow:inset 4px 0 0 var(--c);transition-delay:0s !important}
+nav.quick .mdgrp{border-left-width:4px}
+nav.quick .mdgt{background:color-mix(in srgb,var(--c) 12%,#fff);border-radius:6px;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){nav.quick .mditem,nav.quick .mdrow{opacity:1;transform:none !important}}
+
+/* ===== v4b: date / time chips in the free space of the second bar (wide screens) ===== */
+.sub-mid{display:none}
+@media (min-width:1280px){
+  .sub-mid{display:flex;flex:1 1 auto;min-width:0;align-items:center;justify-content:center;gap:10px;padding:0 12px}
+  .sm-chip{--cc:#2DD4BF;display:flex;align-items:center;gap:10px;min-width:0;height:40px;padding:0 14px 0 6px;border-radius:12px;background:color-mix(in srgb,var(--cc) 10%,rgba(255,255,255,.04));border:1px solid color-mix(in srgb,var(--cc) 38%,transparent);color:#fff;text-decoration:none;transition:background-color .16s ease,border-color .16s ease}
+  a.sm-chip:hover,a.sm-chip:focus-visible{background:color-mix(in srgb,var(--cc) 20%,rgba(255,255,255,.04));border-color:var(--cc)}
+  .sm-date{--cc:#2DD4BF}.sm-time{--cc:#60A5FA}.sm-hd{--cc:#FB923C}.sm-here{--cc:#C4B5FD}
+  .sm-ic{flex:none;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;background:var(--cc);color:#06101F}
+  .sm-tx{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+  .sm-k{font-size:.6rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:color-mix(in srgb,var(--cc) 75%,#fff)}
+  .sm-v{font-size:.88rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+  .sm-s{display:none}
+  .todaystrip{display:none !important}
+}
+@media (max-width:1559px){.sm-here{display:none}}
+@media (max-width:1419px){.sm-hd{display:none}}
+
+@media (min-width:1280px){.sm-v{line-height:1.35}#tsNe2{overflow:visible;max-width:none}}
+
+/* equal spacing in the second bar: Menu | chips | links + search, one even gap (12px) between neighbours, chips share the free space equally */
+@media (min-width:1280px){
+  .subwrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:24px}
+  .sub-mid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;padding:0;max-width:760px;width:100%;justify-self:center}
+  .sm-chip{width:100%;justify-content:flex-start}
+  .sub-r{gap:20px}
+  .sub-links{display:flex;align-items:center;gap:20px}
+}
+
+/* second bar: clear splits between its parts and a colour for each link (same colours as the chips above) */
+@media (min-width:1000px){
+  .sub-links a{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 4px;font-weight:750;color:#E6EEF8;text-decoration:none}
+  .sub-links a::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--lc,#2DD4BF)}
+  .sub-links a::after{content:"";position:absolute;left:4px;right:4px;bottom:3px;height:2px;border-radius:2px;background:var(--lc,#2DD4BF);transform:scaleX(0);transform-origin:left;transition:transform .24s cubic-bezier(.2,.7,.2,1)}
+  .sub-links a:hover,.sub-links a:focus-visible{color:#fff}
+  .sub-links a:hover::after,.sub-links a:focus-visible::after{transform:scaleX(1)}
+  .sub-links a:nth-child(1){--lc:#FB923C}.sub-links a:nth-child(2){--lc:#2DD4BF}.sub-links a:nth-child(3){--lc:#60A5FA}
+  .sub-r{padding-left:20px;border-left:1px solid rgba(255,255,255,.16)}
+  .sub-links{padding-right:20px;border-right:1px solid rgba(255,255,255,.16)}
+  .sub-l{padding-right:4px}
+}
+@media (min-width:1280px){
+  .sub-mid{padding:0 24px;border-left:1px solid rgba(255,255,255,.16);border-right:0;max-width:none;justify-self:stretch;box-sizing:border-box}
+  .sub-r{border-left:1px solid rgba(255,255,255,.16)}
+  .sub-links{border-right:0;padding-right:0}
+}
+
+/* v4c: one accent colour (teal) across both header bars, so it is colourful but calm and uniform */
+@media (min-width:1000px){
+  nav.quick ul>li:nth-child(n){--pc:#2DD4BF}
+  nav.quick a svg{color:#5EEAD4}
+  .sub-links a:nth-child(n){--lc:#2DD4BF}
+}
+@media (min-width:1280px){
+  .sm-date,.sm-time,.sm-hd,.sm-here{--cc:#2DD4BF}
+  .sub-mid{grid-auto-columns:auto;justify-content:center;gap:12px}
+  .sm-chip{width:auto;min-width:150px;padding-right:16px}
+  .sm-v{max-width:none;overflow:visible;text-overflow:clip}
+  .sm-hd .sm-v{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* lists of documents / papers: three boxes in a row on wide screens, two on tablets, one on phones; long text wraps inside its box */
+.doclist{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+@media (max-width:999px){.doclist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:599px){.doclist{grid-template-columns:1fr}}
+.doclist>.docitem{min-width:0;padding:16px 16px 16px 66px;overflow-wrap:anywhere}
+.doclist>.docitem:has(.dthumb:not(.nothumb)){padding:16px}
+.doclist>.docitem:has(.dthumb:not(.nothumb))::before,.doclist>.docitem:has(.dthumb:not(.nothumb))::after{display:none}
+.doclist>.docitem .dthumb{width:100%;max-width:190px}
+
+/* v4d: one small palette of four tones used the same way in every bar: teal = practise, blue = read, amber = news and days, violet = tools */
+@media (min-width:1000px){
+  nav.quick ul>li:nth-child(2),nav.quick ul>li:nth-child(3){--pc:#2DD4BF}
+  nav.quick ul>li:nth-child(6),nav.quick ul>li:nth-child(7){--pc:#60A5FA}
+  nav.quick ul>li:nth-child(5){--pc:#FBBF24}
+  nav.quick ul>li:nth-child(4),nav.quick ul>li:nth-child(8){--pc:#A78BFA}
+  nav.quick ul>li:nth-child(9){--pc:#F472B6}
+  nav.quick a svg{color:var(--pc,#5EEAD4)}
+  .sub-links a:nth-child(1){--lc:#FBBF24}.sub-links a:nth-child(2){--lc:#2DD4BF}.sub-links a:nth-child(3){--lc:#60A5FA}
+}
+@media (min-width:1280px){
+  .sm-date{--cc:#2DD4BF}.sm-time{--cc:#60A5FA}.sm-hd{--cc:#FBBF24}.sm-here{--cc:#A78BFA}
+}
+.mdcols{grid-template-columns:repeat(var(--n,1),max-content);gap:16px}
+.mdgrp{min-width:200px;padding-right:6px}
+.mdrop.wide{padding:8px 12px 12px}
+nav.main .mdcols{grid-template-columns:1fr}
+
+.mdrop:has(.mdcols){width:max-content;max-width:min(760px,94vw)}
+
+/* while the file arrives, the first-page picture is already on screen */
+.dvw-prev{display:flex;justify-content:center;padding:16px 12px}
+.dvw-prev img{display:block;width:min(100%,820px);height:auto;background:#fff;border-radius:6px;box-shadow:0 10px 30px -12px rgba(0,0,0,.6);opacity:.92}
+.dvw-msg{margin:18px 16px}
+
+/* exam chips (full names) above the Library sections */
+.libexams{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.fchip.exchip{border-color:color-mix(in srgb,var(--c) 45%,var(--line));color:var(--ink);position:relative;padding-left:26px}
+.fchip.exchip::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c)}
+.fchip.exchip[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}
+.fchip.exchip[aria-pressed="true"]::before{background:#fff}

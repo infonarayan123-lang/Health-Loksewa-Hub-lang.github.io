@@ -49,10 +49,34 @@
   }
   if(typeof module !== 'undefined' && module.exports){ module.exports = { toBs: toBs, parseHd: parseHd, nextHealthDay: nextHealthDay, neNum: neNum, nepalNow: nepalNow, BS_LEN: BS_LEN }; return; }
 
-  var sec = document.getElementById('todaystrip'); if(!sec) return;
+  var sec = document.getElementById('todaystrip');
   var $ = function(id){ return document.getElementById(id); };
-  var elNe = $('tsNe'), elAd = $('tsAd'), elClock = $('tsClock'), elHdT = $('tsHdTitle'), elHdS = $('tsHdSub'), elSpent = $('tsSpent'), elVisit = $('tsVisit');
-
+  /* each value is written to the Home boxes AND to the chips in the second header bar (wide screens), whichever exist */
+  function Multi(ids){ var o = {}; Object.defineProperty(o, 'textContent', { set: function(v){ ids.forEach(function(i){ var e = $(i); if(e) e.textContent = v; }); } }); Object.defineProperty(o, 'title', { set: function(v){ ids.forEach(function(i){ var e = $(i); if(e) e.title = v; }); } }); return o; }
+  var elNe = Multi(['tsNe', 'tsNe2']), elAd = { _v: '', set textContent(v){ this._v = v; Multi(['tsAd', 'tsAd2']).textContent = v; }, get textContent(){ return this._v; } }, elClock = Multi(['tsClock', 'tsClock2']), elHdT = Multi(['tsHdTitle', 'tsHdTitle2']), elHdS = Multi(['tsHdSub', 'tsHdSub2']), elSpent = Multi(['tsSpent', 'tsSpent2']), elVisit = Multi(['tsVisit', 'tsVisit2']);
+  /* chips in the second header bar */
+  (function mount(tries){
+    var bar = document.getElementById('subBar');
+    if(!bar){ if(tries < 30) setTimeout(function(){ mount(tries + 1); }, 100); return; }
+    if(document.getElementById('subMid')) return;
+    var ic = { d:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', c:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', h:'<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>', t:'<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>' };
+    function chip(tag, cls, icon, k, vId, sId, href){
+      var e = document.createElement(tag); e.className = 'sm-chip ' + cls; if(href) e.href = href;
+      e.innerHTML = '<span class="sm-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ic[icon] + '</svg></span><span class="sm-tx"><span class="sm-k"></span><b class="sm-v" id="' + vId + '"></b></span>';
+      e.querySelector('.sm-k').textContent = k;
+      if(sId){ var s2 = document.createElement('span'); s2.className = 'sm-s'; s2.id = sId; e.querySelector('.sm-tx').appendChild(s2); }
+      return e;
+    }
+    var mid = document.createElement('div'); mid.id = 'subMid'; mid.className = 'sub-mid'; mid.setAttribute('aria-label', 'Today');
+    mid.appendChild(chip('div', 'sm-date', 'd', 'Today', 'tsNe2', 'tsAd2'));
+    mid.appendChild(chip('div', 'sm-time', 'c', 'Nepal time', 'tsClock2'));
+    mid.appendChild(chip('a', 'sm-hd', 'h', 'Health day', 'tsHdTitle2', 'tsHdSub2', 'health-days.html'));
+    mid.appendChild(chip('div', 'sm-here', 't', 'Time here', 'tsSpent2'));
+    var wrap = bar.querySelector('.subwrap') || bar, r = wrap.querySelector('.sub-r');
+    wrap.insertBefore(mid, r || null);
+    document.getElementById('tsNe2').lang = 'ne'; document.getElementById('tsHdTitle2').textContent = 'Calendar'; document.getElementById('tsHdSub2').textContent = 'All health days';
+    if(tries > 0){ lastDay = ''; paintDate(nepalNow()); elClock.textContent = clockText(nepalNow()); elSpent.textContent = human(todayBase + visitSecs); elVisit.textContent = 'This visit ' + mmss(visitSecs); if(lastHd) showHd(lastHd); }
+  })(0);
   /* ---- date and clock ---- */
   var lastDay = '';
   function paintDate(n){
@@ -82,14 +106,16 @@
     elVisit.textContent = 'This visit ' + mmss(visitSecs);
   }
   loadToday(nepalNow());
-  tick(); sec.hidden = false;
+  tick(); if(sec) sec.hidden = false;
   var timer = setInterval(tick, 1000);
   document.addEventListener('visibilitychange', function(){ if(document.hidden) saveToday(); });
   window.addEventListener('pagehide', saveToday);
 
   /* ---- health day ---- */
   var KEY = 'hl_today_hd_v1';
+  var lastHd = null;
   function showHd(list){
+    lastHd = list;
     var n = nepalNow(), today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()), b = nextHealthDay(list, today);
     if(!b){ elHdT.textContent = 'Health days'; elHdS.textContent = 'See all days and themes'; return; }
     elHdT.textContent = b.title.slice(0, 70);

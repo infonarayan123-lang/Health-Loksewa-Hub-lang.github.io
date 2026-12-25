@@ -549,7 +549,7 @@
     var v = viewer; v.title.textContent = d.title; v.wall.hidden = true; v.pages.hidden = false; v.tools.hidden = false; v.tpanel.hidden = true; clear(v.pages); VS.els = null; VS.ps = null; VS.ratio = 0;
     VS.tx = {}; VS.textOn = false; VS.stok++; VS.matches = []; VS.mi = -1; VS.q = ''; v.srCount.textContent = ''; v.inp.value = ''; v.sr.hidden = true; v.bSearch.classList.remove('on'); v.bSearch.setAttribute('aria-pressed', 'false'); v.bText.classList.remove('on'); v.bText.setAttribute('aria-pressed', 'false');
     v.hl.classList.remove('on'); v.hl.setAttribute('aria-pressed', 'false'); v.pages.classList.remove('hl-on'); v.dl.hidden = true; v.pnum.value = ''; v.pof.textContent = ''; v.zv.textContent = '100%';
-    VS.bytes = null; VS.canDl = false; VS.name = d.title; applyFeatureSwitches(); v.root.hidden = false; document.body.classList.add('dvw-open'); vMsg('Loading the document\u2026');
+    VS.bytes = null; VS.canDl = false; VS.name = d.title; applyFeatureSwitches(); v.root.hidden = false; document.body.classList.add('dvw-open'); vMsg('Opening the document\u2026');
   }
   /* highlighter: strokes are kept per page as positions 0-1 of the page, so they stay in place at any zoom; saved on this device only */
   function hlKey(){ return 'hl:hl:' + VS.fid; }
@@ -703,8 +703,57 @@
       if(!contact.children.length) contact.appendChild(el('p', 'dvw-note', 'Open the Health Loksewa app, Profile, Premium, to see how to get access.'));
     });
   }
+  /* SPEED: the first part of a free document is fetched as soon as a student points at / touches its card, pdf.js is loaded in idle time, and a fetched part is kept in memory, so opening is usually instant. Premium parts are never cached (they need the student's sign-in). */
+  var PC = {}, PCK = [], DOCS_CACHE = 'hl-docs-v1', DOC_TTL = 6 * 3600e3, DOC_MAXB = 9e6;
+  function cacheGet(ck){
+    try{
+      if(!('caches' in window)) return Promise.resolve(null);
+      return caches.open(DOCS_CACHE).then(function(c){ return c.match('/hl-doc/' + ck); }).then(function(r){
+        if(!r) return null;
+        var at = +r.headers.get('x-hl-at') || 0; if(Date.now() - at > DOC_TTL) return null;
+        return r.json();
+      }).catch(function(){ return null; });
+    }catch(e){ return Promise.resolve(null); }
+  }
+  function cachePut(ck, r){
+    try{
+      if(!('caches' in window) || !r || !r.ok || !r.data || r.data.length > DOC_MAXB) return;
+      caches.open(DOCS_CACHE).then(function(c){
+        c.put('/hl-doc/' + ck, new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json', 'x-hl-at': String(Date.now()) } }));
+        return c.keys().then(function(ks){ if(ks.length > 8) return Promise.all(ks.slice(0, ks.length - 8).map(function(k){ return c.delete(k); })); });
+      }).catch(function(){});
+    }catch(e){}
+  }
+  function fetchPart(d, fid, i, idTok){
+    var free = d.access !== 'Premium', ck = fid + ':' + i;
+    if(free && PC[ck]) return PC[ck];
+    var req = (free ? cacheGet(ck) : Promise.resolve(null)).then(function(hit){
+      if(hit) return hit;
+      return rawPost({ action: 'siteDocPdf', fid: fid, part: i, idToken: idTok || '' }, 60000).then(function(r){ if(free) cachePut(ck, r); return r; });
+    });
+    if(free){
+      PC[ck] = req; PCK.push(ck); while(PCK.length > 6){ delete PC[PCK.shift()]; }
+      req.then(function(r){ if(!r || !r.ok) delete PC[ck]; }, function(){ delete PC[ck]; });
+    }
+    return req;
+  }
+  /* quietly get the first part of the first few free documents on the page, one after another, once the page is idle */
+  var PQ = [], pqOn = false;
+  function pqRun(){
+    if(pqOn) return; pqOn = true;
+    try{ var cn = navigator.connection; if(cn && (cn.saveData || /(^|-)2g$/.test(cn.effectiveType || ''))){ return; } }catch(e){}
+    var n = 0, next = function(){
+      if(n >= 4 || !PQ.length) return; var it = PQ.shift(); n++;
+      var p; try{ p = fetchPart(it.d, it.fid, 0, ''); }catch(e){ p = Promise.resolve(); }
+      p.then(function(){ setTimeout(next, 600); }, function(){ setTimeout(next, 600); });
+    };
+    setTimeout(next, 2500);
+  }
+  var libWarm = false;
+  function warmLib(){ if(libWarm) return; libWarm = true; var go = function(){ try{ pdfLib().catch(function(){}); }catch(e){} }; if('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200); }
   function openViewer(d, fid, opener){
     var v = buildViewer(); VS.opener = opener; VS.doc = null; VS.page = 1; VS.zoom = 1; VS.fid = fid; VS.hlOn = false; VS.lastInk = 0; hlLoad(); var tok = ++VS.token; viewerReset(d);
+    try{ var pli = opener && opener.closest ? opener.closest('li') : null, pim = pli && pli.querySelector('.dthumb img'); if(pim && pim.getAttribute('src')){ var pv = el('div', 'dvw-prev'), pi2 = document.createElement('img'); pi2.alt = ''; pi2.src = pim.getAttribute('src'); pv.appendChild(pi2); viewer.pages.appendChild(pv); } }catch(e){}
     var fail = function(code){
       if(tok !== VS.token) return;
       if(code === 'notPdf' || code === 'notFound' || code === 'unreadable'){ closeViewer(); window.open(d.link, '_blank', 'noopener,noreferrer'); return; }
@@ -713,7 +762,7 @@
     var chunks = [], parts = 1, idTok = '';
     var getPart = function(i){
       var ask = (i === 0 && d.access === 'Premium') ? authToken().then(function(t){ idTok = t; }) : Promise.resolve();
-      return ask.then(function(){ return rawPost({ action: 'siteDocPdf', fid: fid, part: i, idToken: idTok }, 60000); }).then(function(r){
+      return ask.then(function(){ return fetchPart(d, fid, i, idTok); }).then(function(r){
         if(tok !== VS.token) throw new Error('stop');
         if(!r || !r.ok){ var e = new Error(r && r.error ? r.error : 'net'); e.info = r && r.info; throw e; }
         if(i === 0) VS.canDl = r.dl === 'Yes';
@@ -738,6 +787,8 @@
       var tb = el('a', 'dthumb'), ti = document.createElement('img'); ti.alt = ''; ti.decoding = 'async'; tb.href = d.link; tb.setAttribute('aria-label', 'Open ' + d.title); tb.appendChild(ti); li.appendChild(tb);
       var openIt = function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); };
       a.addEventListener('click', openIt); tb.addEventListener('click', openIt);
+      warmLib(); if(d.access !== 'Premium' && PQ.length < 12){ PQ.push({ d: d, fid: fid }); pqRun(); }
+      if(d.access !== 'Premium'){ var pt = null, pre = function(){ clearTimeout(pt); pt = setTimeout(function(){ try{ fetchPart(d, fid, 0, ''); }catch(e){} }, 120); }; li.addEventListener('pointerenter', pre); li.addEventListener('touchstart', pre, { passive: true }); li.addEventListener('focusin', pre); li.addEventListener('pointerleave', function(){ clearTimeout(pt); }); }
       if(d.image && DRIVE_IMG_RE.test(d.image)) ti.src = d.image; else watchThumb(tb, ti, fid);
     }
     li.appendChild(a);
@@ -752,12 +803,25 @@
   }
   var libList = document.getElementById('libList');
   if(libList){
-    var libState = { q: '', sec: 'All', letter: 'All', shown: 30 }, libAll = [];
+    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', shown: 30 }, libAll = [];
+    /* categories: the 7 exams are always there (full names); more (Books, Guidelines ...) come from the Admin: App Settings > library_categories, separated by commas */
+    var LIB_EXAMS = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
+    var LIB_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, LIB_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
+    var LIB_EXTRA = [], LIB_XC = ['#B45309','#9333EA','#BE123C','#0891B2','#4D7C0F','#C2410C'];
+    var libCats = function(d){
+      if(d._cs) return d._cs;
+      var t = d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup, r = [], lh = LIB_HAL.test(t), lb = LIB_BPH.test(t), tl = t.toLowerCase();
+      if(lh) r.push('hal'); if(lb) r.push('bph');
+      if(!lh && !lb) LIB_EXAMS.forEach(function(x){ if(x[2] && x[2].test(t)) r.push(x[0]); });
+      LIB_EXTRA.forEach(function(n){ if(tl.indexOf(n.toLowerCase()) !== -1) r.push('x:' + n); });
+      if(!r.length) r.push('oth');
+      return (d._cs = r);
+    };
     var libCount = document.getElementById('libCount'), libMore = document.getElementById('libMore'), libEmpty = document.getElementById('libEmpty'), libNone = document.getElementById('libNone'), libLoading = document.getElementById('libLoading'), libTools = document.getElementById('libTools'), libSecs = document.getElementById('libSections'), libAz = document.getElementById('libAz'), libSearch = document.getElementById('libSearch');
     var firstLetter = function(t){ var c = t.charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
     var libFiltered = function(){
       var q = libState.q.toLowerCase();
-      return libAll.filter(function(d){ return (libState.sec === 'All' || d.section === libState.sec) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter) && (!q || (d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup + ' ' + d.note).toLowerCase().indexOf(q) !== -1); });
+      return libAll.filter(function(d){ return (libState.sec === 'All' || d.section === libState.sec) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter) && (!q || (d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup + ' ' + d.note).toLowerCase().indexOf(q) !== -1); });
     };
     var libDraw = function(){
       var list = libFiltered(); clear(libList);
@@ -782,6 +846,26 @@
       var secs = [], seen = Object.create(null), letters = [], lseen = Object.create(null);
       docs.forEach(function(d){ if(!(d.section in seen)){ seen[d.section] = 1; secs.push(d.section); } var l = firstLetter(d.title); if(!(l in lseen)){ lseen[l] = 1; letters.push(l); } });
       letters.sort(function(a, b){ return a === '#' ? 1 : b === '#' ? -1 : (a < b ? -1 : 1); });
+      var buildExamChips = function(cfg){
+        try{
+          var ex = String(cfg && cfg.library_categories || 'Books, Guidelines').split(',').map(function(x){ return txt(x, 30); }).filter(function(x){ return x; }).slice(0, 12);
+          LIB_EXTRA = ex; libAll.forEach(function(d){ d._cs = null; });
+          var have = {}; libAll.forEach(function(d){ libCats(d).forEach(function(k){ have[k] = 1; }); });
+          var exBox = document.getElementById('libExams');
+          if(!exBox){ exBox = el('div', 'toolbar libexams'); exBox.id = 'libExams'; exBox.setAttribute('role', 'group'); exBox.setAttribute('aria-label', 'Category'); libSecs.parentNode.insertBefore(exBox, libSecs); }
+          var exs = [['All', 'All', '#0F766E']]; LIB_EXAMS.forEach(function(x){ exs.push([x[0], x[1], x[3]]); });
+          LIB_EXTRA.forEach(function(n, i){ exs.push(['x:' + n, n, LIB_XC[i % LIB_XC.length]]); }); if(have.oth) exs.push(['oth', 'Others', '#475569']);
+          clear(exBox);
+          exs.forEach(function(x){
+            var b = el('button', 'fchip exchip', x[1]); b.type = 'button'; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', libState.exam === x[0] ? 'true' : 'false');
+            b.addEventListener('click', function(){ libState.exam = x[0]; libState.shown = 30; all('button', exBox).forEach(function(y){ y.setAttribute('aria-pressed', y === b ? 'true' : 'false'); }); libDraw(); });
+            exBox.appendChild(b); x.btn = b;
+          });
+          var ue = new URLSearchParams(location.search).get('exam'); if(ue){ exs.forEach(function(x){ if(x[0] === ue && x.btn) x.btn.click(); }); }
+          libDraw();
+        }catch(e){}
+      };
+      buildExamChips({}); getPremCfg().then(buildExamChips, function(){});
       if(secs.length > 1) chipRow(libSecs, ['All'].concat(secs), 'sec'); else libSecs.hidden = true;
       chipRow(libAz, ['All'].concat(letters), 'letter');
       try{ var lp = new URLSearchParams(location.search), ls = lp.get('section'), lq = lp.get('q'); if(ls && secs.indexOf(ls) !== -1){ libState.sec = ls; all('button', libSecs).forEach(function(x){ x.setAttribute('aria-pressed', x.textContent === ls ? 'true' : 'false'); }); } if(lq){ libState.q = txt(lq, 80); libSearch.value = libState.q; } }catch(e){}
@@ -1986,5 +2070,41 @@
     var i = document.createElement('input'); i.type = 'search'; i.name = 'q'; i.maxLength = 80; i.placeholder = 'Search\u2026'; i.setAttribute('aria-label', 'Search the site'); i.autocomplete = 'off';
     var b = document.createElement('button'); b.type = 'submit'; b.textContent = 'Search';
     f.appendChild(i); f.appendChild(b); right.appendChild(ln); right.appendChild(f); w.appendChild(left); w.appendChild(right); d.appendChild(w); h.appendChild(d);
+  }catch(e){}
+})();
+
+/* MENU PANEL (wide screens): the quick bar and the sub-bar already show Mock tests, Past questions, PDF tools, News, Library, Tools, Health days, Subject-wise MCQs, About and Search, so the Menu lists only the OTHER pages. On phones nothing is hidden. */
+(function(){
+  'use strict';
+  try{
+    var DUP = ['mock-tests.html','past-questions.html','pdf-tools.html','news.html','library.html','tools.html','about.html','health-days.html','subject-practice.html','search.html'];
+    Array.prototype.forEach.call(document.querySelectorAll('nav.main ul > li'), function(li){
+      var a = li.querySelector('a'); if(!a) return;
+      var h = (a.getAttribute('href') || '').split('#')[0].split('?')[0];
+      if(a.classList.contains('btn') || !/\.html$/.test(h)){ if(h !== '' || a.classList.contains('btn') || true){ if(!/^index\.html$/.test(h)) li.classList.add('mn-dup'); } return; }
+      if(DUP.indexOf(h) !== -1) li.classList.add('mn-dup');
+    });
+    
+  }catch(e){}
+})();
+(function(){ try{ Array.prototype.forEach.call(document.querySelectorAll('nav.main #siBtn, nav.main .si-btn'), function(b){ var li = b.closest('li'); if(li) li.classList.add('mn-dup'); }); }catch(e){} })();
+
+/* the Menu only drops a page when its pill really is visible in the top bar (narrow laptops hide some pills, those stay in the Menu) */
+(function(){
+  'use strict';
+  try{
+    function sync(){
+      var vis = {};
+      Array.prototype.forEach.call(document.querySelectorAll('nav.quick ul > li:not(.q-glow)'), function(li){ var a = li.querySelector('a'); if(a && !li.hidden && li.offsetParent !== null) vis[(a.getAttribute('href') || '').split('#')[0]] = true; });
+      Array.prototype.forEach.call(document.querySelectorAll('nav.main ul > li'), function(li){
+        var a = li.querySelector('a'); if(!a) return;
+        var h = (a.getAttribute('href') || '').split('#')[0];
+        var quick = ['mock-tests.html','past-questions.html','pdf-tools.html','news.html','library.html','tools.html'];
+        if(quick.indexOf(h) !== -1){ if(vis[h]) li.classList.add('mn-dup'); else li.classList.remove('mn-dup'); }
+      });
+    }
+    var t = null; function soon(){ clearTimeout(t); t = setTimeout(sync, 150); }
+    window.addEventListener('resize', soon); window.addEventListener('hl-fit', soon); setTimeout(sync, 300); setTimeout(sync, 1200);
+    var tg = document.getElementById('navToggle'); if(tg) tg.addEventListener('click', sync);
   }catch(e){}
 })();
