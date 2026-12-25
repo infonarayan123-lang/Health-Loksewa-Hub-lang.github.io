@@ -2806,6 +2806,9 @@ button,input,select,textarea{font-family:var(--hl-font)}
     .marquee-wrap, .login-brand-tag .login-marquee-wrap{ overflow-x:auto; }
     .screen, .screen.active{ animation-duration:.01ms !important; }
   }
+
+  /* v778: Progress shows only progress; these five live in Practice (same buttons, no duplicates) */
+  #progressScreen #goToBookmarks, #progressScreen #goToStudyGroups, #progressScreen #goToNotes, #progressScreen #goToReminder, #progressScreen #goToRevision{ display:none !important; }
 </style>
 <style id="spStyle">
 .sp-tabs{ display:flex; gap:8px; margin:6px 0 12px; }
@@ -4988,10 +4991,15 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   <div class="screen" id="learnScreen">
     <div class="back-link" data-back="home">← Back to Home</div>
     <div class="home-body">
-      <div class="section-title">Learn</div>
+      <div class="section-title">Library</div>
       <input type="text" id="globalSearchInput" placeholder="Search formulas, mnemonics, health days, FAQs…" style="width:100%; padding:13px 14px; border:1.5px solid var(--line); border-radius:10px; font-family:var(--hl-font); font-size:14.5px; background:var(--panel); color:var(--ink); margin-bottom:16px;">
       <div id="globalSearchResults" style="display:none; margin-bottom:20px;"></div>
       <div id="learnLinkCardsWrap" class="dash-grid">
+      <a class="dash-card hub-tile t2" href="#" id="goToLibDocsFromLearn">
+        <div class="dc-icon"><i class="bi bi-collection"></i></div>
+        <div class="dc-label">All Documents</div>
+        <div class="dc-sub">PDFs, books, guidelines</div>
+      </a>
       <a class="dash-card hub-tile t1" href="#" id="goToSyllabusFromLearn">
         <div class="dc-icon"><i class="bi bi-journal-bookmark"></i></div>
         <div class="dc-label">Syllabus</div>
@@ -5002,10 +5010,30 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         <div class="dc-label">Study Notes</div>
         <div class="dc-sub">Read &amp; revise</div>
       </a>
+      <a class="dash-card hub-tile t1" href="#" id="goToSecondPaperFromLearn">
+        <div class="dc-icon"><i class="bi bi-journal-text"></i></div>
+        <div class="dc-label">Second Paper</div>
+        <div class="dc-sub">Notes &amp; solutions</div>
+      </a>
       <a class="dash-card hub-tile t2" href="#" id="goToGkFromLearn">
         <div class="dc-icon"><i class="bi bi-lightbulb"></i></div>
         <div class="dc-label">General Knowledge</div>
         <div class="dc-sub">Constitution &amp; Acts</div>
+      </a>
+      <a class="dash-card hub-tile t6" href="#" id="goToCurrentFromLearn">
+        <div class="dc-icon"><i class="bi bi-newspaper"></i></div>
+        <div class="dc-label">Current Affairs</div>
+        <div class="dc-sub">New updates</div>
+      </a>
+      <a class="dash-card hub-tile t4" href="#" id="goToDictionaryFromLearn">
+        <div class="dc-icon"><i class="bi bi-translate"></i></div>
+        <div class="dc-label">Dictionary</div>
+        <div class="dc-sub">English &amp; Nepali</div>
+      </a>
+      <a class="dash-card hub-tile t3" href="#" id="goToHealthDaysFromLearn">
+        <div class="dc-icon"><i class="bi bi-calendar-event"></i></div>
+        <div class="dc-label">Health Days</div>
+        <div class="dc-sub">Calendar</div>
       </a>
       <a class="dash-card hub-tile t3" href="#" id="goToVideoFromLearn">
         <div class="dc-icon"><i class="bi bi-camera-video"></i></div>
@@ -5032,7 +5060,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
   </div>
 
   <div class="screen" id="liveClassScreen">
-    <div class="back-link" data-back="learn">← Back to Learn</div>
+    <div class="back-link" data-back="learn">← Back to Library</div>
     <div class="home-body">
       <div class="section-title">Live Class</div>
       <div id="liveClassContent" style="text-align:center; padding:40px 16px; color:var(--ink-soft);">Loading…</div>
@@ -8254,7 +8282,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
     <span class="bn-icon-wrap"><span class="bn-icon">🏠</span></span><span class="bn-label">Home</span>
   </button>
   <button class="bottom-nav-item" id="navLearn" data-nav="learn">
-    <span class="bn-icon-wrap"><span class="bn-icon">📚</span></span><span class="bn-label">Learn</span>
+    <span class="bn-icon-wrap"><span class="bn-icon">📚</span></span><span class="bn-label">Library</span>
   </button>
   <button class="bottom-nav-item" id="navPractice" data-nav="practice">
     <span class="bn-icon-wrap"><span class="bn-icon">📝</span></span><span class="bn-label">Practice</span>
@@ -11990,6 +12018,12 @@ function startTournament(questions, weekKey, minutes){
 }
 
 safeOn('goToLibraryFromHub', 'click', (e) => { e.preventDefault(); hlLibOpen_(); });
+// v781: Library tab shortcuts - each one opens the same screen as its old Home card (one place to read everything)
+[['goToLibDocsFromLearn', () => hlLibOpen_()], ['goToSecondPaperFromLearn', () => hlSpOpen_()],
+ ['goToCurrentFromLearn', () => document.getElementById('cardCurrent').click()],
+ ['goToDictionaryFromLearn', () => document.getElementById('goToDictionaryFromHub').click()],
+ ['goToHealthDaysFromLearn', () => document.getElementById('goToHealthDaysFromHub').click()]
+].forEach(([id, fn]) => safeOn(id, 'click', (e) => { e.preventDefault(); fn(); }));
 safeOn('goToFormulaFromHub', 'click', (e) => {
   e.preventDefault();
   showScreen(formulaScreen);
@@ -32372,18 +32406,30 @@ function hlSpFormatBody_(text){
   return html || '<p>No text yet.</p>';
 }
 function hlSpPaintTabs_(){   // the screen title follows the chosen box
-  const names = { menu: 'Second Paper', notespdf: 'Section Wise Notes (PDF)', solutions: 'Past Question Solutions (PDF)', syllabus: 'Topic Wise Notes', questions: 'Past Questions', pdfs: 'PDFs' };
+  const names = { menu: 'Second Paper', notespdf: 'Section Wise Notes (PDF)', solutions: 'Past Question Solutions (PDF)', syllabus: 'Notes by Topic', questions: 'Past Questions', pdfs: 'PDFs' };
   const el = document.getElementById('spTitle'); if(el) el.textContent = names[hlSp_.tab] || 'Second Paper';
 }
 // the three boxes: same look as the Home boxes, one per row, each box a full row
 function hlSpRenderMenu_(box){
-  const items = [
-    { v: 'notespdf',  cls: 'c-syllabus', icon: 'bi-collection',   label: 'Section Wise Notes (PDF)',      sub: 'Topic-wise PDF notes under each section' },
-    { v: 'solutions', cls: 'c-mock',     icon: 'bi-patch-check',  label: 'Past Question Solutions (PDF)', sub: 'Solved papers, for example Loksewa 2077' },
-    { v: 'syllabus',  cls: 'c-quiz',     icon: 'bi-journal-text', label: 'Topic Wise Notes',              sub: 'Notes, past questions and PDFs for every topic' }
-  ];
+  // v778: TWO boxes (was three). "Notes by Topic" now holds the topic notes, the PDF notes of each section and the past questions; a box with nothing in it stays hidden.
+  const d = hlSp_.data, vis = l => (Array.isArray(l) ? l : []).filter(hlSpVisible_).length;
+  const hasNotes = !d || (vis(d.syllabus) + vis(d.notes) + vis(d.pdfs) + vis(d.questions) + vis(d.sectionNotes)) > 0, hasSols = !d || vis(d.solutions) > 0;
+  const items = [];
+  // v780: the owner (not in "student preview") also sees an EMPTY box, marked as a preview; students never see it
+  let adm = false; try{ adm = !!(window.hlIsAdminUser_ && hlIsAdminUser_()); }catch(e){}
+  const tag = '<span style="display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; background:#fef3c7; color:#92400e; font-size:10px; font-weight:700;">Admin preview · empty, hidden from students</span>';
+  if(hasNotes || adm) items.push({ v: 'syllabus',  cls: 'c-syllabus', icon: 'bi-journal-text', label: 'Notes by Topic' + (hasNotes ? '' : tag),                sub: 'Notes, PDF notes and past questions for every topic' });
+  if(hasSols || adm)  items.push({ v: 'solutions', cls: 'c-mock',     icon: 'bi-patch-check',  label: 'Past Question Solutions (PDF)' + (hasSols ? '' : tag), sub: 'Solved papers, for example Loksewa 2077' });
+  if(!items.length){ box.innerHTML = hlSpEmptyText_('The Second Paper is being prepared. Please check back soon.'); return; }
   box.innerHTML = '<div class="dash-grid" style="grid-template-columns:1fr;">' + items.map(it =>
     '<button type="button" class="dash-card ' + it.cls + '" data-act="spview" data-v="' + it.v + '" id="spBox_' + it.v + '"><div class="dc-icon"><i class="bi ' + it.icon + '"></i></div><div class="dc-label">' + it.label + '</div><div class="dc-sub">' + it.sub + '</div></button>').join('') + '</div>';
+}
+// v778: the PDF notes of each section, shown at the end of "Notes by Topic" (they used to be a separate box)
+function hlSpPdfSectionHtml_(){
+  const d = hlSp_.data; if(!d) return '';
+  const n = d.sectionNotes.filter(hlSpVisible_).filter(r => (hlSpUrl_(r.Link) || hlSpLocked_(r)) && (r.Topic || r.Title)).length; if(!n) return '';
+  const tmp = document.createElement('div'); hlSpRenderNotesPdf_(tmp);
+  return '<div class="section-title" style="margin-top:18px;">PDF notes by section</div>' + tmp.innerHTML;
 }
 // the Topic Wise Notes list is built from the Syllabus tab (if filled) PLUS every section/unit/topic found in the notes, questions and PDFs
 function hlSpTreeRows_(d){
@@ -32414,7 +32460,7 @@ function hlSpRender_(){
   else if(hlSp_.tab === 'solutions'){ intro.textContent = 'Tap a paper to read its solutions. They open inside the app (view only).'; hlSpRenderSolutions_(box); }
   else if(hlSp_.tab === 'pdfs'){ intro.textContent = 'Tap a PDF to open it.'; hlSpRenderPdfs_(box); }
   else if(hlSp_.tab === 'questions'){ intro.textContent = 'Tap a year to see its questions and model answers.'; hlSpRenderQuestions_(box); }
-  else { intro.textContent = (total > 0 ? 'Total ' + total + ' marks. ' : '') + 'Tap a topic for its notes, past questions and PDFs.'; hlSpRenderSyllabus_(box); }
+  else { intro.textContent = (total > 0 ? 'Total ' + total + ' marks. ' : '') + 'Tap a topic for its notes, past questions and PDFs. PDF notes of each section are at the end.'; hlSpRenderSyllabus_(box); }
 }
 function hlSpBadges_(notes, pdfs, qs){ return [notes ? '📝 ' + notes : '', qs ? '❓ ' + qs : '', pdfs ? '📄 ' + pdfs : ''].filter(Boolean).join('  '); }
 function hlSpRenderSyllabus_(box){
@@ -32425,7 +32471,8 @@ function hlSpRenderSyllabus_(box){
     html += '<div class="sp-section"><h4>General notes</h4>' + hlSp_.generalNotes.map((n, i) =>
       '<button type="button" class="sp-topic" data-act="gnote" data-i="' + i + '"><span>' + (hlSpLocked_(n) ? '🔒 ' : '') + hlEsc(n.Title || 'Note') + '</span><span class="sp-badges">' + (hlSpLocked_(n) ? 'Premium' : '📝') + '</span></button>').join('') + '</div>';
   }
-  if(!hlSp_.tree.length){ box.innerHTML = html + hlSpEmptyText_('Topic-wise notes are being prepared. Please check back soon.'); return; }
+  const pdfHtml = hlSpPdfSectionHtml_();
+  if(!hlSp_.tree.length){ box.innerHTML = html + pdfHtml + ((html || pdfHtml) ? '' : hlSpEmptyText_('Topic-wise notes are being prepared. Please check back soon.')); return; }
   hlSp_.tree.forEach((sec, si) => {
     html += '<div class="sp-section"><h4>' + hlEsc(hlSpLabel_('Section', sec.name) || 'Syllabus') + (sec.title ? ' — ' + hlEsc(sec.title) : '') + '</h4>'
       + (sec.marks ? '<div class="sp-sub">' + hlEsc(sec.marks) + ' marks</div>' : '');
@@ -32440,7 +32487,7 @@ function hlSpRenderSyllabus_(box){
     });
     html += '</div>';
   });
-  box.innerHTML = html;
+  box.innerHTML = html + pdfHtml;
 }
 // ---- Second Paper PREMIUM lock (Oct 2026). A row the owner marks "Premium" in the Access column arrives with Locked = true and WITHOUT its link / body / key points / answer. Tapping it asks the
 // backend (login + Premium check, the same way as a Premium Special Set); a student without Premium sees the upgrade message and never receives the content. An unlocked row is remembered only in
@@ -32939,12 +32986,41 @@ async function hlLibOpen_(){
   const get = u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); return fetch(SHEET_API_URL + u, { signal: c.signal }).then(r => r.json()).finally(() => clearTimeout(t)); };
   try{
     const [sd, cfg] = await Promise.all([get('?action=siteDocuments').catch(() => null), get('?action=appSettings').catch(() => null)]);
-    if(cfg && typeof cfg.library_categories === 'string'){ const ex = cfg.library_categories.split(',').map(x => x.trim().slice(0, 30)).filter(Boolean).slice(0, 12); HL_LIB_.extra = ex; try{ localStorage.setItem('hl_cache_libcats', JSON.stringify(ex)); }catch(e){} }
+    if(cfg && cfg.settings && typeof cfg.settings.library_categories === 'string'){ const ex = cfg.settings.library_categories.split(',').map(x => x.trim().slice(0, 30)).filter(Boolean).slice(0, 12); HL_LIB_.extra = ex; try{ localStorage.setItem('hl_cache_libcats', JSON.stringify(ex)); }catch(e){} }
     if(sd && Array.isArray(sd.docs)){ HL_LIB_.docs = hlLibClean_(sd.docs); try{ localStorage.setItem('hl_cache_sitedocs', JSON.stringify(sd.docs.slice(0, 300))); }catch(e){} }
     else if(!HL_LIB_.docs) HL_LIB_.docs = [];
   }catch(e){ if(!HL_LIB_.docs) HL_LIB_.docs = []; }
   hlLibChips_(); hlLibDraw_();
 }
+
+// ======================================================================
+// v779: IMPORTANT MESSAGE from the owner (Admin > App Settings: notice_text, notice_link, notice_style, notice_show, notice_until).
+// Shown at the top of Home. A student can close it; it comes back only when the text changes. The website shows the same message.
+// ======================================================================
+async function hlNoticeShow_(){
+  try{
+    const s = await hlLoadAppSettings_(); const old = document.getElementById('hlNotice'); if(old) old.remove();
+    const text = String((s && s.notice_text) || '').replace(/\s+/g, ' ').trim().slice(0, 300); if(!text) return;
+    const show = String(s.notice_show || 'Both').trim().toLowerCase(); if(show === 'website' || show === 'off' || show === 'no') return;
+    const until = String(s.notice_until || '').trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(until)){ const n = new Date(Date.now() + 5.75 * 3600e3), today = n.getUTCFullYear() + '-' + ('0' + (n.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + n.getUTCDate()).slice(-2); if(today > until) return; }
+    let h = 0; for(let i = 0; i < text.length; i++){ h = ((h << 5) - h + text.charCodeAt(i)) | 0; }
+    const key = 'hl_ntc_' + h; try{ if(localStorage.getItem(key)) return; }catch(e){}
+    const info = /^info/i.test(String(s.notice_style || '')), link = /^https:\/\//i.test(String(s.notice_link || '')) ? String(s.notice_link) : '';
+    const body = homeScreen && homeScreen.querySelector('.home-body'); if(!body) return;
+    const bar = document.createElement('div'); bar.id = 'hlNotice'; bar.setAttribute('role', 'status');
+    bar.style.cssText = 'display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;font-weight:700;font-size:13.5px;line-height:1.4;color:#0B1F3A;background:' + (info ? '#93C5FD' : '#FBBF24');
+    const badge = document.createElement('span'); badge.textContent = info ? 'Notice' : 'Important'; badge.style.cssText = 'flex:none;background:#0B1F3A;color:#fff;border-radius:99px;padding:2px 9px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;margin-top:1px';
+    const t = document.createElement('span'); t.textContent = text; t.style.cssText = 'flex:1;min-width:0;overflow-wrap:anywhere';
+    bar.appendChild(badge); bar.appendChild(t);
+    if(link){ const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Read more'; a.style.cssText = 'flex:none;color:#0B1F3A;text-decoration:underline;font-weight:800'; bar.appendChild(a); }
+    const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close message'); x.textContent = '\u00D7'; x.style.cssText = 'flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(11,31,58,.14);color:#0B1F3A;font-size:20px;line-height:1;padding:0;cursor:pointer';
+    x.addEventListener('click', () => { try{ localStorage.setItem(key, '1'); }catch(e){} bar.remove(); });
+    bar.appendChild(x); body.insertBefore(bar, body.firstChild);
+  }catch(e){}
+}
+setTimeout(() => { hlNoticeShow_(); }, 2500);
+setInterval(() => { if(!document.hidden && document.getElementById('hlNotice') === null) hlNoticeShow_(); }, 300000);
 function hlSpOpenPdf_(title, link, backScreen){
   const url = hlSpUrl_(link);
   if(!url){ alert('This PDF has not been added yet.'); return; }
@@ -33462,7 +33538,7 @@ function hlTourOpen_(){
 safeOn('menuAppTour', 'click', () => { hlTourOpen_(); });
 
 // ---------- v642: "How to use" help for each main function. Pops up the first time a function is opened; the "How to use" button on the screen opens it again. Static text; nothing is sent anywhere. ----------
-const HL_HELP_ = {"mcqPostScreen": ["Subject-wise MCQs", "Practise MCQs one subject at a time.", ["Choose your exam.", "Choose a subject, then a set.", "Answer the questions, then check the answers and explanations."], "Regular practice shows your weak subjects early, so you can fix them before the exam.", ["Practise a few questions every day.", "The first sets are free. More sets open with Premium.", "Do not guess without a reason, because a wrong answer can lose marks."]], "mockPostScreen": ["Mock Test", "A full timed test that feels like the real exam.", ["Choose your exam.", "Choose a mock test.", "Finish it within the time and see your result."], "It trains you to manage time and pressure before the exam day.", ["Take it in a quiet place, as in the real exam.", "After the test, read every wrong answer again."]], "pastQuestionsPostScreen": ["Past Questions", "Real questions from earlier exams.", ["Choose your exam.", "Choose a paper.", "Solve it first, then check your answers."], "It shows the exam pattern and the topics that come again and again.", ["Try to solve without looking at the answer.", "Write down the topics that repeat."]], "syllabusScreen": ["Syllabus", "The units you must study for your exam.", ["Open the syllabus of your exam.", "Open a unit to see its topics or PDF.", "Use it as your study checklist."], "When you know the syllabus, you do not waste time on topics that are not asked.", ["Study unit by unit.", "Check the latest notice of the Commission for any change."]], "secondPaperScreen": ["Second Paper", "Syllabus, notes and PDFs for the Second Paper.", ["Choose Section Wise Notes, Past Question Solutions or Topic Wise Notes.", "Open a topic.", "Read it, then write your own short answer."], "The Second Paper needs understanding and writing, not only MCQs.", ["Read the notes first, then practise writing.", "Some items are for Premium members."]], "rapidFireScreen": ["Rapid Fire", "Choose your time and get a quick set of questions.", ["Choose a mode.", "Choose your time, and a subject if it asks.", "Answer fast, then see your result."], "It builds your speed and helps you revise many facts in a short time.", ["Use it in short breaks.", "Do not go so fast that you stop reading carefully."]], "flashcardsScreen": ["Flash Cards", "Make your own cards and review them.", ["Make a deck.", "Add cards with a question and an answer.", "Press Start Review when cards are due."], "Reviewing at the right time helps you remember for longer.", ["Keep each card short.", "Review a little every day."]], "tournamentPostScreen": ["Weekly Tournament", "A weekly contest where everyone gets the same questions.", ["Choose your exam.", "Start the tournament.", "See your rank after you finish."], "Friendly competition keeps you motivated and shows where you stand.", ["Play it in the week it is open.", "Read the rules shown before you start."]], "aiChatScreen": ["AI Assistant", "Ask about the syllabus, subjects and study tips.", ["Type your question.", "Read the answer.", "Ask again if you need more detail."], "You get quick help at any time of the day.", ["AI can make mistakes. Check important facts in your books.", "There is a daily limit of questions.", "Do not write passwords or private details."]], "calculatorScreen": ["Smart Tools", "Calculators and tools for health work and exams.", ["Open a tool.", "Enter your numbers.", "Read the result."], "It saves time on calculations such as BMI and epidemiology.", ["Check the units before you enter numbers.", "Use results for study. Do not use them alone to treat a patient."]], "healthGuideScreen": ["Health Guide", "Short articles on basic health education.", ["Choose a topic.", "Read the article.", "Revise the key points."], "Basic public health knowledge is useful in the exam and in your service.", ["Read to understand, not only to remember.", "For treatment, meet a health worker."]], "studyResourcesScreen": ["Handbook", "Formulas, quick references and more for fast revision.", ["Open a section.", "Read what you need.", "Come back to it before the exam."], "It lets you revise important points quickly.", ["Revise from it the day before the exam."]], "currentAffairsScreen": ["New Update", "Official reports and the latest updates.", ["Open an item.", "Read it.", "Note the main points."], "Exams often ask about recent health news and reports.", ["Check the date and the source."]], "progressScreen": ["My Progress", "Your scores, study time and streak in one place.", ["Look at your charts.", "Find the subjects where you score low.", "Go and practise those subjects."], "Seeing your progress shows what is improving and what needs more work.", ["Check it once a week.", "Compare yourself with your own last week."]], "leaderboardScreen": ["Leaderboard", "See how you rank among students.", ["Open the board.", "Choose the period you want to see.", "See where you stand."], "A rank makes practice more exciting and gives you a goal.", ["Compete with your own last score first.", "Be kind and follow the Community Rules."]]};
+const HL_HELP_ = {"mcqPostScreen": ["Subject-wise MCQs", "Practise MCQs one subject at a time.", ["Choose your exam.", "Choose a subject, then a set.", "Answer the questions, then check the answers and explanations."], "Regular practice shows your weak subjects early, so you can fix them before the exam.", ["Practise a few questions every day.", "The first sets are free. More sets open with Premium.", "Do not guess without a reason, because a wrong answer can lose marks."]], "mockPostScreen": ["Mock Test", "A full timed test that feels like the real exam.", ["Choose your exam.", "Choose a mock test.", "Finish it within the time and see your result."], "It trains you to manage time and pressure before the exam day.", ["Take it in a quiet place, as in the real exam.", "After the test, read every wrong answer again."]], "pastQuestionsPostScreen": ["Past Questions", "Real questions from earlier exams.", ["Choose your exam.", "Choose a paper.", "Solve it first, then check your answers."], "It shows the exam pattern and the topics that come again and again.", ["Try to solve without looking at the answer.", "Write down the topics that repeat."]], "syllabusScreen": ["Syllabus", "The units you must study for your exam.", ["Open the syllabus of your exam.", "Open a unit to see its topics or PDF.", "Use it as your study checklist."], "When you know the syllabus, you do not waste time on topics that are not asked.", ["Study unit by unit.", "Check the latest notice of the Commission for any change."]], "secondPaperScreen": ["Second Paper", "Syllabus, notes and PDFs for the Second Paper.", ["Choose Notes by Topic or Past Question Solutions.", "Open a topic.", "Read it, then write your own short answer."], "The Second Paper needs understanding and writing, not only MCQs.", ["Read the notes first, then practise writing.", "Some items are for Premium members."]], "rapidFireScreen": ["Rapid Fire", "Choose your time and get a quick set of questions.", ["Choose a mode.", "Choose your time, and a subject if it asks.", "Answer fast, then see your result."], "It builds your speed and helps you revise many facts in a short time.", ["Use it in short breaks.", "Do not go so fast that you stop reading carefully."]], "flashcardsScreen": ["Flash Cards", "Make your own cards and review them.", ["Make a deck.", "Add cards with a question and an answer.", "Press Start Review when cards are due."], "Reviewing at the right time helps you remember for longer.", ["Keep each card short.", "Review a little every day."]], "tournamentPostScreen": ["Weekly Tournament", "A weekly contest where everyone gets the same questions.", ["Choose your exam.", "Start the tournament.", "See your rank after you finish."], "Friendly competition keeps you motivated and shows where you stand.", ["Play it in the week it is open.", "Read the rules shown before you start."]], "aiChatScreen": ["AI Assistant", "Ask about the syllabus, subjects and study tips.", ["Type your question.", "Read the answer.", "Ask again if you need more detail."], "You get quick help at any time of the day.", ["AI can make mistakes. Check important facts in your books.", "There is a daily limit of questions.", "Do not write passwords or private details."]], "calculatorScreen": ["Smart Tools", "Calculators and tools for health work and exams.", ["Open a tool.", "Enter your numbers.", "Read the result."], "It saves time on calculations such as BMI and epidemiology.", ["Check the units before you enter numbers.", "Use results for study. Do not use them alone to treat a patient."]], "healthGuideScreen": ["Health Guide", "Short articles on basic health education.", ["Choose a topic.", "Read the article.", "Revise the key points."], "Basic public health knowledge is useful in the exam and in your service.", ["Read to understand, not only to remember.", "For treatment, meet a health worker."]], "studyResourcesScreen": ["Handbook", "Formulas, quick references and more for fast revision.", ["Open a section.", "Read what you need.", "Come back to it before the exam."], "It lets you revise important points quickly.", ["Revise from it the day before the exam."]], "currentAffairsScreen": ["New Update", "Official reports and the latest updates.", ["Open an item.", "Read it.", "Note the main points."], "Exams often ask about recent health news and reports.", ["Check the date and the source."]], "progressScreen": ["My Progress", "Your scores, study time and streak in one place.", ["Look at your charts.", "Find the subjects where you score low.", "Go and practise those subjects."], "Seeing your progress shows what is improving and what needs more work.", ["Check it once a week.", "Compare yourself with your own last week."]], "leaderboardScreen": ["Leaderboard", "See how you rank among students.", ["Open the board.", "Choose the period you want to see.", "See where you stand."], "A rank makes practice more exciting and gives you a goal.", ["Compete with your own last score first.", "Be kind and follow the Community Rules."]]};
 function hlHelpSeenMap_(){ try{ return JSON.parse(localStorage.getItem(uk('hl_help_seen')) || '{}') || {}; }catch(e){ return {}; } }
 function hlHelpMark_(id){ try{ const m = hlHelpSeenMap_(); m[id] = 1; localStorage.setItem(uk('hl_help_seen'), JSON.stringify(m)); }catch(e){} }
 function hlHelpOpen_(id){
@@ -33655,7 +33731,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v777'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v781'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
