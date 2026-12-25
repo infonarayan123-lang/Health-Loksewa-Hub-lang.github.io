@@ -432,14 +432,288 @@
     (Array.isArray(list) ? list : []).slice(0, 1000).forEach(function(it){
       if(out.length >= 800 || !it || typeof it !== 'object') return;
       var title = txt(it.title, 160), link = https(it.link); if(!title || !link) return;
-      out.push({ title: title, link: link, section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200) });
+      out.push({ title: title, link: link, section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
     });
     return out;
   }
   var docsP = null;
   function getDocs(){ if(!docsP) docsP = getJSON('siteDocuments', 8000).then(function(d){ return cleanDocs(d && d.docs); }); return docsP; }
+  /* ---------- Library PDF viewer: a Drive PDF opens IN the page (no download button), and its card shows the first page ---------- */
+  var DRIVE_ID_RE = /drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d|open\?[^#]*\bid=|uc\?[^#]*\bid=)\/?([A-Za-z0-9_-]{15,80})/;
+  function driveIdOf(link){ var m = String(link || '').match(DRIVE_ID_RE); return m ? m[1] : ''; }
+  function rawGet(qs, ms){
+    return new Promise(function(resolve){
+      try{ var c = new AbortController(), t = setTimeout(function(){ c.abort(); }, ms || 20000);
+        fetch(SITE.api + '?' + qs, { signal: c.signal }).then(function(r){ return r.json(); }).then(function(d){ clearTimeout(t); resolve(d); }).catch(function(){ clearTimeout(t); resolve(null); });
+      }catch(e){ resolve(null); }
+    });
+  }
+  function rawPost(payload, ms){
+    return new Promise(function(resolve){
+      try{ var c = new AbortController(), t = setTimeout(function(){ c.abort(); }, ms || 60000);
+        fetch(SITE.api, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload), signal: c.signal }).then(function(r){ return r.json(); }).then(function(d){ clearTimeout(t); resolve(d); }).catch(function(){ clearTimeout(t); resolve(null); });
+      }catch(e){ resolve(null); }
+    });
+  }
+  function authToken(){   // the sign-in program loads only when a Premium document needs it; no token = '' (the backend then asks to sign in)
+    var ready = window.HLAuth ? Promise.resolve(window.HLAuth) : new Promise(function(res){ var sc = document.createElement('script'); sc.src = 'auth.js'; sc.onload = function(){ res(window.HLAuth || null); }; sc.onerror = function(){ res(null); }; document.head.appendChild(sc); });
+    return ready.then(function(a){ return a && a.token ? Promise.resolve(a.token()).then(function(t){ return t || ''; }, function(){ return ''; }) : ''; }, function(){ return ''; });
+  }
+  var premCfg = null;
+  function getPremCfg(){ if(!premCfg) premCfg = rawGet('action=appSettings', 15000).then(function(d){ return d || {}; }); return premCfg; }
+  var thumbQ = [], thumbBusy = 0;
+  function thumbNext(){
+    while(thumbBusy < 2 && thumbQ.length){
+      var job = thumbQ.shift(); thumbBusy++;
+      rawGet('action=siteDocThumb&fid=' + encodeURIComponent(job.fid), 25000).then(function(d){
+        if(d && d.ok && /^image\/(png|jpeg)$/.test(d.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(d.data || '')) job.img.src = 'data:' + d.mime + ';base64,' + d.data; else job.box.classList.add('nothumb');
+      }).then(function(){ thumbBusy--; thumbNext(); }, function(){ thumbBusy--; thumbNext(); });
+    }
+  }
+  var thumbIO = null;
+  function watchThumb(box, img, fid){
+    var go = function(){ thumbQ.push({ box: box, img: img, fid: fid }); thumbNext(); };
+    if(!('IntersectionObserver' in window)){ go(); return; }
+    if(!thumbIO) thumbIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ thumbIO.unobserve(e.target); e.target.__go(); } }); }, { rootMargin: '200px' });
+    box.__go = go; thumbIO.observe(box);
+  }
+  var viewer = null, VS = { doc: null, page: 1, zoom: 1, token: 0, busy: false };
+  function pdfLib(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return import('./hl-pdfjs.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc = new URL('hl-pdfjs-worker.mjs', location.href).href; window.pdfjsLib = m; return m; });
+  }
+  function b64Bytes(b64){ var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for(var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
+  function buildViewer(){
+    if(viewer) return viewer;
+    var root = el('div', 'dvw'); root.id = 'hlDocView'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Document viewer');
+    var bar = el('div', 'dvw-bar'), title = el('div', 'dvw-title', ''), close = el('button', 'dvw-x', 'Close'); close.type = 'button';
+    bar.appendChild(title); bar.appendChild(close);
+    var stage = el('div', 'dvw-stage'), cv = document.createElement('canvas'); cv.className = 'dvw-cv'; var msg = el('p', 'dvw-msg', ''); msg.setAttribute('aria-live', 'polite');
+    var wrap = el('div', 'dvw-page'), ov = document.createElement('canvas'); ov.className = 'dvw-ov'; wrap.appendChild(cv); wrap.appendChild(ov);
+    var wall = el('div', 'dvw-wall'); wall.hidden = true; stage.appendChild(msg); stage.appendChild(wall); stage.appendChild(wrap);
+    var ctl = el('div', 'dvw-ctl'), prev = el('button', 'dvw-b', 'Previous'), next = el('button', 'dvw-b', 'Next'), num = el('span', 'dvw-n', ''), zo = el('button', 'dvw-b', 'Zoom out'), zi = el('button', 'dvw-b', 'Zoom in');
+    [prev, next, zo, zi].forEach(function(b){ b.type = 'button'; });
+    var dl = el('button', 'dvw-b', 'Download'), hl = el('button', 'dvw-b', 'Highlighter'), col = el('button', 'dvw-b dvw-col', 'Yellow'), un = el('button', 'dvw-b', 'Undo'), clr = el('button', 'dvw-b', 'Clear page');
+    dl.type = hl.type = col.type = un.type = clr.type = 'button'; dl.hidden = true; hl.setAttribute('aria-pressed', 'false');
+    ctl.appendChild(prev); ctl.appendChild(num); ctl.appendChild(next); ctl.appendChild(zo); ctl.appendChild(zi); ctl.appendChild(hl); ctl.appendChild(col); ctl.appendChild(un); ctl.appendChild(clr); ctl.appendChild(dl);
+    root.appendChild(bar); root.appendChild(stage); root.appendChild(ctl); document.body.appendChild(root);
+    viewer = { root: root, title: title, cv: cv, ov: ov, wrap: wrap, wall: wall, dl: dl, msg: msg, num: num, stage: stage, prev: prev, next: next, hl: hl, col: col };
+    var COLS = [['Yellow', '#FACC15'], ['Green', '#4ADE80'], ['Pink', '#F472B6'], ['Blue', '#38BDF8']];
+    hl.addEventListener('click', function(){ VS.hlOn = !VS.hlOn; hl.setAttribute('aria-pressed', VS.hlOn ? 'true' : 'false'); hl.classList.toggle('on', VS.hlOn); ov.classList.toggle('on', VS.hlOn); });
+    col.addEventListener('click', function(){ VS.ci = ((VS.ci || 0) + 1) % COLS.length; col.textContent = COLS[VS.ci][0]; col.style.borderColor = COLS[VS.ci][1]; });
+    VS.cols = COLS; VS.ci = 0; col.style.borderColor = COLS[0][1];
+    VS.stok = 0;
+    un.addEventListener('click', function(){ var a = hlStrokes(); if(a.length){ a.pop(); hlSave(); hlRedraw(); } });
+    clr.addEventListener('click', function(){ if(hlStrokes().length){ VS.marks[VS.page] = []; hlSave(); hlRedraw(); } });
+    var cur = null, pos = function(e){ var r = ov.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+    ov.addEventListener('pointerdown', function(e){ if(!VS.hlOn) return; e.preventDefault(); try{ ov.setPointerCapture(e.pointerId); }catch(x){} cur = { c: VS.cols[VS.ci][1], p: [pos(e)] }; hlStrokes().push(cur); hlRedraw(); });
+    ov.addEventListener('pointermove', function(e){ if(!cur) return; e.preventDefault(); var q = pos(e), l = cur.p[cur.p.length - 1]; if(Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.002 && cur.p.length < 3000){ cur.p.push(q); hlRedraw(); } });
+    var endStroke = function(){ if(cur){ cur = null; hlSave(); } };
+    ov.addEventListener('pointerup', endStroke); ov.addEventListener('pointercancel', endStroke);
+    var noMenu = function(e){ e.preventDefault(); };
+    root.addEventListener('contextmenu', noMenu); root.addEventListener('dragstart', noMenu);
+    close.addEventListener('click', closeViewer);
+    dl.addEventListener('click', function(){ if(!VS.bytes || !VS.canDl) return; try{ var u = URL.createObjectURL(new Blob([VS.bytes], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = String(VS.name || 'document').replace(/[^A-Za-z0-9 _.-]+/g, '').slice(0, 80) + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }catch(e){} });
+    prev.addEventListener('click', function(){ goPage(VS.page - 1); }); next.addEventListener('click', function(){ goPage(VS.page + 1); });
+    zo.addEventListener('click', function(){ VS.zoom = Math.max(0.6, VS.zoom - 0.25); drawPage(); }); zi.addEventListener('click', function(){ VS.zoom = Math.min(3, VS.zoom + 0.25); drawPage(); });
+    document.addEventListener('keydown', function(e){
+      if(root.hidden) return;
+      if(e.key === 'Escape') closeViewer();
+      else if(e.key === 'ArrowRight' || e.key === 'PageDown') goPage(VS.page + 1);
+      else if(e.key === 'ArrowLeft' || e.key === 'PageUp') goPage(VS.page - 1);
+      else if((e.ctrlKey || e.metaKey) && /^[spSP]$/.test(e.key)) e.preventDefault();
+    });
+    enhanceViewer();
+    return viewer;
+  }
+  /* highlighter: strokes are kept per page as positions 0-1 of the page, so they stay in place at any zoom; saved on this device only */
+  function hlKey(){ return 'hl:hl:' + VS.fid; }
+  function hlStrokes(){ if(!VS.marks) VS.marks = {}; return VS.marks[VS.page] || (VS.marks[VS.page] = []); }
+  function hlSave(){ try{ var o = {}; Object.keys(VS.marks || {}).forEach(function(k){ if(VS.marks[k].length) o[k] = VS.marks[k]; }); var t = JSON.stringify(o); if(t.length < 400000) localStorage.setItem(hlKey(), t); }catch(e){} }
+  function hlLoad(){ VS.marks = {}; try{ var o = JSON.parse(localStorage.getItem(hlKey()) || '{}'); Object.keys(o).forEach(function(k){ if(Array.isArray(o[k])) VS.marks[k] = o[k].filter(function(st){ return st && /^#[0-9A-Fa-f]{6}$/.test(st.c) && Array.isArray(st.p); }); }); }catch(e){} }
+  function hlRedraw(){
+    var v = viewer, ov = v.ov, cv = v.cv; if(ov.width !== cv.width || ov.height !== cv.height){ ov.width = cv.width; ov.height = cv.height; }
+    ov.style.width = cv.style.width; ov.style.height = cv.style.height;
+    var c = ov.getContext('2d'); c.clearRect(0, 0, ov.width, ov.height); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 0.38; c.lineWidth = Math.max(8, ov.width * 0.028);
+    (VS.marks && VS.marks[VS.page] || []).forEach(function(st){ if(!st.p.length) return; c.strokeStyle = st.c; c.beginPath(); c.moveTo(st.p[0][0] * ov.width, st.p[0][1] * ov.height); if(st.p.length === 1) c.lineTo(st.p[0][0] * ov.width + 0.1, st.p[0][1] * ov.height); for(var i = 1; i < st.p.length; i++) c.lineTo(st.p[i][0] * ov.width, st.p[i][1] * ov.height); c.stroke(); });
+  }
+  function vMsg(t){ viewer.msg.textContent = t || ''; viewer.msg.hidden = !t; viewer.cv.style.visibility = t ? 'hidden' : 'visible'; }
+  function closeViewer(){
+    if(!viewer) return; VS.token++; viewer.root.hidden = true; document.body.classList.remove('dvw-open');
+    try{ if(VS.doc) VS.doc.destroy(); }catch(e){} VS.doc = null; viewer.cv.width = 1; viewer.cv.height = 1;
+    if(VS.opener && VS.opener.focus) try{ VS.opener.focus(); }catch(e){}
+  }
+  function goPage(n){ if(!VS.doc) return; n = Math.max(1, Math.min(VS.doc.numPages, n)); if(n === VS.page && VS.rendered) return; VS.page = n; drawPage(); }
+  function drawPage(){
+    if(!VS.doc) return; var tok = ++VS.token, v = viewer; v.num.textContent = 'Page ' + VS.page + ' of ' + VS.doc.numPages; v.prev.disabled = VS.page <= 1; v.next.disabled = VS.page >= VS.doc.numPages;
+    VS.doc.getPage(VS.page).then(function(pg){
+      if(tok !== VS.token) return;
+      var base = pg.getViewport({ scale: 1 }), w = Math.max(280, Math.min(v.stage.clientWidth - 16, 1100)), sc = (w / base.width) * VS.zoom, dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pg.getViewport({ scale: sc * dpr });
+      VS.vp = vp; VS.vpPage = VS.page; v.cv.width = Math.floor(vp.width); v.cv.height = Math.floor(vp.height); v.cv.style.width = Math.floor(vp.width / dpr) + 'px'; v.cv.style.height = Math.floor(vp.height / dpr) + 'px';
+      return pg.render({ canvasContext: v.cv.getContext('2d'), viewport: vp }).promise.then(function(){ if(tok === VS.token){ VS.rendered = true; vMsg(''); v.stage.scrollTop = 0; hlRedraw(); if(VS.matches && VS.matches.length) ptxt(VS.page).then(function(){ if(tok === VS.token) srDraw(); }); if(VS.textOn) textView(); } });
+    }).catch(function(){ if(tok === VS.token) vMsg('This page could not be shown. Please try again.'); });
+  }
+  /* ---------- reader features: top feature bar, text search, text view, theme (each can be switched off from App Settings) ---------- */
+  function ptxt(n){   // the text of page n: items, one string, and where each item starts in it (cached for the open document)
+    if(!VS.tx) VS.tx = {};
+    if(VS.tx[n]) return Promise.resolve(VS.tx[n]);
+    return VS.doc.getPage(n).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
+      var items = [], str = '', starts = [];
+      (tc.items || []).forEach(function(it){ if(typeof it.str !== 'string') return; starts.push(str.length); items.push(it); str += it.str + (it.hasEOL ? ' ' : ''); });
+      return (VS.tx[n] = { items: items, str: str, starts: starts, low: str.toLowerCase() });
+    });
+  }
+  function srClear(){ VS.matches = []; VS.mi = -1; VS.q = ''; if(viewer){ viewer.sv.getContext('2d').clearRect(0, 0, viewer.sv.width, viewer.sv.height); viewer.srCount.textContent = ''; } }
+  function srDraw(){
+    var v = viewer, c = v.sv.getContext('2d'); if(v.sv.width !== v.cv.width || v.sv.height !== v.cv.height){ v.sv.width = v.cv.width; v.sv.height = v.cv.height; }
+    v.sv.style.width = v.cv.style.width; v.sv.style.height = v.cv.style.height; c.clearRect(0, 0, v.sv.width, v.sv.height);
+    if(!VS.matches || !VS.matches.length || !VS.vp || VS.vpPage !== VS.page) return;
+    var pd = VS.tx && VS.tx[VS.page]; if(!pd) return;
+    VS.matches.forEach(function(m, mi){
+      if(m.p !== VS.page) return;
+      c.fillStyle = mi === VS.mi ? 'rgba(249,115,22,.55)' : 'rgba(250,204,21,.5)';
+      pd.items.forEach(function(it, i){
+        var st = pd.starts[i], en = st + it.str.length; if(en <= m.s || st >= m.e || !it.str.length) return;
+        var tr = it.transform, h = it.height || Math.hypot(tr[2], tr[3]) || 10, a = Math.max(m.s, st) - st, b = Math.min(m.e, en) - st, w = it.width || 0;
+        var r = VS.vp.convertToViewportRectangle([tr[4] + w * a / it.str.length, tr[5] - h * 0.2, tr[4] + w * b / it.str.length, tr[5] + h * 0.85]);
+        c.fillRect(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.abs(r[2] - r[0]), Math.abs(r[3] - r[1]));
+      });
+    });
+  }
+  function srShowCount(){ var v = viewer; v.srCount.textContent = VS.matches.length ? (VS.mi + 1) + ' of ' + VS.matches.length : (VS.q ? 'No match' : ''); }
+  function srGo(d){
+    if(!VS.matches || !VS.matches.length) return; VS.mi = (VS.mi + d + VS.matches.length) % VS.matches.length; srShowCount();
+    var m = VS.matches[VS.mi]; if(m.p !== VS.page){ VS.page = m.p; drawPage(); } else srDraw();
+  }
+  function srRun(q){
+    q = String(q || '').trim().slice(0, 80); var v = viewer; srClear(); if(!q || !VS.doc) return; VS.q = q; var low = q.toLowerCase(), tokn = ++VS.stok, n = VS.doc.numPages, out = [], p = 0, noText = 0;
+    var step = function(){
+      if(tokn !== VS.stok) return;
+      if(p >= n){ VS.matches = out; VS.mi = -1; if(!out.length){ v.srCount.textContent = noText === n ? 'This PDF has no searchable text (it is a scan).' : 'No match'; srDraw(); return; } srGo(1); return; }
+      p++; v.srCount.textContent = 'Searching page ' + p + ' of ' + n + '\u2026';
+      ptxt(p).then(function(pd){ if(!pd.str.trim()) noText++; var at = 0, i; while(out.length < 500 && (i = pd.low.indexOf(low, at)) !== -1){ out.push({ p: p, s: i, e: i + low.length }); at = i + Math.max(1, low.length); } step(); }, function(){ step(); });
+    };
+    step();
+  }
+  function textView(){
+    var v = viewer; if(!VS.textOn || !VS.doc) return; clear(v.tpanel);
+    ptxt(VS.page).then(function(pd){
+      if(!VS.textOn) return; clear(v.tpanel);
+      if(!pd.str.trim()){ v.tpanel.appendChild(el('p', 'dvw-note', 'This page has no text that can be shown (it is a picture or scan). Switch back to the page view.')); return; }
+      var paras = [], cur = '';
+      pd.items.forEach(function(it){ cur += it.str; if(it.hasEOL){ cur += ' '; if(/[.?!:;\u0964]\s*$/.test(cur) && cur.length > 40){ paras.push(cur.trim()); cur = ''; } } });
+      if(cur.trim()) paras.push(cur.trim());
+      paras.forEach(function(t){ v.tpanel.appendChild(el('p', null, t.replace(/\s+/g, ' '))); });
+    });
+  }
+  var THEMES = [['Light', ''], ['Sepia', 'th-sepia'], ['Dark', 'th-dark']];
+  function applyTheme(){ var v = viewer, t = THEMES[VS.th || 0]; v.root.classList.remove('th-sepia', 'th-dark'); if(t[1]) v.root.classList.add(t[1]); v.thBtn.textContent = 'Theme: ' + t[0]; try{ localStorage.setItem('hl:dvw:theme', String(VS.th || 0)); }catch(e){} }
+  function enhanceViewer(){
+    var v = viewer, ctl = v.root.querySelector('.dvw-ctl'), bar = v.root.querySelector('.dvw-bar');
+    var tools = el('div', 'dvw-tools'); tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Reader features');
+    var mk = function(label){ var b = el('button', 'dvw-b', label); b.type = 'button'; return b; };
+    var bSearch = mk('Search'), bText = mk('Text view'), bFit = mk('Fit width'), bTheme = mk('Theme: Light');
+    var moved = []; Array.prototype.slice.call(ctl.querySelectorAll('button')).forEach(function(b){ if(/^(Zoom out|Zoom in|Highlighter|Undo|Clear page)$/.test(b.textContent) || b.classList.contains('dvw-col') || b === v.dl) moved.push(b); });
+    tools.appendChild(bSearch); tools.appendChild(bText); moved.forEach(function(b){ if(/^Zoom/.test(b.textContent)) tools.appendChild(b); }); tools.appendChild(bFit);
+    moved.forEach(function(b){ if(!/^Zoom/.test(b.textContent)) tools.appendChild(b); }); tools.appendChild(bTheme);
+    var sr = el('div', 'dvw-sr'); sr.hidden = true; var inp = el('input', 'dvw-q'); inp.type = 'search'; inp.maxLength = 80; inp.placeholder = 'Find a word or phrase'; inp.setAttribute('aria-label', 'Find in this document');
+    var bGo = mk('Find'), bP = mk('Previous match'), bN = mk('Next match'), bX = mk('Clear'), cnt = el('span', 'dvw-n', ''); cnt.setAttribute('aria-live', 'polite');
+    [inp, bGo, bP, bN, bX, cnt].forEach(function(x){ sr.appendChild(x); });
+    bar.parentNode.insertBefore(tools, bar.nextSibling); tools.parentNode.insertBefore(sr, tools.nextSibling);
+    var sv = document.createElement('canvas'); sv.className = 'dvw-sv'; v.wrap.insertBefore(sv, v.ov);
+    var tp = el('div', 'dvw-text'); tp.hidden = true; v.stage.appendChild(tp);
+    v.sv = sv; v.srCount = cnt; v.tpanel = tp; v.thBtn = bTheme; v.tools = tools; v.sr = sr; v.bSearch = bSearch; v.bText = bText; v.bFit = bFit; v.moved = moved;
+    bSearch.addEventListener('click', function(){ sr.hidden = !sr.hidden; bSearch.setAttribute('aria-pressed', sr.hidden ? 'false' : 'true'); bSearch.classList.toggle('on', !sr.hidden); if(!sr.hidden) inp.focus(); else { VS.stok++; srClear(); srDraw(); } });
+    var run = function(){ srRun(inp.value); };
+    bGo.addEventListener('click', run); inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(VS.q === inp.value.trim() && VS.matches && VS.matches.length) srGo(e.shiftKey ? -1 : 1); else run(); } });
+    bN.addEventListener('click', function(){ srGo(1); }); bP.addEventListener('click', function(){ srGo(-1); });
+    bX.addEventListener('click', function(){ VS.stok++; inp.value = ''; srClear(); srDraw(); inp.focus(); });
+    bText.addEventListener('click', function(){ VS.textOn = !VS.textOn; bText.setAttribute('aria-pressed', VS.textOn ? 'true' : 'false'); bText.classList.toggle('on', VS.textOn); tp.hidden = !VS.textOn; v.wrap.hidden = VS.textOn; if(VS.textOn) textView(); });
+    bFit.addEventListener('click', function(){ VS.zoom = 1; drawPage(); });
+    bTheme.addEventListener('click', function(){ VS.th = ((VS.th || 0) + 1) % THEMES.length; applyTheme(); });
+    try{ VS.th = parseInt(localStorage.getItem('hl:dvw:theme'), 10) || 0; if(VS.th < 0 || VS.th > 2) VS.th = 0; }catch(e){ VS.th = 0; } applyTheme();
+    document.addEventListener('keydown', function(e){ if(v.root.hidden) return; if(e.key === '/' && document.activeElement !== inp && !v.bSearch.hidden){ e.preventDefault(); if(sr.hidden) bSearch.click(); else inp.focus(); } });
+  }
+  function applyFeatureSwitches(){   // Admin: App Settings reader_search / reader_textview / reader_highlighter / reader_theme = No hides that feature
+    var v = viewer; getPremCfg().then(function(c){
+      var off = function(k){ return /^(no|off|false|0)$/i.test(String(c && c[k] || '').trim()); };
+      v.bSearch.hidden = off('reader_search'); if(v.bSearch.hidden) v.sr.hidden = true;
+      v.bText.hidden = off('reader_textview'); v.thBtn.hidden = off('reader_theme');
+      v.moved.forEach(function(b){ if(b === v.dl) return; if(/^Zoom/.test(b.textContent)) return; b.hidden = off('reader_highlighter'); });
+    });
+  }
+  function showWall(d, info, code){
+    var v = viewer, w = v.wall; clear(w); v.cv.parentNode.hidden = true; vMsg(''); w.hidden = false; v.num.textContent = '';
+    var box = el('div', 'dvw-wallbox'); box.appendChild(el('span', 'dvw-tag', 'Premium'));
+    box.appendChild(el('h3', null, (info && info.title) || d.title));
+    var price = info && info.price, offer = info && info.offer;
+    if(price || offer){
+      var pr = el('p', 'dvw-price');
+      if(offer){ var was = el('s', 'dvw-was', 'Rs ' + price); pr.appendChild(was); pr.appendChild(document.createTextNode(' ')); pr.appendChild(el('strong', null, 'Rs ' + offer)); if(info.offerEnd) pr.appendChild(el('span', 'dvw-end', ' offer ends ' + info.offerEnd)); }
+      else pr.appendChild(el('strong', null, 'Rs ' + price));
+      box.appendChild(pr);
+    }
+    if(code === 'auth') box.appendChild(el('p', 'dvw-note', 'Already a Premium student? Sign in first, then open this document again.'));
+    var feats = el('ul', 'dvw-feat'), howto = el('ol', 'dvw-how'), contact = el('div', 'dvw-contact');
+    box.appendChild(el('h4', null, 'What Premium gives')); box.appendChild(feats); box.appendChild(el('h4', null, 'How to get it')); box.appendChild(howto); box.appendChild(contact);
+    var signBtn = null;
+    if(code === 'auth'){ signBtn = el('button', 'btn btn-primary', 'Sign in'); signBtn.type = 'button'; signBtn.addEventListener('click', function(){ var b = document.getElementById('siTop') || document.getElementById('siBtn'); closeViewer(); if(b) b.click(); }); box.appendChild(signBtn); }
+    w.appendChild(box);
+    getPremCfg().then(function(c){
+      var lines = function(t){ return String(t || '').split(/\n+/).map(function(x){ return txt(x, 160); }).filter(Boolean).slice(0, 10); };
+      var f = lines(c.premium_features); if(!f.length) f = ['Read every Premium note and PDF in our own reader', 'Premium Second Paper material', 'Higher daily limits on the AI tools', 'New material added all the time'];
+      f.forEach(function(x){ feats.appendChild(el('li', null, x)); });
+      var h = lines(c.premium_howto); if(!h.length) h = ['Send us a message with the name of the material.', 'We tell you how to pay.', 'Send the payment proof. We switch Premium on for your account.'];
+      h.forEach(function(x){ howto.appendChild(el('li', null, x)); });
+      var msg = 'Hello, I want Premium access for: ' + ((info && info.title) || d.title) + (offer ? ' (Rs ' + offer + ')' : price ? ' (Rs ' + price + ')' : '');
+      var wa = String(c.premium_whatsapp || '').replace(/[^0-9]/g, ''), vb = String(c.premium_viber || '').replace(/[^0-9]/g, ''), em = String(c.premium_email || '');
+      var mk = function(label, href){ var a = el('a', 'btn btn-ghost', label); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; contact.appendChild(a); };
+      if(/^\d{8,15}$/.test(wa)) mk('WhatsApp', 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg));
+      if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb);
+      if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium: ' + ((info && info.title) || d.title)) + '&body=' + encodeURIComponent(msg));
+      if(!contact.children.length) contact.appendChild(el('p', 'dvw-note', 'Open the Health Loksewa app, Profile, Premium, to see how to get access.'));
+    });
+  }
+  function openViewer(d, fid, opener){
+    var v = buildViewer(); VS.opener = opener; VS.doc = null; VS.page = 1; VS.zoom = 1; VS.rendered = false; VS.fid = fid; VS.hlOn = false; hlLoad(); v.hl.classList.remove('on'); v.hl.setAttribute('aria-pressed', 'false'); v.ov.classList.remove('on'); var tok = ++VS.token;
+    v.title.textContent = d.title; v.num.textContent = ''; v.wall.hidden = true; v.wrap.hidden = false; v.dl.hidden = true; VS.tx = {}; VS.textOn = false; VS.stok++; srClear(); v.tpanel.hidden = true; v.bText.classList.remove('on'); v.sr.hidden = true; v.bSearch.classList.remove('on'); applyFeatureSwitches(); VS.bytes = null; VS.canDl = false; VS.name = d.title; v.prev.disabled = true; v.next.disabled = true; v.root.hidden = false; document.body.classList.add('dvw-open'); vMsg('Loading the document\u2026');
+    var fail = function(code){
+      if(tok !== VS.token) return;
+      if(code === 'notPdf' || code === 'notFound' || code === 'unreadable'){ closeViewer(); window.open(d.link, '_blank', 'noopener,noreferrer'); return; }
+      vMsg(code === 'tooBig' ? 'This document is too large to open here.' : code === 'busy' ? 'Many students are reading right now. Please try again in a little while.' : 'The document could not be opened. Please check your internet and try again.');
+    };
+    var chunks = [], parts = 1, idTok = '';
+    var getPart = function(i){
+      var ask = (i === 0 && d.access === 'Premium') ? authToken().then(function(t){ idTok = t; }) : Promise.resolve();
+      return ask.then(function(){ return rawPost({ action: 'siteDocPdf', fid: fid, part: i, idToken: idTok }, 60000); }).then(function(r){
+        if(tok !== VS.token) throw new Error('stop');
+        if(!r || !r.ok){ var e = new Error(r && r.error ? r.error : 'net'); e.info = r && r.info; throw e; }
+        if(i === 0) VS.canDl = r.dl === 'Yes';
+        parts = r.parts || 1; chunks.push(b64Bytes(r.data));
+        if(i + 1 < parts){ vMsg('Loading the document\u2026 part ' + (i + 2) + ' of ' + parts); return getPart(i + 1); }
+      });
+    };
+    Promise.all([pdfLib(), getPart(0)]).then(function(res){
+      var total = 0; chunks.forEach(function(c){ total += c.length; }); var all = new Uint8Array(total), at = 0; chunks.forEach(function(c){ all.set(c, at); at += c.length; });
+      VS.bytes = VS.canDl ? all : null; viewer.dl.hidden = !VS.canDl;
+      return res[0].getDocument({ data: all.slice(0) }).promise;
+    }).then(function(doc){
+      if(tok !== VS.token){ try{ doc.destroy(); }catch(e){} return; }
+      VS.doc = doc; vMsg('Loading the page\u2026'); drawPage();
+    }).catch(function(e){ if(e && e.message === 'stop') return; if(e && (e.message === 'auth' || e.message === 'limit') && tok === VS.token){ showWall(d, e.info, e.message); return; } fail(e && e.message); });
+  }
   function docRow(d, showWhere){
-    var li = el('li', 'docitem'), a = el('a', 'dtitle', d.title); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.appendChild(a);
+    var li = el('li', 'docitem'), a = el('a', 'dtitle', d.title); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    var fid = driveIdOf(d.link);
+    if(fid){   // a Drive document: first-page picture on top, and the title opens it in this page (if it is not a PDF, the link opens as before)
+      li.classList.add('hasthumb');
+      var tb = el('a', 'dthumb'), ti = document.createElement('img'); ti.alt = ''; ti.decoding = 'async'; tb.href = d.link; tb.setAttribute('aria-label', 'Open ' + d.title); tb.appendChild(ti); li.appendChild(tb);
+      var openIt = function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); };
+      a.addEventListener('click', openIt); tb.addEventListener('click', openIt);
+      if(d.image && DRIVE_IMG_RE.test(d.image)) ti.src = d.image; else watchThumb(tb, ti, fid);
+    }
+    li.appendChild(a);
+    if(d.access === 'Premium') li.appendChild(el('span', 'xpill prempill', 'Premium'));
     if(isRecent(d.date)) li.appendChild(el('span', 'xpill newpill', 'New'));
     var bits = [];
     if(showWhere){ var where = [d.section, d.group, d.subgroup].filter(Boolean).join(' \u203A '); if(where) bits.push(where); }

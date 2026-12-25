@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://news.healthloksewa.com https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com; object-src 'none'; frame-src https://health-loksewa.firebaseapp.com; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Past Questions and Answer Keys for Health Exams | Health Loksewa Hub</title>
-<meta name="description" content="Past question papers, answer keys and syllabus posts for Nepal&#x27;s health Loksewa and licence exams, from our news site, each opening the full post.">
+<title>Past Questions for Health Exams | Health Loksewa Hub</title>
+<meta name="description" content="Past papers for Nepal&#x27;s health Loksewa and licence exams. Tap a paper to practise it in the Health Loksewa app.">
 <meta name="theme-color" content="#0A1424">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Health Loksewa Hub">
-<meta property="og:title" content="Past Questions and Answer Keys for Health Exams | Health Loksewa">
-<meta property="og:description" content="Past question papers, answer keys and syllabus posts for Nepal&#x27;s health Loksewa and licence exams, from our news site, each opening the full post.">
+<meta property="og:title" content="Past Questions for Health Exams | Health Loksewa">
+<meta property="og:description" content="Past papers for Nepal&#x27;s health Loksewa and licence exams. Tap a paper to practise it in the Health Loksewa app.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://healthloksewa.com/past-questions.html">
 <meta property="og:url" content="https://healthloksewa.com/past-questions.html">
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="lang.js"></script>
 <script src="member.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Past Questions and Answer Keys for Health Exams | Health Loksewa","description":"Past question papers, answer keys and syllabus posts for Nepal's health Loksewa and licence exams, from our news site, each opening the full post.","url":"https://healthloksewa.com/past-questions.html","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Health Loksewa","url":"https://healthloksewa.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Past Questions for Health Exams | Health Loksewa","description":"Past papers for Nepal's health Loksewa and licence exams. Tap a paper to practise it in the Health Loksewa app.","url":"https://healthloksewa.com/past-questions.html","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Health Loksewa","url":"https://healthloksewa.com/"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -75,8 +75,8 @@
 <section class="pagehero vivid" aria-labelledby="h1">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><i aria-hidden="true">/</i><span aria-current="page">Past questions</span></nav>
-    <h1 id="h1">Past questions and answer keys</h1>
-    <p class="lead">Past question papers, answer keys and syllabus posts from our news site. Each one opens on news.healthloksewa.com.</p>
+    <h1 id="h1">Past questions</h1>
+    <p class="lead">Past papers of every exam, listed here. Tap a paper to practise it in the app. The list is the same as inside the app.</p>
   </div>
 </section>
 <section id="wpNews" class="alt" aria-labelledby="wpn-h" hidden>
@@ -89,26 +89,19 @@
 
 <section id="pqPage" aria-labelledby="pq-h">
   <div class="wrap">
-    <h2 id="pq-h" class="vh">Past questions and answer keys</h2>
-    <div class="toolbar" id="pqCats" role="group" aria-label="Filter by type">
-      <button class="fchip" type="button" data-slug="all" aria-pressed="true">All</button>
-      <button class="fchip" type="button" data-slug="past-questions" aria-pressed="false">Past Questions</button>
-      <button class="fchip" type="button" data-slug="answer-key" aria-pressed="false">Answer Keys</button>
-      <button class="fchip" type="button" data-slug="syllabus" aria-pressed="false">Syllabus</button>
-    </div>
+    <h2 id="pq-h" class="vh">Past papers of every exam</h2>
     <div class="toolbar">
-      <label class="vh" for="pqSearch">Search the posts</label>
+      <label class="vh" for="pqSearch">Search the papers</label>
       <input class="search" id="pqSearch" type="search" placeholder="Search by exam, province or year" maxlength="80" autocomplete="off">
     </div>
     <p class="count" id="pqCount" aria-live="polite"></p>
-    <p id="pqLoading" class="empty">Loading...</p>
-    <ul class="doclist" id="pqList"></ul>
-    <div id="pqEmpty" class="empty" hidden>No post matches. Try another word or type.</div>
-    <div id="pqNone" class="empty" hidden>Past questions will appear here soon.</div>
-    <div class="cta" style="margin-top:22px"><button class="btn btn-ghost" id="pqMore" type="button" hidden>Show more</button></div>
-    <div class="cta" style="margin-top:18px"><a class="btn btn-ghost" href="library.html">Open the Library</a><a class="btn btn-primary" data-app data-go="past" href="index.html#get">Open past questions in the app</a></div>
+    <p id="pqLoading" class="empty">Loading the papers...</p>
+    <div id="pqExams"></div>
+    <div id="pqEmpty" class="empty" hidden>No paper matches. Try another word.</div>
+    <div id="pqNone" class="empty" hidden>Past papers will appear here soon.</div>
+    <div class="cta" style="margin-top:22px"><a class="btn btn-primary" data-app data-go="past" href="index.html#get">Open past questions in the app</a><a class="btn btn-ghost" data-app data-go="syllabus" href="index.html#get">Syllabus in the app</a></div>
     <p class="disclaimer">Question papers belong to the commission that published them. Always check the official source and the official answer key.</p>
-    <noscript><p class="empty">Please turn on JavaScript to see the posts.</p></noscript>
+    <noscript><p class="empty">Please turn on JavaScript to see the papers.</p></noscript>
   </div>
 </section>
 
@@ -139,7 +132,7 @@
 <script src="site.js"></script>
 <script src="texts.js" defer></script>
 <script src="appnav.js" defer></script>
-<script src="pq.js" defer></script>
+<script src="pqapp.js" defer></script>
 <script src="copyguard.js" defer></script>
 </body>
 </html>
