@@ -5566,6 +5566,11 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
     <div class="home-body">
       <div class="section-title">Handbook</div>
       <div class="dash-grid">
+      <a class="dash-card hub-tile t2" href="#" id="goToLibraryFromHub">
+        <div class="dc-icon"><i class="bi bi-collection"></i></div>
+        <div class="dc-label">Library</div>
+        <div class="dc-sub">Books, guidelines &amp; notes</div>
+      </a>
       <a class="dash-card hub-tile t1" href="#" id="goToFormulaFromHub">
         <div class="dc-icon"><i class="bi bi-123"></i></div>
         <div class="dc-label">Formulas</div>
@@ -11984,6 +11989,7 @@ function startTournament(questions, weekKey, minutes){
   if(minutes) secondsLeft = minutes * 60;
 }
 
+safeOn('goToLibraryFromHub', 'click', (e) => { e.preventDefault(); hlLibOpen_(); });
 safeOn('goToFormulaFromHub', 'click', (e) => {
   e.preventDefault();
   showScreen(formulaScreen);
@@ -24828,6 +24834,7 @@ function checkForNotificationDeepLinkAndNavigate(){
     tournament: () => { showScreen(tournamentPostScreen); renderTournamentPosts(); },
     update: () => { showScreen(currentAffairsScreen); renderCurrentAffairs(); },
     handbook: () => { showScreen(studyResourcesScreen); },
+    library: () => { hlLibOpen_(); },
     // v763: the website's PDF tools page opens the PDF Tools list, or one tool (only an id that exists in the tool list is accepted)
     pdftools: () => { hlPdfInit_(); showScreen(pdfToolsScreen); },
     pdftool: () => { const id = (params.get('tool') || '').toLowerCase(); hlPdfInit_(); if(/^[a-z0-9]{2,12}$/.test(id) && Array.isArray(HL_PDF_TOOLS_) && HL_PDF_TOOLS_.some(t => t.id === id)){ hlPdfOpenTool_(id); } else { showScreen(pdfToolsScreen); } },
@@ -32773,23 +32780,49 @@ function hlRdrClose_(){
   try{ if(HL_RDR_.doc) HL_RDR_.doc.destroy(); }catch(e){} HL_RDR_.doc = null;
   d.classList.remove('on'); document.body.style.overflow = '';
 }
+// v776: same speed as the website: a copy of a FREE document is also kept on this device for 6 hours (Premium documents are never kept)
+function hlRdrKeep_(row){ try{ return !/prem/i.test([row.Access, row.access, row.Premium, row.IsPremium, row.Plan, row.Tier].join(' ')); }catch(e){ return false; } }
+async function hlRdrDiskGet_(key){
+  try{
+    if(!('caches' in window)) return null;
+    const c = await caches.open('hl-docs-v1'), r = await c.match('/hl-doc/' + encodeURIComponent(key)); if(!r) return null;
+    if(Date.now() - (+r.headers.get('x-hl-at') || 0) > 6 * 3600e3) return null;
+    return new Uint8Array(await r.arrayBuffer());
+  }catch(e){ return null; }
+}
+async function hlRdrDiskPut_(key, buf){
+  try{
+    if(!('caches' in window) || !buf || buf.length > 12e6) return;
+    const c = await caches.open('hl-docs-v1'); await c.put('/hl-doc/' + encodeURIComponent(key), new Response(buf, { headers: { 'content-type': 'application/pdf', 'x-hl-at': String(Date.now()) } }));
+    const ks = await c.keys(); for(let i = 0; i < ks.length - 8; i++) await c.delete(ks[i]);
+  }catch(e){}
+}
 async function hlRdrBytes_(kind, row){
   const key = kind + ':' + row.Id;
   if(HL_RDR_.cache[key]) return HL_RDR_.cache[key];
-  let parts = 1, buf = null, off = 0;
+  const keep = hlRdrKeep_(row);
+  if(keep){ const hit = await hlRdrDiskGet_(key); if(hit && hit.length > 100){ HL_RDR_.cache[key] = hit; HL_RDR_.order.push(key); return hit; } }
+  let parts = 1, buf = null, off = 0; const chunks = [];
   for(let p = 0; p < parts; p++){
     let d = null;
     try{
-      hlRdrMsg_(parts > 1 ? 'Loading… part ' + (p + 1) + ' of ' + parts : 'Loading…');
-      const res = await postJsonWithTimeout({ action: 'secondPaperPdf', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), kind: kind, id: String(row.Id || ''), part: p }, 60000);
+      hlRdrMsg_(parts > 1 ? 'Opening… part ' + (p + 1) + ' of ' + parts : 'Opening…');
+      const tok = (window.getAiAuthToken ? await window.getAiAuthToken() : '');
+      const body = kind === 'siteDoc' ? { action: 'siteDocPdf', fid: String(row.Id || ''), part: p, idToken: tok } : { action: 'secondPaperPdf', idToken: tok, kind: kind, id: String(row.Id || ''), part: p };
+      const res = await postJsonWithTimeout(body, 60000);
       d = await res.json();
     }catch(e){ throw new Error('net'); }
     if(!d || d.ok !== true || typeof d.data !== 'string') throw new Error((d && d.error) || 'fail');
+    if(kind === 'siteDoc'){   // v777: Library documents (same files as the website Library)
+      parts = Math.max(1, d.parts | 0); const bn = atob(d.data), u = new Uint8Array(bn.length); for(let i = 0; i < bn.length; i++) u[i] = bn.charCodeAt(i); chunks.push(u); continue;
+    }
     if(p === 0){ parts = Math.max(1, d.parts | 0); buf = new Uint8Array(d.size | 0); }
     const bin = atob(d.data); if(off + bin.length > buf.length) throw new Error('fail');
     for(let i = 0; i < bin.length; i++) buf[off + i] = bin.charCodeAt(i);
     off += bin.length;
   }
+  if(kind === 'siteDoc'){ let tot = 0; chunks.forEach(c => { tot += c.length; }); buf = new Uint8Array(tot); let at = 0; chunks.forEach(c => { buf.set(c, at); at += c.length; }); }
+  if(keep) hlRdrDiskPut_(key, buf);
   HL_RDR_.cache[key] = buf; HL_RDR_.order.push(key);
   while(HL_RDR_.order.length > 2){ delete HL_RDR_.cache[HL_RDR_.order.shift()]; }
   return buf;
@@ -32821,6 +32854,96 @@ async function hlRdrOpen_(kind, row, title){
     if(code === 'auth'){ alert('Please close the app completely and open it again, then try once more.'); return true; }
     return false;
   }
+}
+
+// ======================================================================
+// v777: LIBRARY in the app (same documents as the website Library). Whatever the owner adds to Admin > Site Documents shows here AND on the website.
+// Categories: the 7 exams (always) + the owner's extra ones from App Settings > library_categories (for example Books, Guidelines).
+// ======================================================================
+const HL_LIB_ = { docs: null, extra: ['Books', 'Guidelines'], sel: 'All', q: '', shown: 30, built: false };
+const HL_LIB_EXAMS_ = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
+const HL_LIB_XC_ = ['#B45309','#9333EA','#BE123C','#0891B2','#4D7C0F','#C2410C'];
+function hlLibClean_(list){
+  const out = [], ok = u => /^https:\/\//i.test(String(u || ''));
+  (Array.isArray(list) ? list : []).slice(0, 1000).forEach(it => {
+    if(!it || typeof it !== 'object' || !it.title || !ok(it.link)) return;
+    const m = String(it.link).match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d|open\?[^#]*\bid=|uc\?[^#]*\bid=)\/?([A-Za-z0-9_-]{15,80})/);
+    out.push({ title: String(it.title).slice(0, 160), link: String(it.link), fid: m ? m[1] : '', section: String(it.section || 'Library').slice(0, 40), group: String(it.group || '').slice(0, 60), subgroup: String(it.subgroup || '').slice(0, 60), note: String(it.note || '').slice(0, 200), premium: it.access === 'Premium' });
+  });
+  return out;
+}
+function hlLibCats_(d){
+  if(d._cs) return d._cs;
+  const t = [d.title, d.section, d.group, d.subgroup].join(' '), tl = t.toLowerCase(), r = [];
+  const lh = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i.test(t), lb = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i.test(t);
+  if(lh) r.push('hal'); if(lb) r.push('bph');
+  if(!lh && !lb) HL_LIB_EXAMS_.forEach(x => { if(x[2] && x[2].test(t)) r.push(x[0]); });
+  HL_LIB_.extra.forEach(n => { if(tl.indexOf(n.toLowerCase()) !== -1) r.push('x:' + n); });
+  if(!r.length) r.push('oth');
+  return (d._cs = r);
+}
+function hlLibBuild_(){
+  if(HL_LIB_.built) return; HL_LIB_.built = true;
+  const st = document.createElement('style');
+  st.textContent = '#hlLibScreen .hl-lib-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}#hlLibScreen .hl-lib-chip{--c:#0F766E;font:inherit;font-weight:700;font-size:13px;padding:7px 12px 7px 24px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 45%,#CBD5E1);background:#fff;color:#0B1F3A;position:relative;cursor:pointer}#hlLibScreen .hl-lib-chip::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c)}#hlLibScreen .hl-lib-chip[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}#hlLibScreen .hl-lib-chip[aria-pressed="true"]::before{background:#fff}#hlLibScreen .hl-lib-q{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid #CBD5E1;font:inherit;font-size:14px}#hlLibScreen .hl-lib-list{display:grid;gap:10px;grid-template-columns:1fr}#hlLibScreen .hl-lib-card{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid #E2E8F0;border-top:4px solid var(--c,#0F766E);background:#fff;color:#0B1F3A;cursor:pointer;overflow-wrap:anywhere}#hlLibScreen .hl-lib-card b{font-size:14.5px;line-height:1.35}#hlLibScreen .hl-lib-card span{font-size:12px;color:#475569}#hlLibScreen .hl-lib-prem{align-self:flex-start;font-size:11px;font-weight:800;color:#92400E;background:#FEF3C7;border-radius:99px;padding:2px 8px}';
+  document.head.appendChild(st);
+  const sc = document.createElement('div'); sc.className = 'screen'; sc.id = 'hlLibScreen';
+  sc.innerHTML = '<div class="back-link" data-back="studyResources">← Back</div><div class="home-body"><div class="section-title">Library</div><div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">Syllabus, books, guidelines and notes. New documents appear here as soon as they are added.</div><input class="hl-lib-q" id="hlLibQ" type="search" placeholder="Search title, group or note" autocomplete="off"><div class="hl-lib-chips" id="hlLibChips" role="group" aria-label="Category"></div><div id="hlLibCount" style="font-size:12.5px;color:var(--ink-soft);margin:2px 0 8px;"></div><div class="hl-lib-list" id="hlLibList"></div><button class="btn-secondary" id="hlLibMore" type="button" style="display:none;margin:12px 0;">Show more</button></div>';
+  secondPaperScreen.parentNode.appendChild(sc);
+  try{ ALL_SCREENS.push(sc); SCREEN_BY_KEY.library = sc; }catch(e){}
+  document.getElementById('hlLibQ').addEventListener('input', e => { HL_LIB_.q = String(e.target.value || '').slice(0, 80); HL_LIB_.shown = 30; hlLibDraw_(); });
+  document.getElementById('hlLibMore').addEventListener('click', () => { HL_LIB_.shown += 30; hlLibDraw_(); });
+}
+function hlLibChips_(){
+  const box = document.getElementById('hlLibChips'); if(!box) return; box.textContent = '';
+  const have = {}; (HL_LIB_.docs || []).forEach(d => { d._cs = null; });
+  (HL_LIB_.docs || []).forEach(d => hlLibCats_(d).forEach(k => { have[k] = 1; }));
+  const cs = [['All', 'All', '#0F766E']]; HL_LIB_EXAMS_.forEach(x => cs.push([x[0], x[1], x[3]]));
+  HL_LIB_.extra.forEach((n, i) => cs.push(['x:' + n, n, HL_LIB_XC_[i % HL_LIB_XC_.length]])); if(have.oth) cs.push(['oth', 'Others', '#475569']);
+  cs.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-chip'; b.textContent = x[1]; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', HL_LIB_.sel === x[0] ? 'true' : 'false'); b.addEventListener('click', () => { HL_LIB_.sel = x[0]; HL_LIB_.shown = 30; box.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === b ? 'true' : 'false')); hlLibDraw_(); }); box.appendChild(b); });
+}
+function hlLibDraw_(){
+  const list = document.getElementById('hlLibList'), cnt = document.getElementById('hlLibCount'), more = document.getElementById('hlLibMore'); if(!list) return;
+  list.textContent = '';
+  if(!HL_LIB_.docs){ cnt.textContent = 'Loading…'; more.style.display = 'none'; return; }
+  const q = HL_LIB_.q.toLowerCase();
+  const res = HL_LIB_.docs.filter(d => (HL_LIB_.sel === 'All' || hlLibCats_(d).indexOf(HL_LIB_.sel) !== -1) && (!q || [d.title, d.section, d.group, d.subgroup, d.note].join(' ').toLowerCase().indexOf(q) !== -1));
+  res.slice(0, HL_LIB_.shown).forEach(d => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-card';
+    const t = document.createElement('b'); t.textContent = d.title; b.appendChild(t);
+    const m = document.createElement('span'); m.textContent = [d.section, d.group, d.subgroup].filter(Boolean).join(' › '); b.appendChild(m);
+    if(d.premium){ const p = document.createElement('span'); p.className = 'hl-lib-prem'; p.textContent = 'Premium'; b.appendChild(p); }
+    b.addEventListener('click', () => hlLibOpenDoc_(d, b));
+    list.appendChild(b);
+  });
+  cnt.textContent = res.length ? 'Showing ' + Math.min(res.length, HL_LIB_.shown) + ' of ' + res.length + (res.length === 1 ? ' document' : ' documents') : 'No documents here yet. New ones appear automatically.';
+  more.style.display = res.length > HL_LIB_.shown ? '' : 'none';
+}
+async function hlLibOpenDoc_(d, btn){
+  if(!d.fid){ window.open(d.link, '_blank', 'noopener'); return; }
+  if(d.premium){
+    let prem = false; try{ const a = window.getAccessStatus ? await window.getAccessStatus() : null; prem = !!(a && a.isPremium); }catch(e){}
+    if(!prem){ alert('This is a Premium document. Open Profile, then Premium, to read it.'); return; }
+  }
+  const old = btn ? btn.style.opacity : ''; if(btn) btn.style.opacity = '.6';
+  let ok = false; try{ ok = await hlRdrOpen_('siteDoc', { Id: d.fid, Access: d.premium ? 'Premium' : 'Free' }, d.title); }catch(e){}
+  if(btn) btn.style.opacity = old;
+  if(!ok){ if(d.premium) alert('This Premium document could not be opened. Please check your Premium and try again.'); else window.open(d.link, '_blank', 'noopener'); }
+}
+async function hlLibOpen_(){
+  hlLibBuild_(); showScreen(document.getElementById('hlLibScreen'));
+  let cached = null; try{ cached = JSON.parse(localStorage.getItem('hl_cache_sitedocs') || 'null'); }catch(e){}
+  try{ const c = JSON.parse(localStorage.getItem('hl_cache_libcats') || 'null'); if(Array.isArray(c) && c.length) HL_LIB_.extra = c; }catch(e){}
+  if(cached && Array.isArray(cached) && !HL_LIB_.docs){ HL_LIB_.docs = hlLibClean_(cached); hlLibChips_(); }
+  hlLibDraw_();
+  const get = u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); return fetch(SHEET_API_URL + u, { signal: c.signal }).then(r => r.json()).finally(() => clearTimeout(t)); };
+  try{
+    const [sd, cfg] = await Promise.all([get('?action=siteDocuments').catch(() => null), get('?action=appSettings').catch(() => null)]);
+    if(cfg && typeof cfg.library_categories === 'string'){ const ex = cfg.library_categories.split(',').map(x => x.trim().slice(0, 30)).filter(Boolean).slice(0, 12); HL_LIB_.extra = ex; try{ localStorage.setItem('hl_cache_libcats', JSON.stringify(ex)); }catch(e){} }
+    if(sd && Array.isArray(sd.docs)){ HL_LIB_.docs = hlLibClean_(sd.docs); try{ localStorage.setItem('hl_cache_sitedocs', JSON.stringify(sd.docs.slice(0, 300))); }catch(e){} }
+    else if(!HL_LIB_.docs) HL_LIB_.docs = [];
+  }catch(e){ if(!HL_LIB_.docs) HL_LIB_.docs = []; }
+  hlLibChips_(); hlLibDraw_();
 }
 function hlSpOpenPdf_(title, link, backScreen){
   const url = hlSpUrl_(link);
@@ -33532,7 +33655,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v775'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v777'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',

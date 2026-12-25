@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pho-loksewa-v775';
+const CACHE_NAME = 'pho-loksewa-v777';
 const FILES_TO_CACHE = [
   './index.html',
   './manifest.json',
@@ -68,7 +68,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== 'hl-docs-v1').map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
