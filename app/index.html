@@ -9489,6 +9489,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
 
   window.updateAuthUI = updateAuthUI; // exposed so the classic script's notification-gate button handlers can resume the auth flow once answered
   onAuthStateChanged(auth, (user) => {
+    try{ if(user && user.email) localStorage.setItem('hl_last_email', user.email); }catch(e){}   // v775: lets Google sign-in go straight to the same account
     // Shared phones (Oct 2026): when a DIFFERENT account (or nobody) is signed in than before, the previous student's AI chat is cleared
     // from the screen and from memory, so the next student never sees it. (The first call of a session just records who is signed in.)
     const uidNow = user ? user.uid : null;
@@ -9581,6 +9582,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
       return;
     }
     const provider = new GoogleAuthProvider();
+    try{ const hh = localStorage.getItem('hl_last_email'); if(hh) provider.setCustomParameters({ login_hint: hh }); }catch(e){}   // v775: no account list when this phone already used one
     try{
       if(window.hlMarkLogin_) window.hlMarkLogin_(); const result = await signInWithPopup(auth, provider);
       clearLoginError();
@@ -24807,6 +24809,12 @@ function checkForNotificationDeepLinkAndNavigate(){
     practice: () => { showScreen(practiceScreen); },
     mock: () => { showScreen(mockPostScreen); renderMockPosts(); },
     past: () => { showScreen(pastQuestionsPostScreen); renderPastQuestionsPosts(); },
+    // v773: the website's Past questions page opens ONE exam's paper list (an unknown or not-ready exam opens the exam list instead)
+    pastexam: () => {
+      const pp = (typeof PAST_QUESTIONS_POSTS !== 'undefined' && Array.isArray(PAST_QUESTIONS_POSTS)) ? PAST_QUESTIONS_POSTS.find(p => p.key === examKey) : null;
+      if(pp && pp.ready){ currentMcqPost = pp.key; showScreen(pastQuestionsYearScreen); loadPastQuestionsList(pp.key); }
+      else { showScreen(pastQuestionsPostScreen); renderPastQuestionsPosts(); }
+    },
     premium: () => { premiumBackTarget = homeScreen; showScreen(upgradeScreen); renderPremiumStatus(); },
     second: () => { Promise.resolve(hlSpOpen_()).catch(() => {}); },
     rapid: () => { showScreen(rapidFireScreen); renderRapidFireModes(); },
@@ -32597,7 +32605,7 @@ function hlRdrCss_(){
     '#hlRdr .rd-stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;text-align:center;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '#hlRdr canvas{display:inline-block;max-width:none;background:#fff;box-shadow:0 4px 0 rgba(15,23,42,.12),0 10px 24px rgba(15,23,42,.25);border-radius:4px}' +
     '#hlRdr .rd-msg{position:absolute;left:0;right:0;top:35%;padding:0 24px;font-weight:800;font-size:16px;color:inherit}#hlRdr .rd-note{flex:none;text-align:center;font-size:12px;padding:4px;background:#0A1424;color:#9fb0c8}' +
-    '#hlRdr.t-soft{background:#E8DFC8;color:#3b2f1a}#hlRdr.t-soft canvas{filter:sepia(.45) saturate(.9) brightness(.96)}#hlRdr.t-dark{background:#0E1217;color:#dbe4f0}#hlRdr.t-dark canvas{filter:invert(.92) hue-rotate(180deg)}';
+    '#hlRdr .rd-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}#hlRdr .rd-top{flex:0 0 auto;min-width:200px}#hlRdr .rd-grp{flex:0 0 auto}#hlRdr .rd-sr{flex:none;display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:#0A1424;color:#fff}#hlRdr .rd-sr.on{display:flex}#hlRdr .rd-sr input{flex:1 1 140px;width:auto;min-width:0;text-align:left;padding:0 10px}#hlRdr .rd-sr span{font-size:13px;font-weight:700}#hlRdr #rdSv{position:absolute;pointer-events:none}#hlRdr .rd-tx{display:none;max-width:720px;margin:0 auto;background:#fff;color:#0A1424;border-radius:12px;padding:16px 18px;text-align:left;font-size:18px;line-height:1.8}#hlRdr .rd-tx p{margin:0 0 .9em}#hlRdr.t-soft .rd-tx{background:#F4ECD8;color:#3b2f1a}#hlRdr.t-dark .rd-tx{background:#111827;color:#E5E7EB}#hlRdr button.sel2,#hlRdr button[aria-pressed=true]{background:#1D4ED8}#hlRdr.t-soft{background:#E8DFC8;color:#3b2f1a}#hlRdr.t-soft canvas{filter:sepia(.45) saturate(.9) brightness(.96)}#hlRdr.t-dark{background:#0E1217;color:#dbe4f0}#hlRdr.t-dark canvas{filter:invert(.92) hue-rotate(180deg)}';
   document.head.appendChild(st);
 }
 function hlRdrBuild_(){
@@ -32605,10 +32613,12 @@ function hlRdrBuild_(){
   const d = document.createElement('div'); d.id = 'hlRdr'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'PDF reader');
   d.innerHTML = '<div class="rd-bar"><div class="rd-top"><button type="button" id="rdClose" aria-label="Close the reader">←</button><div class="rd-title" id="rdTitle"></div><button type="button" id="rdFull" aria-label="Full screen">⛶</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdPrev" aria-label="Previous page">‹</button><input id="rdNum" type="text" inputmode="numeric" aria-label="Page number" value="1"><span class="rd-of" id="rdOf">/ 1</span><button type="button" id="rdNext" aria-label="Next page">›</button></div>' +
+    '<div class="rd-grp" id="rdGf"><button type="button" id="rdSr" aria-label="Search in this PDF" aria-pressed="false">Search</button><button type="button" id="rdTx" aria-label="Text view" aria-pressed="false">Text</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdZo" aria-label="Zoom out">−</button><span class="rd-zv" id="rdZv">100%</span><button type="button" id="rdZi" aria-label="Zoom in">+</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdHl" aria-label="Highlighter" aria-pressed="false">✎</button><button type="button" id="rdHc" aria-label="Highlighter colour">●</button><button type="button" id="rdHu" aria-label="Undo last highlight">↶</button><button type="button" id="rdHx" aria-label="Clear highlights on this page">✕</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdTl" aria-label="Light colours">☀</button><button type="button" id="rdTs" aria-label="Soft colours">▣</button><button type="button" id="rdTd" aria-label="Dark colours">☾</button></div></div>' +
-    '<div class="rd-stage" id="rdStage"><canvas id="rdCanvas"></canvas><canvas id="rdInk"></canvas><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
+    '<div class="rd-sr" id="rdSrRow"><input id="rdQ" type="search" maxlength="80" placeholder="Find a word or phrase" aria-label="Find in this PDF"><button type="button" id="rdQg">Find</button><button type="button" id="rdQp" aria-label="Previous match">‹</button><button type="button" id="rdQn" aria-label="Next match">›</button><span id="rdQc" aria-live="polite"></span></div>' +
+    '<div class="rd-stage" id="rdStage"><canvas id="rdCanvas"></canvas><canvas id="rdSv"></canvas><canvas id="rdInk"></canvas><div class="rd-tx" id="rdTxBox"></div><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
   document.body.appendChild(d);
   const $ = id => document.getElementById(id);
   $('rdClose').addEventListener('click', hlRdrClose_);
@@ -32632,6 +32642,16 @@ function hlRdrBuild_(){
   ink.addEventListener('pointermove', e => { if(!curSt) return; e.preventDefault(); const q = ipos(e), l = curSt.p[curSt.p.length - 1]; if(Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.002 && curSt.p.length < 3000){ curSt.p.push(q); hlRdrInkDraw_(); } });
   const inkEnd = () => { if(curSt){ curSt = null; hlRdrInkSave_(); } };
   ink.addEventListener('pointerup', inkEnd); ink.addEventListener('pointercancel', inkEnd);
+  // v774: text search, text view and Admin switches for every reader feature
+  $('rdSr').addEventListener('click', () => { const row = $('rdSrRow'), on = !row.classList.contains('on'); row.classList.toggle('on', on); $('rdSr').setAttribute('aria-pressed', on ? 'true' : 'false'); if(on) $('rdQ').focus(); else hlRdrSrClear_(); });
+  const qRun = () => hlRdrSrRun_($('rdQ').value);
+  $('rdQg').addEventListener('click', qRun); $('rdQn').addEventListener('click', () => hlRdrSrGo_(1)); $('rdQp').addEventListener('click', () => hlRdrSrGo_(-1));
+  $('rdQ').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); if(HL_RDR_.q === $('rdQ').value.trim() && (HL_RDR_.matches || []).length) hlRdrSrGo_(e.shiftKey ? -1 : 1); else qRun(); } });
+  $('rdTx').addEventListener('click', () => { HL_RDR_.txOn = !HL_RDR_.txOn; $('rdTx').setAttribute('aria-pressed', HL_RDR_.txOn ? 'true' : 'false'); hlRdrTextView_(); });
+  const off = k => /^(no|off|false|0)$/i.test(String(hlSetting_(k, 'Yes') || '').trim());
+  if(off('reader_search')){ $('rdSr').style.display = 'none'; } if(off('reader_textview')){ $('rdTx').style.display = 'none'; }
+  if(off('reader_highlighter')){ ['rdHl', 'rdHc', 'rdHu', 'rdHx'].forEach(i => { $(i).style.display = 'none'; }); }
+  if(off('reader_theme')){ ['rdTl', 'rdTs', 'rdTd'].forEach(i => { $(i).style.display = 'none'; }); }
   const stage = $('rdStage');
   stage.addEventListener('touchstart', e => { if(e.touches.length === 1){ HL_RDR_.sx = e.touches[0].clientX; HL_RDR_.sy = e.touches[0].clientY; } }, { passive: true });
   stage.addEventListener('touchend', e => {
@@ -32673,6 +32693,62 @@ function hlRdrInkDraw_(){
   const c = ink.getContext('2d'); c.clearRect(0, 0, ink.width, ink.height); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 0.38; c.lineWidth = Math.max(8, ink.width * 0.028);
   ((HL_RDR_.marks || {})[HL_RDR_.page] || []).forEach(st => { if(!st.p.length) return; c.strokeStyle = st.c; c.beginPath(); c.moveTo(st.p[0][0] * ink.width, st.p[0][1] * ink.height); if(st.p.length === 1) c.lineTo(st.p[0][0] * ink.width + 0.1, st.p[0][1] * ink.height); for(let i = 1; i < st.p.length; i++) c.lineTo(st.p[i][0] * ink.width, st.p[i][1] * ink.height); c.stroke(); });
 }
+// v774: text of a page, search with highlighted matches, and a plain text view
+function hlRdrPageText_(n){
+  const H = HL_RDR_; if(!H.tx) H.tx = {}; if(H.tx[n]) return Promise.resolve(H.tx[n]);
+  return H.doc.getPage(n).then(pg => pg.getTextContent()).then(tc => {
+    const items = [], starts = []; let str = '';
+    (tc.items || []).forEach(it => { if(typeof it.str !== 'string') return; starts.push(str.length); items.push(it); str += it.str + (it.hasEOL ? ' ' : ''); });
+    return (H.tx[n] = { items, starts, str, low: str.toLowerCase() });
+  });
+}
+function hlRdrSrClear_(){ HL_RDR_.matches = []; HL_RDR_.mi = -1; HL_RDR_.q = ''; HL_RDR_.stok = (HL_RDR_.stok || 0) + 1; const c = document.getElementById('rdQc'); if(c) c.textContent = ''; hlRdrSrDraw_(); }
+function hlRdrSrDraw_(){
+  const cv = document.getElementById('rdCanvas'), sv = document.getElementById('rdSv'); if(!cv || !sv) return;
+  if(sv.width !== cv.width || sv.height !== cv.height){ sv.width = cv.width; sv.height = cv.height; }
+  sv.style.width = cv.style.width; sv.style.height = cv.style.height; sv.style.left = cv.offsetLeft + 'px'; sv.style.top = cv.offsetTop + 'px';
+  const c = sv.getContext('2d'); c.clearRect(0, 0, sv.width, sv.height);
+  const H = HL_RDR_, pd = H.tx && H.tx[H.page]; if(!H.matches || !H.matches.length || !H.vp || H.vpPage !== H.page || !pd) return;
+  H.matches.forEach((m, mi) => {
+    if(m.p !== H.page) return; c.fillStyle = mi === H.mi ? 'rgba(249,115,22,.55)' : 'rgba(250,204,21,.5)';
+    pd.items.forEach((it, i) => {
+      const st = pd.starts[i], en = st + it.str.length; if(!it.str.length || en <= m.s || st >= m.e) return;
+      const tr = it.transform, h = it.height || Math.hypot(tr[2], tr[3]) || 10, a = Math.max(m.s, st) - st, b = Math.min(m.e, en) - st, w = it.width || 0;
+      const r = H.vp.convertToViewportRectangle([tr[4] + w * a / it.str.length, tr[5] - h * 0.2, tr[4] + w * b / it.str.length, tr[5] + h * 0.85]);
+      c.fillRect(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.abs(r[2] - r[0]), Math.abs(r[3] - r[1]));
+    });
+  });
+}
+function hlRdrSrGo_(d){
+  const H = HL_RDR_; if(!H.matches || !H.matches.length) return; H.mi = (H.mi + d + H.matches.length) % H.matches.length;
+  document.getElementById('rdQc').textContent = (H.mi + 1) + ' of ' + H.matches.length; const m = H.matches[H.mi];
+  if(m.p !== H.page) hlRdrGo_(m.p); else hlRdrSrDraw_();
+}
+function hlRdrSrRun_(q){
+  const H = HL_RDR_, c = document.getElementById('rdQc'); q = String(q || '').trim().slice(0, 80); hlRdrSrClear_(); if(!q || !H.doc) return;
+  H.q = q; const low = q.toLowerCase(), tk = ++H.stok, n = H.doc.numPages, out = []; let p = 0, none = 0;
+  const step = () => {
+    if(tk !== H.stok) return;
+    if(p >= n){ H.matches = out; H.mi = -1; if(!out.length){ c.textContent = none === n ? 'No searchable text (this PDF is a scan).' : 'No match'; return; } hlRdrSrGo_(1); return; }
+    p++; c.textContent = 'Searching ' + p + ' / ' + n + '…';
+    hlRdrPageText_(p).then(pd => { if(!pd.str.trim()) none++; let at = 0, i; while(out.length < 500 && (i = pd.low.indexOf(low, at)) !== -1){ out.push({ p, s: i, e: i + low.length }); at = i + Math.max(1, low.length); } step(); }, () => step());
+  };
+  step();
+}
+function hlRdrTextView_(){
+  const H = HL_RDR_, box = document.getElementById('rdTxBox'), cv = document.getElementById('rdCanvas'), ink = document.getElementById('rdInk'), sv = document.getElementById('rdSv'); if(!box) return;
+  const on = !!H.txOn; box.style.display = on ? 'block' : 'none'; [cv, ink, sv].forEach(x => { x.style.display = on ? 'none' : ''; });
+  if(!on || !H.doc) { if(!on) hlRdrDraw_(); return; }
+  box.textContent = '';
+  hlRdrPageText_(H.page).then(pd => {
+    if(!H.txOn) return; box.textContent = '';
+    if(!pd.str.trim()){ const p = document.createElement('p'); p.textContent = 'This page has no text that can be shown (it is a picture or scan). Switch back to the page view.'; box.appendChild(p); return; }
+    const paras = []; let cur = '';
+    pd.items.forEach(it => { cur += it.str; if(it.hasEOL){ cur += ' '; if(/[.?!:;\u0964]\s*$/.test(cur) && cur.length > 40){ paras.push(cur.trim()); cur = ''; } } });
+    if(cur.trim()) paras.push(cur.trim());
+    paras.forEach(t => { const p = document.createElement('p'); p.textContent = t.replace(/\s+/g, ' '); box.appendChild(p); });
+  });
+}
 async function hlRdrDraw_(){
   const doc = HL_RDR_.doc; if(!doc) return;
   const run = ++HL_RDR_.run, n = HL_RDR_.page;
@@ -32684,10 +32760,10 @@ async function hlRdrDraw_(){
     const stage = document.getElementById('rdStage'), base = page.getViewport({ scale: 1 });
     const fit = Math.min(900, Math.max(120, stage.clientWidth - 24)) / base.width, vp = page.getViewport({ scale: fit * HL_RDR_.zoom });
     const dpr = Math.min(window.devicePixelRatio || 1, 2), cv = document.getElementById('rdCanvas'), ctx = cv.getContext('2d');
-    const rv = page.getViewport({ scale: fit * HL_RDR_.zoom * dpr });
+    const rv = page.getViewport({ scale: fit * HL_RDR_.zoom * dpr }); HL_RDR_.vp = rv; HL_RDR_.vpPage = n;
     cv.width = Math.floor(rv.width); cv.height = Math.floor(rv.height); cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
     const task = page.render({ canvasContext: ctx, viewport: rv }); HL_RDR_.task = task;
-    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); hlRdrInkDraw_(); }
+    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); hlRdrInkDraw_(); if((HL_RDR_.matches || []).length) hlRdrPageText_(n).then(() => { if(run === HL_RDR_.run) hlRdrSrDraw_(); }); if(HL_RDR_.txOn) hlRdrTextView_(); }
   }catch(e){ if(e && e.name === 'RenderingCancelledException') return; hlRdrMsg_('This page could not be drawn.'); }
 }
 function hlRdrClose_(){
@@ -32724,6 +32800,7 @@ async function hlRdrOpen_(kind, row, title){
   hlRdrBuild_();
   const d = document.getElementById('hlRdr'); let th = 'light'; try{ th = localStorage.getItem('hl_rdr_theme') || 'light'; }catch(e){}
   HL_RDR_.key = kind + ':' + row.Id; hlRdrInkLoad_(); HL_RDR_.hOn = false; try{ document.getElementById('rdHl').setAttribute('aria-pressed', 'false'); document.getElementById('rdInk').classList.remove('on'); }catch(e){} HL_RDR_.doc = null; HL_RDR_.page = 1; HL_RDR_.total = 0; HL_RDR_.zoom = 1; hlRdrZoom_(1); hlRdrTheme_(th);
+  HL_RDR_.tx = {}; HL_RDR_.txOn = false; hlRdrSrClear_(); try{ document.getElementById('rdTx').setAttribute('aria-pressed', 'false'); document.getElementById('rdTxBox').style.display = 'none'; ['rdCanvas', 'rdInk', 'rdSv'].forEach(i => { const x = document.getElementById(i); x.style.display = ''; }); document.getElementById('rdSrRow').classList.remove('on'); document.getElementById('rdSr').setAttribute('aria-pressed', 'false'); document.getElementById('rdQ').value = ''; }catch(e){}
   document.getElementById('rdTitle').textContent = title || 'PDF';
   const cv = document.getElementById('rdCanvas'); cv.width = 1; cv.height = 1; cv.style.width = '0px'; cv.style.height = '0px';
   document.getElementById('rdNum').value = '1'; document.getElementById('rdOf').textContent = '/ 1';
@@ -33455,7 +33532,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v772'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v775'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
