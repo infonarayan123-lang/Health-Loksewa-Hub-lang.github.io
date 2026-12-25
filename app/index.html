@@ -32587,7 +32587,8 @@ const HL_RDR_ = { doc: null, page: 1, total: 0, zoom: 1, theme: 'light', key: ''
 function hlRdrCss_(){
   if(document.getElementById('hlRdrCss')) return;
   const st = document.createElement('style'); st.id = 'hlRdrCss';
-  st.textContent = '#hlRdr{position:fixed;inset:0;z-index:20000;display:none;flex-direction:column;background:#E9EEF4;color:#0A1424;font-family:inherit}#hlRdr.on{display:flex}' +
+  st.textContent = '#hlRdr .rd-stage{position:relative}#hlRdr #rdInk{position:absolute;pointer-events:none;touch-action:auto}#hlRdr #rdInk.on{pointer-events:auto;touch-action:none;cursor:crosshair}#hlRdr #rdHl[aria-pressed=true]{background:#FACC15;color:#0A1424}' +
+    '#hlRdr{position:fixed;inset:0;z-index:20000;display:none;flex-direction:column;background:#E9EEF4;color:#0A1424;font-family:inherit}#hlRdr.on{display:flex}' +
     '#hlRdr .rd-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#0A1424;color:#fff}' +
     '#hlRdr .rd-top{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0}#hlRdr .rd-title{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#hlRdr .rd-grp{display:flex;align-items:center;gap:4px;padding:3px;border:1.5px solid rgba(255,255,255,.28);border-radius:12px}' +
@@ -32605,8 +32606,9 @@ function hlRdrBuild_(){
   d.innerHTML = '<div class="rd-bar"><div class="rd-top"><button type="button" id="rdClose" aria-label="Close the reader">←</button><div class="rd-title" id="rdTitle"></div><button type="button" id="rdFull" aria-label="Full screen">⛶</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdPrev" aria-label="Previous page">‹</button><input id="rdNum" type="text" inputmode="numeric" aria-label="Page number" value="1"><span class="rd-of" id="rdOf">/ 1</span><button type="button" id="rdNext" aria-label="Next page">›</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdZo" aria-label="Zoom out">−</button><span class="rd-zv" id="rdZv">100%</span><button type="button" id="rdZi" aria-label="Zoom in">+</button></div>' +
+    '<div class="rd-grp"><button type="button" id="rdHl" aria-label="Highlighter" aria-pressed="false">✎</button><button type="button" id="rdHc" aria-label="Highlighter colour">●</button><button type="button" id="rdHu" aria-label="Undo last highlight">↶</button><button type="button" id="rdHx" aria-label="Clear highlights on this page">✕</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdTl" aria-label="Light colours">☀</button><button type="button" id="rdTs" aria-label="Soft colours">▣</button><button type="button" id="rdTd" aria-label="Dark colours">☾</button></div></div>' +
-    '<div class="rd-stage" id="rdStage"><canvas id="rdCanvas"></canvas><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
+    '<div class="rd-stage" id="rdStage"><canvas id="rdCanvas"></canvas><canvas id="rdInk"></canvas><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
   document.body.appendChild(d);
   const $ = id => document.getElementById(id);
   $('rdClose').addEventListener('click', hlRdrClose_);
@@ -32619,6 +32621,17 @@ function hlRdrBuild_(){
   $('rdTl').addEventListener('click', () => hlRdrTheme_('light')); $('rdTs').addEventListener('click', () => hlRdrTheme_('soft')); $('rdTd').addEventListener('click', () => hlRdrTheme_('dark'));
   $('rdFull').addEventListener('click', () => { try{ if(document.fullscreenElement) document.exitFullscreen(); else if(d.requestFullscreen) d.requestFullscreen(); }catch(e){} });
   $('rdCanvas').addEventListener('contextmenu', e => e.preventDefault());
+  // v772: highlighter. Strokes are kept per page as positions 0-1 of the page (so they stay in place at any zoom) and saved on this phone only.
+  const ink = $('rdInk'), HCOLS = ['#FACC15', '#4ADE80', '#F472B6', '#38BDF8']; HL_RDR_.hc = 0; HL_RDR_.hOn = false; $('rdHc').style.color = HCOLS[0];
+  $('rdHl').addEventListener('click', () => { HL_RDR_.hOn = !HL_RDR_.hOn; $('rdHl').setAttribute('aria-pressed', HL_RDR_.hOn ? 'true' : 'false'); ink.classList.toggle('on', HL_RDR_.hOn); });
+  $('rdHc').addEventListener('click', () => { HL_RDR_.hc = (HL_RDR_.hc + 1) % HCOLS.length; $('rdHc').style.color = HCOLS[HL_RDR_.hc]; });
+  $('rdHu').addEventListener('click', () => { const a = hlRdrInk_(); if(a.length){ a.pop(); hlRdrInkSave_(); hlRdrInkDraw_(); } });
+  $('rdHx').addEventListener('click', () => { if(hlRdrInk_().length){ HL_RDR_.marks[HL_RDR_.page] = []; hlRdrInkSave_(); hlRdrInkDraw_(); } });
+  let curSt = null; const ipos = e => { const r = ink.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+  ink.addEventListener('pointerdown', e => { if(!HL_RDR_.hOn) return; e.preventDefault(); try{ ink.setPointerCapture(e.pointerId); }catch(x){} curSt = { c: HCOLS[HL_RDR_.hc], p: [ipos(e)] }; hlRdrInk_().push(curSt); hlRdrInkDraw_(); });
+  ink.addEventListener('pointermove', e => { if(!curSt) return; e.preventDefault(); const q = ipos(e), l = curSt.p[curSt.p.length - 1]; if(Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.002 && curSt.p.length < 3000){ curSt.p.push(q); hlRdrInkDraw_(); } });
+  const inkEnd = () => { if(curSt){ curSt = null; hlRdrInkSave_(); } };
+  ink.addEventListener('pointerup', inkEnd); ink.addEventListener('pointercancel', inkEnd);
   const stage = $('rdStage');
   stage.addEventListener('touchstart', e => { if(e.touches.length === 1){ HL_RDR_.sx = e.touches[0].clientX; HL_RDR_.sy = e.touches[0].clientY; } }, { passive: true });
   stage.addEventListener('touchend', e => {
@@ -32650,6 +32663,16 @@ function hlRdrGo_(n){
   HL_RDR_.page = n; try{ localStorage.setItem('hl_rdr_p_' + HL_RDR_.key, String(n)); }catch(e){}
   hlRdrDraw_(); document.getElementById('rdStage').scrollTop = 0;
 }
+function hlRdrInk_(){ if(!HL_RDR_.marks) HL_RDR_.marks = {}; return HL_RDR_.marks[HL_RDR_.page] || (HL_RDR_.marks[HL_RDR_.page] = []); }
+function hlRdrInkSave_(){ try{ const o = {}; Object.keys(HL_RDR_.marks || {}).forEach(k => { if(HL_RDR_.marks[k].length) o[k] = HL_RDR_.marks[k]; }); const t = JSON.stringify(o); if(t.length < 400000) localStorage.setItem('hl_rdr_ink_' + HL_RDR_.key, t); }catch(e){} }
+function hlRdrInkLoad_(){ HL_RDR_.marks = {}; try{ const o = JSON.parse(localStorage.getItem('hl_rdr_ink_' + HL_RDR_.key) || '{}'); Object.keys(o).forEach(k => { if(Array.isArray(o[k])) HL_RDR_.marks[k] = o[k].filter(st => st && /^#[0-9A-Fa-f]{6}$/.test(st.c) && Array.isArray(st.p)); }); }catch(e){} }
+function hlRdrInkDraw_(){
+  const cv = document.getElementById('rdCanvas'), ink = document.getElementById('rdInk'); if(!cv || !ink) return;
+  if(ink.width !== cv.width || ink.height !== cv.height){ ink.width = cv.width; ink.height = cv.height; }
+  ink.style.width = cv.style.width; ink.style.height = cv.style.height; ink.style.left = cv.offsetLeft + 'px'; ink.style.top = cv.offsetTop + 'px';
+  const c = ink.getContext('2d'); c.clearRect(0, 0, ink.width, ink.height); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 0.38; c.lineWidth = Math.max(8, ink.width * 0.028);
+  ((HL_RDR_.marks || {})[HL_RDR_.page] || []).forEach(st => { if(!st.p.length) return; c.strokeStyle = st.c; c.beginPath(); c.moveTo(st.p[0][0] * ink.width, st.p[0][1] * ink.height); if(st.p.length === 1) c.lineTo(st.p[0][0] * ink.width + 0.1, st.p[0][1] * ink.height); for(let i = 1; i < st.p.length; i++) c.lineTo(st.p[i][0] * ink.width, st.p[i][1] * ink.height); c.stroke(); });
+}
 async function hlRdrDraw_(){
   const doc = HL_RDR_.doc; if(!doc) return;
   const run = ++HL_RDR_.run, n = HL_RDR_.page;
@@ -32664,7 +32687,7 @@ async function hlRdrDraw_(){
     const rv = page.getViewport({ scale: fit * HL_RDR_.zoom * dpr });
     cv.width = Math.floor(rv.width); cv.height = Math.floor(rv.height); cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
     const task = page.render({ canvasContext: ctx, viewport: rv }); HL_RDR_.task = task;
-    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); }
+    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); hlRdrInkDraw_(); }
   }catch(e){ if(e && e.name === 'RenderingCancelledException') return; hlRdrMsg_('This page could not be drawn.'); }
 }
 function hlRdrClose_(){
@@ -32700,7 +32723,7 @@ async function hlRdrOpen_(kind, row, title){
   if(!row || !row.Id) return false;
   hlRdrBuild_();
   const d = document.getElementById('hlRdr'); let th = 'light'; try{ th = localStorage.getItem('hl_rdr_theme') || 'light'; }catch(e){}
-  HL_RDR_.key = kind + ':' + row.Id; HL_RDR_.doc = null; HL_RDR_.page = 1; HL_RDR_.total = 0; HL_RDR_.zoom = 1; hlRdrZoom_(1); hlRdrTheme_(th);
+  HL_RDR_.key = kind + ':' + row.Id; hlRdrInkLoad_(); HL_RDR_.hOn = false; try{ document.getElementById('rdHl').setAttribute('aria-pressed', 'false'); document.getElementById('rdInk').classList.remove('on'); }catch(e){} HL_RDR_.doc = null; HL_RDR_.page = 1; HL_RDR_.total = 0; HL_RDR_.zoom = 1; hlRdrZoom_(1); hlRdrTheme_(th);
   document.getElementById('rdTitle').textContent = title || 'PDF';
   const cv = document.getElementById('rdCanvas'); cv.width = 1; cv.height = 1; cv.style.width = '0px'; cv.style.height = '0px';
   document.getElementById('rdNum').value = '1'; document.getElementById('rdOf').textContent = '/ 1';
@@ -33432,7 +33455,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v771'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v772'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
