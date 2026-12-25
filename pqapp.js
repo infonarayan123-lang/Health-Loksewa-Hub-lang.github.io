@@ -36,6 +36,7 @@
     emptyBox.hidden = !(total && !shown); none.hidden = total > 0;
     loading.hidden = true;
   }
+  try{ var qe = (new URLSearchParams(location.search).get('exam') || '').slice(0, 20); EXAMS.forEach(function(ex){ if(ex[0] === qe) sel = qe; }); }catch(e){}
   EXAMS.forEach(function(ex){ data[ex[0]] = loadCache(ex[0]); });
   var haveCache = EXAMS.some(function(ex){ return data[ex[0]].length; });
   if(haveCache) draw();

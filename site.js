@@ -1794,16 +1794,6 @@
 })();
 
 
-/* Library button: a coloured button just under the header, on the right, on every page */
-(function(){
-  'use strict';
-  var h = document.querySelector('header.site'); if(!h || document.getElementById('libBar')) return;
-  var d = document.createElement('div'); d.id = 'libBar'; d.className = 'libbar'; var w = document.createElement('div'); w.className = 'wrap';
-  var a = document.createElement('a'); a.className = 'libbtn'; a.href = 'library.html'; a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>';
-  a.appendChild(document.createTextNode('Library')); if(/library\.html$/.test(location.pathname)) a.setAttribute('aria-current', 'page');
-  w.appendChild(a); d.appendChild(w); h.appendChild(d);
-})();
-
 /* 3D tilt on cards (mouse only; off for touch screens and for people who ask for less motion). A few degrees, so it feels solid, not playful. */
 (function(){
   'use strict';
@@ -1898,5 +1888,49 @@
     try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit); }catch(e){}
     fit();
     if(document.getElementById('admLi')) window.HLQuickAdmin_();
+  }catch(e){}
+})();
+
+/* MEGA MENU: the header items are split like a menu bar; Mock tests and Past questions open a vertical list of the exams when you point at them (touch: tap the arrow). In the phone Menu the same list opens under the item. */
+(function(){
+  'use strict';
+  try{
+    var APP = (window.HLSite && window.HLSite.SITE && window.HLSite.SITE.appUrl) || 'https://healthloksewa.com/app/';
+    var EX = [['pho', 'PHO', 'Public Health Officer (PHO)', '#0D7377'], ['ha', 'HA', 'Health Assistant (HA)', '#1D4ED8'], ['sn', 'SN', 'Staff Nurse (SN)', '#BE185D'], ['ahw', 'AHW', 'Auxiliary Health Worker (AHW)', '#B45309'], ['anm', 'ANM', 'Auxiliary Nurse Midwife (ANM)', '#7C3AED'], ['ha_license', 'HAL', 'Health Assistant Licence (NHPC)', '#15803D'], ['bph_license', 'BPH', 'BPH Licence (NHPC)', '#C2410C']];
+    var SPECS = {
+      'mock-tests.html': { title: 'Mock tests', all: 'mock-tests.html', href: function(){ return APP + '?go=mock'; }, color: '#34D399' },
+      'past-questions.html': { title: 'Past questions', all: 'past-questions.html', href: function(k){ return 'past-questions.html?exam=' + k; }, color: '#60A5FA' }
+    };
+    function mk(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
+    function specOf(a){ var h = (a.getAttribute('href') || '').split('#')[0].split('?')[0]; for(var k in SPECS){ if(h === k || h.slice(-k.length - 1) === '/' + k) return SPECS[k]; } return null; }
+    function build(spec){
+      var d = mk('div', 'mdrop'); d.style.setProperty('--q', spec.color);
+      var hd = mk('div', 'mdhead'); hd.appendChild(mk('span', null, spec.title)); var all = mk('a', null, 'See all \u203A'); all.href = spec.all; hd.appendChild(all); d.appendChild(hd);
+      var list = mk('div', 'mdlist'); EX.forEach(function(x){ var a = mk('a', 'mdrow'); a.href = spec.href(x[0]); a.style.setProperty('--c', x[3]); var t = mk('span', 'mdtile', x[1]); t.setAttribute('aria-hidden', 'true'); a.appendChild(t); a.appendChild(mk('span', 'mdname', x[2])); list.appendChild(a); });
+      d.appendChild(list); return d;
+    }
+    var openLi = null, timer = 0;
+    function setOpen(li, on){
+      if(!li) return; li.classList.toggle('open', on); var b = li.querySelector('.mdtg'); if(b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if(on){ openLi = li; var d = li.querySelector('.mdrop'); if(d){ d.classList.remove('right'); var r = d.getBoundingClientRect(); if(r.right > window.innerWidth - 8) d.classList.add('right'); } } else if(openLi === li) openLi = null;
+    }
+    function attach(li, spec, hover){
+      if(li.classList.contains('has-drop')) return; li.classList.add('has-drop'); var a = li.querySelector('a'); if(!a) return;
+      var tg = mk('button', 'mdtg'); tg.type = 'button'; tg.setAttribute('aria-expanded', 'false'); tg.setAttribute('aria-label', 'Show the exams under ' + spec.title); li.appendChild(tg); li.appendChild(build(spec));
+      tg.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var on = !li.classList.contains('open'); if(hover && openLi && openLi !== li) setOpen(openLi, false); setOpen(li, on); });
+      if(hover){
+        li.addEventListener('mouseenter', function(){ clearTimeout(timer); if(openLi && openLi !== li) setOpen(openLi, false); timer = setTimeout(function(){ setOpen(li, true); }, 90); });
+        li.addEventListener('mouseleave', function(){ clearTimeout(timer); timer = setTimeout(function(){ setOpen(li, false); }, 220); });
+        li.addEventListener('focusin', function(){ if(openLi && openLi !== li) setOpen(openLi, false); setOpen(li, true); });
+        li.addEventListener('focusout', function(){ setTimeout(function(){ if(!li.contains(document.activeElement)) setOpen(li, false); }, 0); });
+      }
+    }
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && openLi){ var l = openLi; setOpen(l, false); var a = l.querySelector('a'); if(a) a.focus(); } });
+    document.addEventListener('click', function(e){ if(openLi && !openLi.contains(e.target)) setOpen(openLi, false); });
+    function run(){
+      Array.prototype.forEach.call(document.querySelectorAll('nav.quick ul > li'), function(li){ var a = li.querySelector('a'); var s = a && specOf(a); if(s) attach(li, s, true); });
+      Array.prototype.forEach.call(document.querySelectorAll('nav.main ul > li'), function(li){ var a = li.querySelector('a:not(.btn)'); var s = a && specOf(a); if(s) attach(li, s, false); });
+    }
+    run();
   }catch(e){}
 })();
