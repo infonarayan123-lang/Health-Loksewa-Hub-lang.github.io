@@ -1772,3 +1772,25 @@ body.dvw-open{overflow:hidden}
 .dvw.th-dark{background:#14181D}.dvw.th-dark .dvw-stage{background:#14181D}
 .dvw.th-sepia .dvw-stage{background:#4A4132}
 .dvw-ctl{display:none}
+/* coloured exam list */
+.exl{display:flex;flex-direction:column;gap:10px;margin:0 0 18px}
+.exrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:10px 14px 10px 10px;border-radius:14px;border:2px solid var(--c,#0D7377);background:#fff;color:#0B1F3A;font:inherit;text-decoration:none;cursor:pointer;min-height:68px}
+.exrow:hover,.exrow:focus-visible{background:var(--c,#0D7377);color:#fff}
+.exrow:hover .exsub,.exrow:focus-visible .exsub{color:#fff}
+.exrow.on{background:var(--c,#0D7377);color:#fff}.exrow.on .exsub{color:#fff}
+.extile{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:12px;background:var(--c,#0D7377);color:#fff;font-weight:900;font-size:.95rem;letter-spacing:.02em}
+.exrow:hover .extile,.exrow.on .extile{background:#fff;color:var(--c,#0D7377)}
+.extx{flex:1;display:flex;flex-direction:column;min-width:0}
+.exname{font-weight:800;font-size:1.05rem;line-height:1.25}
+.exsub{font-size:.9rem;color:#475569;margin-top:2px}
+.exgo{font-size:1.8rem;line-height:1;font-weight:700;opacity:.8}
+.pq-note{margin:0 0 12px;font-weight:700}
+.pq-note button{margin-left:8px}
+#pqExams .dsection h3{border-left:8px solid var(--c,#0D7377);padding-left:10px}
+/* Library button under the header, right side, on every page */
+.libbar{background:#0B1F3A}
+.libbar .wrap{display:flex;justify-content:flex-end;padding-top:0;padding-bottom:8px}
+.libbtn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 16px;border-radius:99px;background:#F59E0B;color:#2B1A00;font-weight:800;font-size:.95rem;text-decoration:none;border:2px solid #FBBF24}
+.libbtn:hover,.libbtn:focus-visible{background:#FBBF24;color:#1A1000}
+.libbtn svg{width:18px;height:18px}
+.libbtn[aria-current=page]{background:#fff;border-color:#fff}

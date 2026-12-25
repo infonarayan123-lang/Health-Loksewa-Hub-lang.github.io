@@ -83,15 +83,8 @@
 <section aria-labelledby="mx-h">
   <div class="wrap">
     <div class="head reveal"><span class="eyebrow">Choose your exam</span><h2 id="mx-h">Seven exams, seven mock tests</h2><p>Tap your exam. The app opens the mock test list, where you pick the exam and start.</p></div>
-    <div class="explore reveal">
-<a class="card t1" data-app data-go="mock" href="index.html#get"><div class="ico tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><h3>Public Health Officer</h3><p>100 questions · 75 minutes · 1 mark each</p><span class="more">Take a PHO mock test</span></a>
-<a class="card t2" data-app data-go="mock" href="index.html#get"><div class="ico tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><h3>Health Assistant</h3><p>50 questions · 45 minutes · 2 marks each</p><span class="more">Take a HA mock test</span></a>
-<a class="card t3" data-app data-go="mock" href="index.html#get"><div class="ico tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><h3>Staff Nurse</h3><p>50 questions · 45 minutes · 2 marks each</p><span class="more">Take a SN mock test</span></a>
-<a class="card t4" data-app data-go="mock" href="index.html#get"><div class="ico tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><h3>Auxiliary Health Worker</h3><p>50 questions · 45 minutes · 2 marks each</p><span class="more">Take a AHW mock test</span></a>
-<a class="card t5" data-app data-go="mock" href="index.html#get"><div class="ico tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><h3>Auxiliary Nurse Midwife</h3><p>50 questions · 45 minutes · 2 marks each</p><span class="more">Take a ANM mock test</span></a>
-<a class="card t6" data-app data-go="mock" href="index.html#get"><div class="ico tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><h3>HA Licence (NHPC)</h3><p>100 questions · 60 minutes · 1 mark each</p><span class="more">Take a HA Licence mock test</span></a>
-<a class="card t1" data-app data-go="mock" href="index.html#get"><div class="ico tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><h3>BPH Licence (NHPC)</h3><p>100 questions · 60 minutes · 1 mark each</p><span class="more">Take a BPH Licence mock test</span></a>
-    </div>
+    <div id="mxExams"></div>
+    <noscript><p class="empty">Please turn on JavaScript, or <a href="index.html#get">open the app</a> to choose your exam.</p></noscript>
     <p class="disclaimer">The question count, time and marks are the usual pattern for each exam. The app always shows the current numbers before you start, because they can change when the commission changes the pattern.</p>
   </div>
 </section>
@@ -130,6 +123,8 @@
 </footer>
 
 <script src="site.js"></script>
+<script src="examlist.js"></script>
+<script>(function(){var b=document.getElementById("mxExams");if(b&&window.HLExamList)HLExamList.render(b,{href:function(){return "https://healthloksewa.com/app/?go=mock";},sub:function(){return "Mock tests in the app";}});})();</script>
 <script>
 (function(){var q=document.getElementById('pdfQ');if(!q)return;var cards=[].slice.call(document.querySelectorAll('.pdft')),groups=[].slice.call(document.querySelectorAll('.pdfgroup')),cnt=document.getElementById('pdfCount'),none=document.getElementById('pdfNone');
 function run(){var v=(q.value||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').trim(),w=v?v.split(/ +/):[],shown=0;
