@@ -2102,3 +2102,17 @@ nav.main .mdcols{grid-template-columns:1fr}
 .fchip.exchip::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c)}
 .fchip.exchip[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}
 .fchip.exchip[aria-pressed="true"]::before{background:#fff}
+
+/* one underline only: the older bottom line is removed, the new one (::before) stays */
+nav.quick a::after{display:none !important}
+
+/* Important message from the Admin (top of every page) */
+.hl-notice{position:relative;z-index:120;font-weight:700;font-size:.95rem;color:#0B1F3A}
+.hl-nt-imp{background:#FBBF24}.hl-nt-info{background:#93C5FD}
+.hl-nt-in{display:flex;align-items:center;gap:12px;max-width:1760px;margin:0 auto;padding:9px 20px}
+.hl-nt-badge{flex:none;background:#0B1F3A;color:#fff;border-radius:99px;padding:3px 10px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.hl-nt-text{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.hl-nt-link{flex:none;color:#0B1F3A;text-decoration:underline;font-weight:800}
+.hl-nt-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(11,31,58,.12);color:#0B1F3A;font-size:1.3rem;line-height:1;cursor:pointer;transition:background-color .16s ease}
+.hl-nt-x:hover{background:rgba(11,31,58,.24)}
+@media (max-width:600px){.hl-nt-in{flex-wrap:wrap;padding:8px 12px}.hl-nt-text{flex-basis:calc(100% - 60px)}}

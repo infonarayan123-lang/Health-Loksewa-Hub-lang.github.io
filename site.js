@@ -461,7 +461,7 @@
     return ready.then(function(a){ return a && a.token ? Promise.resolve(a.token()).then(function(t){ return t || ''; }, function(){ return ''; }) : ''; }, function(){ return ''; });
   }
   var premCfg = null;
-  function getPremCfg(){ if(!premCfg) premCfg = rawGet('action=appSettings', 15000).then(function(d){ return d || {}; }); return premCfg; }
+  function getPremCfg(){ if(!premCfg) premCfg = rawGet('action=appSettings', 15000).then(function(d){ return (d && d.settings && typeof d.settings === 'object') ? d.settings : (d || {}); }); return premCfg; }
   var thumbQ = [], thumbBusy = 0;
   function thumbNext(){
     while(thumbBusy < 2 && thumbQ.length){
@@ -1012,6 +1012,7 @@
           for(var i = 0; i < map[artCat].length && i < 36; i += 6){ artList.appendChild(sectorBlock(i ? 'More ' + artCat : artCat, map[artCat].slice(i, i + 6).map(mkIt))); }
           return;
         }
+        if(artCat){ artList.appendChild(el('p', 'empty', 'No articles in \u201C' + artCat + '\u201D yet. New ones will appear here.')); return; }
         groups.slice(0, 8).forEach(function(k){ artList.appendChild(sectorBlock(k, map[k].slice(0, 6).map(mkIt))); });
         return;
       }
@@ -1033,7 +1034,9 @@
     getJSON('siteArticles', 8000).then(function(d){
       artAll = cleanArticles(d && d.articles); var em = document.getElementById('articleEmpty');
       if(!artAll.length){ if(em) em.hidden = false; return; }
-      artBox.hidden = false; drawArt();
+      artBox.hidden = false;
+      try{ var qa = new URLSearchParams(location.search).get('acat'); if(qa) artCat = qa; }catch(e){}
+      drawArt();
       var lk = document.getElementById('articlesLink'); if(lk) lk.hidden = false;
       var nba = document.getElementById('nbArticles'); if(nba) nba.hidden = false;
       /* Sub-line under the Articles tab: one button for each Category typed in Admin > Site Articles */
@@ -2004,6 +2007,8 @@
       ] }; } },
       'library.html': { title: 'Library', all: 'library.html', wide: true, load: function(){ var g = libGroups(); return g.length ? { kind: 'groups', groups: g } : { kind: 'groups', groups: [{ name: 'Documents', items: [{ t: 'All documents', href: 'library.html' }] }] }; }, fetch: fetchLib }
     };
+    var ARTCATS = window.HL_ART_CATS = ['Public Health & Prevention','Maternal, Child & Reproductive Health','Infectious Diseases','Non-Communicable Diseases & Chronic Care','Nutrition & Healthy Lifestyle','Mental Health & Wellbeing','Health, Economy & Society'];
+    var ARTSPEC = { title: 'Articles', all: 'news.html#articles', load: function(){ return { kind: 'groups', groups: [{ name: 'Article categories', items: [{ t: 'All articles', href: 'news.html#articles' }].concat(ARTCATS.map(function(n){ return { t: n, href: 'news.html?acat=' + encodeURIComponent(n) + '#articles' }; })) }] }; } };
     function libGroups(){
       var o = null; try{ o = JSON.parse(localStorage.getItem('hl:navlib') || 'null'); }catch(e){} if(!Array.isArray(o)) return [];
       return o.slice(0, 3).map(function(sec){ var items = [{ t: 'All of ' + sec.n, href: 'library.html?section=' + encodeURIComponent(sec.n) }]; (sec.g || []).slice(0, 7).forEach(function(n){ items.push({ t: n, href: 'library.html?section=' + encodeURIComponent(sec.n) + '&q=' + encodeURIComponent(n) }); }); return { name: sec.n, items: items }; });
@@ -2019,7 +2024,7 @@
       }catch(e){}
     }
     function mk(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
-    function specOf(a){ var h = (a.getAttribute('href') || ''); if(h.indexOf('#') !== -1) return null; h = h.split('?')[0]; for(var k in SPECS){ if(h === k || h.slice(-k.length - 1) === '/' + k) return SPECS[k]; } return null; }
+    function specOf(a){ var h = (a.getAttribute('href') || ''); if(h.indexOf('news.html#articles') !== -1) return ARTSPEC; if(h.indexOf('#') !== -1) return null; h = h.split('?')[0]; for(var k in SPECS){ if(h === k || h.slice(-k.length - 1) === '/' + k) return SPECS[k]; } return null; }
     function fill(spec, d){
       var data = spec.load(); while(d.lastChild) d.removeChild(d.lastChild);
       var hd = mk('div', 'mdhead'); hd.appendChild(mk('span', null, spec.title)); var all = mk('a', null, 'See all \u203A'); all.href = spec.all; hd.appendChild(all); d.appendChild(hd);
@@ -2106,5 +2111,49 @@
     var t = null; function soon(){ clearTimeout(t); t = setTimeout(sync, 150); }
     window.addEventListener('resize', soon); window.addEventListener('hl-fit', soon); setTimeout(sync, 300); setTimeout(sync, 1200);
     var tg = document.getElementById('navToggle'); if(tg) tg.addEventListener('click', sync);
+  }catch(e){}
+})();
+
+
+/* IMPORTANT MESSAGE from the Admin (App Settings: notice_text, notice_link, notice_style, notice_show, notice_until). Shown at the very top of every page; a student can close it, and it comes back only when the text changes. */
+(function(){
+  'use strict';
+  try{
+    var hdr = document.querySelector('header.site'); if(!hdr || !window.HLSite || !window.HLSite.SITE || !window.HLSite.SITE.api) return;
+    var u = window.HLSite.u;
+    fetch(window.HLSite.SITE.api + '?action=appSettings').then(function(r){ return r.json(); }).then(function(d){
+      var c = d && d.settings; if(!c) return;
+      var text = String(c.notice_text || '').replace(/\s+/g, ' ').trim().slice(0, 300); if(!text) return;
+      var show = String(c.notice_show || 'Both').trim().toLowerCase(); if(show === 'app' || show === 'off' || show === 'no') return;
+      var until = String(c.notice_until || '').trim();
+      if(/^\d{4}-\d{2}-\d{2}$/.test(until)){ var n = new Date(Date.now() + 5.75 * 3600e3), today = n.getUTCFullYear() + '-' + ('0' + (n.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + n.getUTCDate()).slice(-2); if(today > until) return; }
+      var h = 0, i; for(i = 0; i < text.length; i++){ h = ((h << 5) - h + text.charCodeAt(i)) | 0; } var key = 'hl:ntc:' + h;
+      try{ if(localStorage.getItem(key)) return; }catch(e){}
+      var info = /^info/i.test(String(c.notice_style || '')), link = /^https:\/\//i.test(String(c.notice_link || '')) ? String(c.notice_link) : '';
+      var bar = document.createElement('div'); bar.className = 'hl-notice ' + (info ? 'hl-nt-info' : 'hl-nt-imp'); bar.setAttribute('role', 'status');
+      var w = document.createElement('div'); w.className = 'hl-nt-in';
+      var b = document.createElement('span'); b.className = 'hl-nt-badge'; b.textContent = info ? 'Notice' : 'Important';
+      var t = document.createElement('span'); t.className = 'hl-nt-text'; t.textContent = text;
+      w.appendChild(b); w.appendChild(t);
+      if(link){ var a = document.createElement('a'); a.className = 'hl-nt-link'; a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Read more'; w.appendChild(a); }
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'hl-nt-x'; x.setAttribute('aria-label', 'Close message'); x.textContent = '\u00D7';
+      x.addEventListener('click', function(){ try{ localStorage.setItem(key, '1'); }catch(e){} if(bar.parentNode) bar.parentNode.removeChild(bar); });
+      w.appendChild(x); bar.appendChild(w); hdr.parentNode.insertBefore(bar, hdr);
+    }).catch(function(){});
+  }catch(e){}
+})();
+
+/* MENU on hover (mouse screens): pointing at Menu opens its list, moving away closes it after a short pause; a click still works, and touch screens are unchanged. */
+(function(){
+  'use strict';
+  try{
+    var tg = document.getElementById('navToggle'), nav = document.getElementById('menu');
+    if(!tg || !nav || !window.matchMedia || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    var tOpen = null, tClose = null, isOpen = function(){ return nav.classList.contains('open'); };
+    function wide(){ return window.matchMedia('(min-width:1000px)').matches; }
+    function openIt(){ clearTimeout(tClose); if(!wide() || isOpen()) return; clearTimeout(tOpen); tOpen = setTimeout(function(){ if(!isOpen()) tg.click(); }, 90); }
+    function closeIt(){ clearTimeout(tOpen); clearTimeout(tClose); tClose = setTimeout(function(){ if(isOpen() && wide()) tg.click(); }, 260); }
+    tg.addEventListener('mouseenter', openIt); nav.addEventListener('mouseenter', function(){ clearTimeout(tClose); });
+    tg.addEventListener('mouseleave', closeIt); nav.addEventListener('mouseleave', closeIt);
   }catch(e){}
 })();
