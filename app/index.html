@@ -20601,7 +20601,7 @@ function hlSnNorm_(d){
     if(!/^[a-z0-9]{1,12}-[a-z0-9]{1,6}(\.\d{1,4})?$/.test(id) || !r.Title) return;
     const rm = parseInt(r.ReadMins, 10);
     notes.push({ Id: id, Title: String(r.Title).slice(0, 160), Category: String(r.Category || 'General').slice(0, 60), Section: String(r.Section || '').slice(0, 80), Exam: String(r.Exam || '').slice(0, 40),
-      ReadMins: (rm >= 1 && rm <= 120) ? rm : 1, Updated: String(r.Updated || '').slice(0, 20), Source: String(r.Source || '').slice(0, 200), Locked: r.Locked === true || String(r.Locked) === 'true' });
+      ReadMins: (rm >= 1 && rm <= 120) ? rm : 1, Updated: String(r.Updated || '').slice(0, 20), Source: String(r.Source || '').slice(0, 200), Locked: r.Locked === true || String(r.Locked) === 'true', HasPdf: r.HasPdf === true, Image: /^https:\/\/[^\s"'<>]{5,300}$/.test(String(r.Image || '')) ? String(r.Image) : '' });
   });
   const cats = []; notes.forEach(n => { if(cats.indexOf(n.Category) === -1) cats.push(n.Category); });
   return { notes: notes, categories: cats, hash: String((d && d.hash) || '') };
@@ -20627,11 +20627,11 @@ function hlSnCachePut_(id, full){
 function hlSnMeta_(n){ return [n.Section, n.ReadMins + ' min read', (n.Exam && n.Exam.toUpperCase() !== 'ALL') ? n.Exam : ''].filter(Boolean).join(' · '); }
 function hlSnItemHtml_(n, read){
   return '<button type="button" class="sn-item" data-id="' + hlEsc(n.Id) + '"><span class="sn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" focusable="false"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 13h8v1.6H8V13zm0 3.2h8v1.6H8v-1.6zM8 9.8h3v1.6H8V9.8z"/></svg></span><span class="sn-txt"><span class="sn-t">' + hlEsc(n.Title)
-    + (n.Locked ? '<span class="sn-badge lock">Premium</span>' : '') + (read ? '<span class="sn-badge done">Done</span>' : '') + (hlSn_.bodyHit && hlSn_.bodyHit[n.Id] ? '<span class="sn-badge done">Found in the note</span>' : '') + (!n.Locked && hlSn_.saved && hlSn_.saved[n.Id] ? '<span class="sn-badge done">Saved</span>' : '') + '</span><span class="sn-m">' + hlEsc(hlSnMeta_(n)) + '</span></span><span class="sn-go">Read</span></button>';
+    + (n.Locked ? '<span class="sn-badge lock">Premium</span>' : '') + (n.HasPdf ? '<span class="sn-badge done">PDF</span>' : '') + (read ? '<span class="sn-badge done">Done</span>' : '') + (hlSn_.bodyHit && hlSn_.bodyHit[n.Id] ? '<span class="sn-badge done">Found in the note</span>' : '') + (!n.Locked && hlSn_.saved && hlSn_.saved[n.Id] ? '<span class="sn-badge done">Saved</span>' : '') + '</span><span class="sn-m">' + hlEsc(hlSnMeta_(n)) + '</span></span><span class="sn-go">Read</span></button>';
 }
 function hlSnRowHtml_(n, read){
   return '<button type="button" class="sn-row" data-id="' + hlEsc(n.Id) + '"><span class="sn-ci" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" focusable="false"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 13h8v1.6H8V13zm0 3.2h8v1.6H8v-1.6zM8 9.8h3v1.6H8V9.8z"/></svg></span><span class="sn-txt"><span class="sn-t">' + hlEsc(n.Title)
-    + (n.Locked ? '<span class="sn-badge lock">Premium</span>' : '') + (read ? '<span class="sn-badge done">Done</span>' : '') + (hlSn_.bodyHit && hlSn_.bodyHit[n.Id] ? '<span class="sn-badge done">Found in the note</span>' : '') + (!n.Locked && hlSn_.saved && hlSn_.saved[n.Id] ? '<span class="sn-badge done">Saved</span>' : '') + '</span><span class="sn-m">' + hlEsc(hlSnMeta_(n)) + '</span></span><span class="sn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 5l7 7-7 7"/></svg></span></button>';
+    + (n.Locked ? '<span class="sn-badge lock">Premium</span>' : '') + (n.HasPdf ? '<span class="sn-badge done">PDF</span>' : '') + (read ? '<span class="sn-badge done">Done</span>' : '') + (hlSn_.bodyHit && hlSn_.bodyHit[n.Id] ? '<span class="sn-badge done">Found in the note</span>' : '') + (!n.Locked && hlSn_.saved && hlSn_.saved[n.Id] ? '<span class="sn-badge done">Saved</span>' : '') + '</span><span class="sn-m">' + hlEsc(hlSnMeta_(n)) + '</span></span><span class="sn-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 5l7 7-7 7"/></svg></span></button>';
 }
 function hlSnPaintViews_(){
   const box = document.getElementById('snViews'); if(!box) return;
@@ -20715,7 +20715,7 @@ async function hlSnBody_(n){
     d = await res.json();
   }catch(err){ if(cached) return cached; alert('Could not open this note right now. Please check your internet and try again.'); return null; }
   if(d && d.ok === true && typeof d.body === 'string'){
-    const full = { title: String(d.title || n.Title), body: d.body, updated: String(d.updated || ''), source: String(d.source || '') };
+    const full = { title: String(d.title || n.Title), body: d.body, updated: String(d.updated || ''), source: String(d.source || ''), hasPdf: d.hasPdf === true };
     if(n.Locked) hlSn_.unlocked[n.Id] = full; else hlSnCachePut_(n.Id, full);
     return full;
   }
@@ -20738,7 +20738,8 @@ function hlSnRenderReader_(n, full){
   if(bl){ bl.innerHTML = '<span class="sn-bk" aria-hidden="true">←</span><span class="sn-bt">' + hlEsc(full.title || n.Title) + '</span>'; bl.setAttribute('role', 'button'); bl.setAttribute('tabindex', '0'); bl.setAttribute('aria-label', 'Back'); }
   box.innerHTML = '<h2 class="sn-vh">' + hlEsc(full.title || n.Title) + '</h2><div class="sn-hm">' + hlEsc([n.Category, meta].filter(Boolean).join(' · ')) + '</div>'
     + '<div class="sn-tools"><button type="button" class="sn-tool" data-t="smaller" aria-label="Smaller text">A−</button><button type="button" class="sn-tool" data-t="bigger" aria-label="Larger text">A+</button>'
-    + '<button type="button" class="sn-tool" data-t="done" aria-pressed="' + read + '">' + (read ? '✓ Marked as read' : 'Mark as read') + '</button><button type="button" class="sn-tool" data-t="listen" id="snListenBtn">🔊 Read aloud</button><button type="button" class="sn-tool" data-t="share">Share</button></div>'
+    + '<button type="button" class="sn-tool" data-t="done" aria-pressed="' + read + '">' + (read ? '✓ Marked as read' : 'Mark as read') + '</button><button type="button" class="sn-tool" data-t="listen" id="snListenBtn">🔊 Read aloud</button><button type="button" class="sn-tool" data-t="share">Share</button>' + ((full.hasPdf || n.HasPdf) ? '<button type="button" class="sn-tool" data-t="pdf">📄 Read PDF</button>' : '') + '</div>'
+    + (/^https:\/\//i.test(String(n.Image || '')) ? '<img class="hl-qimg" alt="' + hlEsc(n.Title) + '" loading="lazy" referrerpolicy="no-referrer" src="' + hlEsc(n.Image) + '" style="display:block; max-width:100%; margin:10px 0; border-radius:10px;">' : '')
     + secs.map(x => '<div class="sn-card">' + (x.title ? '<h3>' + hlSnInline_(x.title) + '</h3>' : '') + '<div class="sn-body">' + x.blocks.map(hlSnBlock_).join('') + '</div></div>').join('')
     + '<div class="sn-foot">' + (full.source ? 'Source: ' + hlEsc(full.source) + '<br>' : '') + 'For study only. Please check important facts, dates and rules in the official source.<br><button type="button" class="sn-tool" data-t="report" style="margin-top:8px;">Report a mistake</button></div>'
     + '<div class="sn-tools" style="margin-top:12px;"><button type="button" class="sn-tool" data-t="prev">← Previous note</button><button type="button" class="sn-tool" data-t="next">Next note →</button></div>';
@@ -20771,6 +20772,7 @@ safeOn('snReader', 'click', (e) => {
     try{ localStorage.setItem('hl_sn_fs', String(hlSn_.fs)); }catch(err){}
     studyNoteReaderScreen.style.setProperty('--sn-fs', hlSn_.fs + 'px'); return;
   }
+  if(t === 'pdf'){ b.disabled = true; const old = b.textContent; b.textContent = 'Opening…'; (async () => { let ok = false; try{ ok = await hlRdrOpen_('studyNotes', n, n.Title); }catch(err){} b.disabled = false; b.textContent = ok ? old : 'The PDF could not be opened. Tap to try again.'; })(); return; }
   if(t === 'done'){ const on = !hlSnReadSet_()[n.Id]; hlSnMarkRead_(n.Id, on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓ Marked as read' : 'Mark as read'; hlSnPaintList_(); return; }
   if(t === 'listen'){ const body = hlSnParse_(hlSn_.cur.full.body).map(x => (x.title ? x.title + '. ' : '') + x.blocks.map(bb => bb.type === 'table' ? bb.rows.map(r => r.join(', ')).join('. ') : (bb.items ? bb.items.join('. ') : bb.text)).join('. ')).join(' ').replace(/\*\*/g, ''); try{ speakText(body, b); }catch(err){} return; }
   if(t === 'share'){ const text = String(n.Title) + '\nStudy note on the Health Loksewa app: https://healthloksewa.com/app/'; (async () => { try{ if(navigator.share) await navigator.share({ title: String(n.Title), text }); else { await navigator.clipboard.writeText(text); b.textContent = 'Copied ✓'; } }catch(err){} })(); return; }
@@ -22361,30 +22363,30 @@ async function hlUploadPicture_(file, meta){
   if(!/^image\/(jpeg|png|webp|gif)$/i.test(file.type || '')) throw new Error('Use a JPG, PNG, WEBP or GIF picture.');
   if(file.size > 12 * 1024 * 1024) throw new Error('This picture is bigger than 12 MB. Please choose a smaller one.');
   const dataUrl = await hlShrinkPicture_(file, 1400, 560000);
-  const res = await postJsonWithTimeout({ action: 'adminUploadImage', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), dataUrl, name: String(file.name || '').slice(0, 60), title: String(meta && meta.title || '').slice(0, 120), alt: String(meta && meta.alt || '').slice(0, 200) }, 60000), data = await res.json();
+  const res = await postJsonWithTimeout({ action: 'adminUploadImage', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), dataUrl, name: String(file.name || '').slice(0, 60), title: String(meta && meta.title || '').slice(0, 120), alt: String(meta && meta.alt || '').slice(0, 200), tab: String(meta && meta.tab || '').slice(0, 60) }, 60000), data = await res.json();
   if(data && data.ok && /^https:\/\//.test(data.url || '')) return data.url;
   throw new Error(data && data.message ? data.message : (data && data.error === 'notAdmin' ? 'This account is not an owner.' : 'The picture could not be saved.'));
 }
-async function hlUploadFile_(file){
+async function hlUploadFile_(file, tab){
   if(!file) throw new Error('none'); if(!navigator.onLine) throw new Error('offline');
-  if(!/\.(pdf|docx?|pptx?|xlsx?|txt)$/i.test(file.name || '')) throw new Error('Use a PDF, Word, Excel, PowerPoint or text file.');
+  if(!/\.(pdf|docx?|pptx?|xlsx?|txt|csv|jpe?g|png|webp)$/i.test(file.name || '')) throw new Error('Use a PDF, Word, Excel, PowerPoint, text, CSV or picture file.');
   if(file.size > 6 * 1024 * 1024) throw new Error('The file is bigger than 6 MB. Please choose a smaller file.');
   const dataUrl = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = () => no(new Error('The file could not be read.')); r.readAsDataURL(file); });
-  const ext = (String(file.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '', mimes = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain' };
+  const ext = (String(file.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '', mimes = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain', csv: 'text/csv', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
   const fixed = dataUrl.replace(/^data:[^;,]*;base64,/, 'data:' + (mimes[ext.toLowerCase()] || 'application/octet-stream') + ';base64,');
-  const res = await postJsonWithTimeout({ action: 'adminUploadFile', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), dataUrl: fixed, name: String(file.name || '').slice(0, 80) }, 120000), data = await res.json();
+  const res = await postJsonWithTimeout({ action: 'adminUploadFile', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), dataUrl: fixed, name: String(file.name || '').slice(0, 80), tab: String(tab || '').slice(0, 60) }, 120000), data = await res.json();
   if(data && data.ok && /^https:\/\//.test(data.url || '')) return data.url;
   throw new Error(data && data.message ? data.message : (data && data.error === 'notAdmin' ? 'This account is not an owner.' : 'The file could not be saved.'));
 }
 function hlPicErr_(e){ const m = String(e && e.message || ''); return m === 'offline' ? 'No internet.' : m === 'big' ? 'This picture is too big. Please choose a smaller one.' : m === 'none' ? '' : /Failed to fetch|NetworkError|aborted/i.test(m) ? 'Could not reach the server. Please try again.' : m || 'The picture could not be saved.'; }
-function hlAddPicBtn_(ta){
+function hlAddPicBtn_(ta, tabName){
   if(!ta || ta.dataset.picBtn) return; ta.dataset.picBtn = '1'; const w = document.createElement('div'); w.style.cssText = 'display:flex; align-items:center; gap:8px; margin-top:4px;';
   w.innerHTML = '<button type="button" style="margin:0; width:auto; padding:5px 10px; font-size:12px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">📷 Add picture</button><button type="button" class="hlFromLib" style="margin:0; width:auto; padding:5px 10px; font-size:12px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">🖼 From library</button><span style="font-size:12px; color:var(--ink-soft-on-elevated);"></span><input type="file" accept="image/*" style="display:none;">';
   ta.insertAdjacentElement('afterend', w); const b = w.querySelector('button'), st = w.querySelector('span'), fi = w.querySelector('input');
   b.onclick = () => fi.click();
   w.querySelector('.hlFromLib').onclick = () => hlPicturePick_(p => { ta.value = (ta.value.replace(/\s+$/, '') + '\n' + hlPicCode_(p)).replace(/^\n/, ''); st.textContent = 'Picture added ✓'; });
   fi.onchange = async () => { const f = fi.files && fi.files[0]; fi.value = ''; if(!f) return; b.disabled = true; st.textContent = 'Saving the picture…';
-    try{ const u = await hlUploadPicture_(f); ta.value = (ta.value.replace(/\s+$/, '') + '\n[img:' + u + ']').replace(/^\n/, ''); st.textContent = 'Picture added ✓'; }catch(e){ st.textContent = hlPicErr_(e); }
+    try{ const u = await hlUploadPicture_(f, { tab: tabName || '' }); ta.value = (ta.value.replace(/\s+$/, '') + '\n[img:' + u + ']').replace(/^\n/, ''); st.textContent = 'Picture added ✓'; }catch(e){ st.textContent = hlPicErr_(e); }
     b.disabled = false; };
 }
 // owner tool: upload a picture and get its code to paste into a Study Note or a Sheet cell
@@ -26556,9 +26558,11 @@ async function hlCarouselOpen_(r){
   if(/^https?:\/\//i.test(link)) window.open(link, '_blank', 'noopener');   // only real web addresses are ever opened
 }
 function hlCarouselChip_(s){
+  // v770: prices are NOT shown on Home. A slide shows only "Premium" or "Offer"; the price is seen after the student taps through to the Premium screen. App Settings key home_show_prices = Yes brings the old price chips back.
+  const showPrice = /^(yes|true|1|on)$/i.test(String(hlSetting_('home_show_prices', 'No')).trim());
   if(s.access === 'premium') return '<span class="cs-chip cs-chip-prem">Premium</span>';
-  if(s.access === 'discount') return '<span class="cs-chip cs-chip-disc">' + (s.price ? hlEsc(s.price) : 'Discount') + '</span>';
-  return s.price ? '<span class="cs-chip">' + hlEsc(s.price) + '</span>' : '';
+  if(s.access === 'discount') return '<span class="cs-chip cs-chip-disc">' + (showPrice && s.price ? hlEsc(s.price) : 'Offer') + '</span>';
+  return (showPrice && s.price) ? '<span class="cs-chip">' + hlEsc(s.price) + '</span>' : '';
 }
 async function loadCarouselSlides(){
   try{
@@ -29640,14 +29644,30 @@ function renderPastQuestionsPosts(){
       }
     });
   });
+  hlPreloadPastLists_(posts);   // v771: the paper lists are fetched quietly now, so they are already there when a post is tapped
+}
+let hlPqPreloaded_ = false;
+function hlPreloadPastLists_(posts){
+  if(hlPqPreloaded_) return; hlPqPreloaded_ = true;
+  (posts || []).filter(p => p.ready).forEach((p, i) => setTimeout(async () => {
+    try{
+      const ck = 'hl_cache_pastquestions_' + p.key;
+      const c = JSON.parse(localStorage.getItem(ck) || 'null'); if(Array.isArray(c) && c.length) PAST_QUESTIONS_BY_POST[p.key] = c;
+      const res = await fetch(`${SHEET_API_URL}?action=subjects&list=pastquestions&post=${p.key}`);
+      const fresh = await res.json();
+      if(Array.isArray(fresh)){ const names = fresh.map(r => r.name).filter(Boolean); if(names.length){ PAST_QUESTIONS_BY_POST[p.key] = names; try{ localStorage.setItem(ck, JSON.stringify(names)); }catch(e){} } }
+    }catch(e){}
+  }, 300 + i * 700));
 }
 
 const PQ_COLS_ = [['#F59E0B','#B45309'],['#6366F1','#4338CA'],['#14B8A6','#0F766E'],['#EC4899','#BE185D'],['#0EA5E9','#0369A1'],['#22C55E','#15803D']];
 function renderPastQuestionsList(){
   const papers = PAST_QUESTIONS_BY_POST[currentMcqPost] || [];
   if(papers.length === 0){
-    document.getElementById('pastQuestionsYearList').innerHTML =
-      `<p style="color:var(--ink-soft); font-size:13.5px;">Past papers for this post are being added. Updating soon!</p>`;
+    // v771: while the list is still being fetched, say "Loading", not "being added" (that line is only for a post whose list is really empty)
+    document.getElementById('pastQuestionsYearList').innerHTML = HL_PQ_LOADING_[currentMcqPost]
+      ? `<p style="color:var(--ink-soft); font-size:13.5px;">Loading the papers… please wait a moment.</p>`
+      : `<p style="color:var(--ink-soft); font-size:13.5px;">Past papers for this post are being added. Updating soon!</p>`;
     return;
   }
   document.getElementById('pastQuestionsYearList').innerHTML = papers.map(paper => `
@@ -29665,6 +29685,7 @@ function renderPastQuestionsList(){
   });
 }
 
+const HL_PQ_LOADING_ = {};
 async function loadPastQuestionsList(postKey){
   const cacheKey = 'hl_cache_pastquestions_' + postKey;
 
@@ -29673,6 +29694,7 @@ async function loadPastQuestionsList(postKey){
     const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
     if(Array.isArray(cached) && cached.length > 0) PAST_QUESTIONS_BY_POST[postKey] = cached;
   }catch(e){}
+  HL_PQ_LOADING_[postKey] = true;
   renderPastQuestionsList();
 
   // Quietly refresh in the background from that post's own "Past Questions List" Sheet tab
@@ -29688,35 +29710,35 @@ async function loadPastQuestionsList(postKey){
       }
     }
   }catch(err){ /* keep showing cached/empty-state — no error shown to user */ }
+  HL_PQ_LOADING_[postKey] = false;
+  if(currentMcqPost === postKey) renderPastQuestionsList();
 }
 
 // Runs a full past paper in one sitting, just like Mock Test — NOT Set-locked, since a real past
 // paper (~100 questions) is meant to be taken as one continuous exam, not split into 50-Q chunks.
 async function startPastQuestionPaper(paperName){
-  if(window.checkAndRecordPastQuestionAccess){
-    const usage = await window.checkAndRecordPastQuestionAccess(paperName);
-    if(!usage.allowed){
-      if(await showPremiumLockModal('You\'ve used your 2 free Past Question papers. Upgrade to Premium for unlimited access?')){
-        premiumBackTarget = pastQuestionsYearScreen;
-        showScreen(upgradeScreen);
-        renderPremiumStatus();
-      }
-      return;
-    }
-  }
+  // v771: FAST START (same idea as Mock Test). The paper is asked from the server at once - the server itself checks the login and the free-use limit and counts the use -
+  // while the "read carefully" reminder is on screen. Before, the app waited for a separate look-only limit check first, then the reminder, then asked for the paper.
+  const paperPost = currentMcqPost;
+  const reqP = (async () => {
+    try{
+      const res = await postJsonWithTimeout({
+        action: 'pastQuestionPaper',
+        idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''),
+        paperName: paperName,
+        post: paperPost
+      });
+      return { res };
+    }catch(err){ return { err }; }
+  })();
   await showReadCarefullyReminder();
   currentSetInfo = null; // no Set-locking/progress-tracking for past papers, same as Mock Test
   pastQuestionActive = true;
   showQuizLoading('Please wait, loading this paper… this may take a moment.');
   try{
-    // Secure request: the backend checks the login token and records this paper in the same
-    // step that sends it. Past papers can no longer be loaded through the public requests.
-    const res = await postJsonWithTimeout({
-      action: 'pastQuestionPaper',
-      idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''),
-      paperName: paperName,
-      post: currentMcqPost
-    });
+    const got = await reqP;
+    if(got.err) throw got.err;
+    const res = got.res;
     const pool = await res.json();
 
     if(!Array.isArray(pool)){
@@ -33410,7 +33432,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v768'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v771'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -35783,15 +35805,15 @@ async function hlOpenContentManager_(screenId, tabIndex, opts){
             const cv = String(vals[h] || '').trim(), opts = ['', 'Yes', 'No']; if(opts.indexOf(cv) === -1) opts.push(cv);
             return lab + '<select class="hlCmField" data-h="' + i + '" style="' + F + '">' + opts.map(o => '<option value="' + hlEsc(o) + '">' + (o === '' ? '(blank = shown)' : hlEsc(o)) + '</option>').join('') + '</select>';
           }
-          if(/image|photo|picture|thumbnail|banner|cover/i.test(h)){
+          if(/image|photo|picture|thumbnail|banner|cover|poster|logo/i.test(h)){
             return lab + '<input class="hlCmField" data-h="' + i + '" placeholder="https://… or press Choose picture" style="' + F + '">'
               + '<div style="display:flex; gap:8px; margin-top:6px;"><button type="button" class="hlCmPic" data-h="' + i + '" style="' + B + '">Choose picture</button><button type="button" class="hlCmPicRm" data-h="' + i + '" style="' + B + '">Remove picture</button></div>'
               + '<div class="hlCmPicSt" data-h="' + i + '" style="font-size:12px; min-height:14px; margin-top:4px;"></div>'
               + '<img class="hlCmPrev" data-h="' + i + '" alt="" style="display:none; max-width:100%; max-height:150px; margin-top:6px; border-radius:8px; border:1px solid var(--line);">';
           }
-          if(/^(link|url|pdf|file|fileurl|pdfurl|pdflink|document|documenturl)$/i.test(h)){
+          if(/(link|url|pdf|file|document|attachment|download|ebook|handout|brochure)/i.test(h) && !/^(WebPortalLinks|NewsPortalSources|Video Lessons|Live Class|Live Schedule|Site Links)$/i.test(tab)){
             return lab + '<input class="hlCmField" data-h="' + i + '" placeholder="https://… or press Upload file" style="' + F + '">'
-              + '<div style="display:flex; gap:8px; margin-top:6px;"><button type="button" class="hlCmFile" data-h="' + i + '" style="' + B + '">Upload file (PDF, Word, Excel…)</button></div>'
+              + '<div style="display:flex; gap:8px; margin-top:6px;"><button type="button" class="hlCmFile" data-h="' + i + '" style="' + B + '">Upload file (PDF, Word, Excel, PowerPoint, picture…)</button></div>'
               + '<div class="hlCmFileSt" data-h="' + i + '" style="font-size:12px; min-height:14px; margin-top:4px;"></div>';
           }
           if(/^(category|section|exam|subject|chapter|type|folder)$/i.test(h) && !hlCmIsLong_(h, vals[h])){
@@ -35804,6 +35826,7 @@ async function hlOpenContentManager_(screenId, tabIndex, opts){
       + '<div style="display:flex; gap:8px; margin-top:10px;"><button type="button" id="hlCmSave" style="flex:1; margin:0;">' + (isNew ? 'Add' : 'Save') + '</button>'
       + '<button type="button" id="hlCmBack" style="flex:1; margin:0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">Back</button></div>';
     modal.querySelectorAll('.hlCmField').forEach(el => { el.value = vals[headers[parseInt(el.dataset.h, 10)]] || ''; }); // plain text
+    if(/^study notes$/i.test(tab)){ try{ const bi = headers.indexOf('Body'); if(bi >= 0) hlAddPicBtn_(modal.querySelector('.hlCmField[data-h="' + bi + '"]'), tab); }catch(e){} }   // v769: add a picture inside the note text
     const msg = modal.querySelector('#hlCmEdMsg');
     const save = modal.querySelector('#hlCmSave');
     const snap = () => Array.from(modal.querySelectorAll('.hlCmField')).map(e => e.value).join('\u0001'), start = snap();
@@ -35815,11 +35838,11 @@ async function hlOpenContentManager_(screenId, tabIndex, opts){
     const showPrev = (i) => { const f = fieldOf(i), im = modal.querySelector('.hlCmPrev[data-h="' + i + '"]'); if(!f || !im) return; const u = f.value.trim(); if(/^https:\/\//i.test(u)){ im.src = u; im.style.display = 'block'; } else { im.removeAttribute('src'); im.style.display = 'none'; } };
     modal.querySelectorAll('.hlCmPrev').forEach(im => { showPrev(im.dataset.h); const f = fieldOf(im.dataset.h); if(f) f.addEventListener('change', () => showPrev(im.dataset.h)); });
     modal.querySelectorAll('.hlCmFile').forEach(b => b.onclick = () => {
-      const i = b.dataset.h, st = modal.querySelector('.hlCmFileSt[data-h="' + i + '"]'), inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt';
+      const i = b.dataset.h, st = modal.querySelector('.hlCmFileSt[data-h="' + i + '"]'), inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp';
       inp.onchange = async () => {
         const file = inp.files && inp.files[0]; if(!file) return;
         uploading++; save.disabled = true; st.textContent = 'Uploading the file…';
-        try{ const u = await hlUploadFile_(file); fieldOf(i).value = u; st.textContent = 'File ready ✓ Now press ' + (isNew ? 'Add' : 'Save') + '. Anyone with this address can open the file.'; }
+        try{ const u = await hlUploadFile_(file, tab); fieldOf(i).value = u; st.textContent = 'File ready ✓ Now press ' + (isNew ? 'Add' : 'Save') + '. Anyone with this address can open the file.'; }
         catch(e){ st.textContent = hlPicErr_(e) || 'The file could not be uploaded.'; }
         uploading--; if(!uploading) save.disabled = false;
       };
@@ -35833,7 +35856,7 @@ async function hlOpenContentManager_(screenId, tabIndex, opts){
       inp.onchange = async () => {
         const file = inp.files && inp.files[0]; if(!file) return;
         uploading++; save.disabled = true; st.textContent = 'Uploading the picture…';
-        try{ const u = await hlUploadPicture_(file); fieldOf(i).value = u; showPrev(i); st.textContent = 'Picture ready ✓ Now press ' + (isNew ? 'Add' : 'Save') + '.'; }
+        try{ const u = await hlUploadPicture_(file, { tab: tab }); fieldOf(i).value = u; showPrev(i); st.textContent = 'Picture ready ✓ Now press ' + (isNew ? 'Add' : 'Save') + '.'; }
         catch(e){ st.textContent = hlPicErr_(e) || 'The picture could not be uploaded.'; }
         uploading--; if(!uploading) save.disabled = false;
       };
