@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com; object-src 'none'; frame-src https://health-loksewa.firebaseapp.com; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com; object-src 'none'; frame-src https://health-loksewa.firebaseapp.com; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found | Health Loksewa</title>
 <meta name="description" content="Owner-only page to manage the Health Loksewa website content.">
@@ -119,6 +119,11 @@
         </div>
         <div id="admList" class="adm-list" aria-live="polite"></div>
         <p><button class="btn btn-ghost btn-sm" id="admMore" type="button" hidden>Show more</button></p>
+      </div>
+
+      <div id="admUploads" class="adm-panel" hidden>
+        <div class="adm-head"><div><h3>Uploads</h3><p class="adm-help">Upload a PDF, Word, Excel, PowerPoint or picture file. You get a link to paste into any box (for example the PDF box of a study note).</p></div></div>
+        <div id="admUploadsBox" class="adm-form"></div>
       </div>
 
       <div id="admLog" class="adm-panel" hidden>

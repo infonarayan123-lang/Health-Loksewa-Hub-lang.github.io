@@ -35,7 +35,7 @@
     { group: 'Plans and prices', items: [ ['Premium Features', 'Premium features', 'Features listed for Premium.'], ['Pricing', 'Pricing', 'Plan prices shown in the app.'] ] },
     { group: 'Calculators and portals', items: [ ['WebPortalLinks', 'Portal links', 'Official portal links.'], ['NewsPortalSources', 'News sources', 'News sources used by the app.'], ['TaxSlabs', 'Tax slabs', 'Tax slabs.'], ['TaxDeductionLimits', 'Tax deduction limits', 'Tax deduction limits.'], ['SalaryScale', 'Salary scale', 'Salary scale.'], ['SalaryAllowances', 'Salary allowances', 'Salary allowances.'], ['PayrollRates', 'Payroll rates', 'Payroll rates.'] ] }
   ];
-  var SECTIONS = [['overview', 'Overview'], ['website', 'Website'], ['app', 'App'], ['log', 'Activity']];
+  var SECTIONS = [['overview', 'Overview'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['log', 'Activity']];
   var TITLE_KEYS = ['Title', 'Name', 'Text', 'Question', 'Label', 'Key', 'Holiday', 'Day'];
   var META_KEYS = ['Date', 'Category', 'Section', 'Group', 'Start', 'End', 'Order', 'Price', 'Source'];
   var LONG_RE = /^(summary|body|note|answer|description|text|explanation|about|details|question|quote|story|content|message)$/i;
@@ -162,8 +162,9 @@
   }
   function showSection(name, tabKey){
     state.section = name; buildSections(); bumpIdle();
-    $('admOverview').hidden = name !== 'overview'; $('admContent').hidden = !(name === 'website' || name === 'app'); $('admLog').hidden = name !== 'log';
+    $('admOverview').hidden = name !== 'overview'; $('admContent').hidden = !(name === 'website' || name === 'app'); $('admLog').hidden = name !== 'log'; $('admUploads').hidden = name !== 'uploads';
     if(name === 'overview') loadOverview();
+    else if(name === 'uploads') buildUploads();
     else if(name === 'log') loadLog();
     else {
       var web = name === 'website'; $('admTabs').hidden = !web; $('admAppWrap').hidden = web;
@@ -299,6 +300,103 @@
   $('admModal').addEventListener('click', function(e){ if(e.target === $('admModal')) closeModal(); });
 
 
+
+  /* ---------- UPLOAD buttons (same backend as the app): a column named link / url / pdf / file / document ... gets "Upload file", a column named image / photo / picture ... gets "Choose picture".
+     The file goes to the owner's Google Drive (master folder "Health Loksewa", subfolder by tab) and its web address is written into the box. ---------- */
+  var FILE_COL_RE = /(link|url|pdf|file|document|attachment|download|ebook|handout|brochure)/i, PIC_COL_RE = /image|photo|picture|thumbnail|banner|cover|poster|logo/i;
+  var NO_FILE_TABS = /^(WebPortalLinks|NewsPortalSources|Video Lessons|Live Class|Live Schedule|Site Links|Site News|Site Highlights|Site Start Cards|Recommended Topics|Site Company|Site Products|Site People|Site Testimonials)$/i;
+  var NO_PIC_TABS = /^(Site People|Site Testimonials)$/i;   // their photos are fixed file names kept in the website folder, so an upload here would not show
+  var FILE_EXT_RE = /\.(pdf|docx?|pptx?|xlsx?|txt|csv|jpe?g|png|webp)$/i, FILE_MIME = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain', csv: 'text/csv', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+  function readAsDataUrl(file){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(String(r.result || '')); }; r.onerror = function(){ no(new Error('The file could not be read.')); }; r.readAsDataURL(file); }); }
+  function shrinkPicture(file, maxSide, limitChars){
+    return new Promise(function(ok, no){
+      var img = new Image(), url = '';   // read as a data: address (the page's security rules allow data: pictures but not blob:)
+      img.onerror = function(){ no(new Error('This picture could not be read.')); };
+      img.onload = function(){
+        var side = maxSide, q = 0.84, out = '';
+        for(var i = 0; i < 6; i++){
+          var k = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q);
+          if(out.length <= limitChars){ ok(out); return; }
+          q = Math.max(0.5, q - 0.08); side = Math.round(side * 0.82);
+        }
+        no(new Error('This picture is too big. Please choose a smaller one.'));
+      };
+      readAsDataUrl(file).then(function(du){ img.src = du; }, no);
+    });
+  }
+  function uploadErrorText(d){
+    if(d && d.message) return String(d.message).slice(0, 160);
+    if(authLost(d)) return 'Please sign in again.';
+    if(d && d.error === 'network') return 'Could not reach the server. Please try again.';
+    return 'The file could not be saved.';
+  }
+  function addUploadControls(wrap, input, header, tabName){
+    var isPic = PIC_COL_RE.test(header) && !NO_PIC_TABS.test(tabName), isFile = !PIC_COL_RE.test(header) && FILE_COL_RE.test(header) && !NO_FILE_TABS.test(tabName);
+    if(!isPic && !isFile) return;
+    var row = el('div', 'adm-up'), btn = el('button', 'btn btn-soft btn-sm', isPic ? 'Choose picture' : 'Upload file (PDF, Word, Excel, PowerPoint, picture)'), st = el('span', 'adm-upst', ''), fi = el('input');
+    btn.type = 'button'; fi.type = 'file'; fi.hidden = true; fi.accept = isPic ? 'image/jpeg,image/png,image/webp' : '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp';
+    row.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px;';
+    row.appendChild(btn); row.appendChild(st); row.appendChild(fi); wrap.appendChild(row);
+    btn.addEventListener('click', function(){ fi.click(); });
+    fi.addEventListener('change', function(){
+      var f = fi.files && fi.files[0]; fi.value = ''; if(!f) return;
+      var ok = $('admOk'); btn.disabled = true; if(ok) ok.disabled = true; st.textContent = 'Uploading…';
+      var job;
+      if(isPic){
+        if(!/^image\/(jpeg|png|webp)$/i.test(f.type || '')) job = Promise.reject(new Error('Use a JPG, PNG or WEBP picture.'));
+        else job = shrinkPicture(f, 1400, 560000).then(function(dataUrl){ return api({ action: 'adminUploadImage', dataUrl: dataUrl, name: String(f.name || '').slice(0, 60), tab: tabName }); });
+      } else {
+        var ext = (String(f.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '';
+        if(!FILE_EXT_RE.test(f.name || '')) job = Promise.reject(new Error('Use a PDF, Word, Excel, PowerPoint, text, CSV or picture file.'));
+        else if(f.size > 6 * 1024 * 1024) job = Promise.reject(new Error('The file is bigger than 6 MB. Please choose a smaller file.'));
+        else job = readAsDataUrl(f).then(function(du){ return api({ action: 'adminUploadFile', dataUrl: du.replace(/^data:[^;,]*;base64,/, 'data:' + (FILE_MIME[ext.toLowerCase()] || 'application/octet-stream') + ';base64,'), name: String(f.name || '').slice(0, 80), tab: tabName }); });
+      }
+      job.then(function(d){
+        if(d && d.ok && /^https:\/\//.test(d.url || '')){ input.value = d.url; st.textContent = (isPic ? 'Picture' : 'File') + ' ready. Now press Save.'; }
+        else st.textContent = uploadErrorText(d);
+      }).catch(function(e){ st.textContent = String(e && e.message || 'The file could not be saved.').slice(0, 160); })
+        .then(function(){ btn.disabled = false; if(ok) ok.disabled = false; });
+    });
+  }
+
+  /* ---------- easy uploads page: one place to put any file ---------- */
+  var UP_PLACES = [['Study Notes', 'Study notes (PDF or picture for a note)'], ['Second Paper PDFs', 'Second Paper PDFs'], ['Site News', 'News and notices'], ['Site Articles', 'Articles (pictures)'], ['Site Documents', 'Website documents'], ['Pictures', 'Pictures (anything else)'], ['Other', 'Other files']];
+  var upBuilt = false;
+  function buildUploads(){
+    if(upBuilt) return; upBuilt = true;
+    var box = $('admUploadsBox'); clear(box);
+    var lab = el('label', null, 'Where does this file belong?'); lab.setAttribute('for', 'admUpPlace');
+    var sel = el('select'); sel.id = 'admUpPlace'; UP_PLACES.forEach(function(p){ var o = el('option', null, p[1]); o.value = p[0]; sel.appendChild(o); });
+    var pick = el('button', 'btn btn-primary', 'Choose a file and upload'); pick.type = 'button'; pick.id = 'admUpPick';
+    var fi = el('input'); fi.type = 'file'; fi.hidden = true; fi.multiple = true; fi.accept = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp';
+    var list = el('div', 'adm-list'); list.id = 'admUpList'; list.setAttribute('aria-live', 'polite');
+    box.appendChild(lab); box.appendChild(sel); box.appendChild(el('p', 'adm-help', 'Every file is saved in your Google Drive, in the Health Loksewa folder, inside the folder for the place you chose. You can choose several files at once. Files up to 6 MB.')); box.appendChild(pick); box.appendChild(fi); box.appendChild(list);
+    pick.addEventListener('click', function(){ fi.click(); });
+    fi.addEventListener('change', function(){
+      var files = Array.prototype.slice.call(fi.files || [], 0, 10); fi.value = ''; if(!files.length) return;
+      var tab = sel.value, chain = Promise.resolve();
+      files.forEach(function(f){
+        var item = el('article', 'adm-item'), m = el('div', 'adm-main'), st = el('p', 'adm-help', 'Uploading…'); st.style.cssText = 'overflow-wrap:anywhere; word-break:break-all;'; item.style.minWidth = '0'; m.style.minWidth = '0'; m.appendChild(el('h4', null, String(f.name).slice(0, 80))); m.appendChild(st); item.appendChild(m); list.insertBefore(item, list.firstChild);
+        chain = chain.then(function(){
+          var isImg = /\.(jpe?g|png|webp)$/i.test(f.name || ''), ext = (String(f.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '', job;
+          if(!FILE_EXT_RE.test(f.name || '')) job = Promise.reject(new Error('Use a PDF, Word, Excel, PowerPoint, text, CSV or picture file.'));
+          else if(f.size > 6 * 1024 * 1024) job = Promise.reject(new Error('The file is bigger than 6 MB. Please choose a smaller file.'));
+          else if(isImg) job = shrinkPicture(f, 1400, 560000).then(function(du){ return api({ action: 'adminUploadImage', dataUrl: du, name: String(f.name).slice(0, 60), tab: tab }); });
+          else job = readAsDataUrl(f).then(function(du){ return api({ action: 'adminUploadFile', dataUrl: du.replace(/^data:[^;,]*;base64,/, 'data:' + (FILE_MIME[ext.toLowerCase()] || 'application/octet-stream') + ';base64,'), name: String(f.name).slice(0, 80), tab: tab }); });
+          return job.then(function(d){
+            if(d && d.ok && /^https:\/\//.test(d.url || '')){
+              st.textContent = 'Saved. Link: ' + d.url + ' ';
+              var cp = el('button', 'btn btn-ghost btn-sm', 'Copy link'); cp.type = 'button';
+              cp.addEventListener('click', function(){ try{ navigator.clipboard.writeText(d.url).then(function(){ cp.textContent = 'Copied'; }, function(){ cp.textContent = 'Select the link and copy it'; }); }catch(e){ cp.textContent = 'Select the link and copy it'; } });
+              m.appendChild(cp);
+            } else st.textContent = uploadErrorText(d);
+          });
+        }).catch(function(e){ st.textContent = String(e && e.message || 'The file could not be saved.').slice(0, 160); });
+      });
+    });
+  }
+
   function openForm(r, copy){
     var isNew = !r || copy, vals = r ? r.values : {}, form = el('form', 'adm-form'), fields = {};
     form.addEventListener('submit', function(e){ e.preventDefault(); $('admOk').click(); });
@@ -311,7 +409,7 @@
       } else if(LONG_RE.test(h) || cur.length > 90){
         inp = el('textarea'); inp.rows = (h === 'Body') ? 14 : 4; inp.value = cur;
       } else { inp = el('input'); inp.type = 'text'; inp.value = cur; if(/date|start|end/i.test(h)) inp.placeholder = 'YYYY-MM-DD'; }
-      inp.id = id; inp.maxLength = (h === 'Body') ? 30000 : 4000; fields[h] = inp; wrap.appendChild(lab); wrap.appendChild(inp); form.appendChild(wrap);
+      inp.id = id; inp.maxLength = (h === 'Body') ? 30000 : 4000; fields[h] = inp; wrap.appendChild(lab); wrap.appendChild(inp); if(h !== 'Visible') addUploadControls(wrap, inp, h, state.tab.tab); form.appendChild(wrap);
     });
     var msg = el('p', 'adm-msg bad'); msg.hidden = true; form.appendChild(msg);
     showModal(copy ? 'New item (a copy)' : isNew ? 'Add new: ' + state.tab.name : 'Edit', form, 'Save', function(){

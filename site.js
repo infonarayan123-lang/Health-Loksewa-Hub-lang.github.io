@@ -604,7 +604,8 @@
 
   /* ---------- ARTICLES (Admin > Site Articles). News page: a list of cards. article.html: one article. Everything from the Sheet goes on the page as plain text. ---------- */
   var SLUG_RE = /^[a-z0-9-]{1,80}$/, IMG_RE = /^[a-z0-9][a-z0-9_\/-]{0,70}\.(jpg|jpeg|png|webp)$/i;
-  function okImg(v){ v = String(v || ''); return IMG_RE.test(v) && v.indexOf('..') < 0 && v.indexOf('//') < 0 ? v : ''; }
+  var DRIVE_IMG_RE = /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/;   // a picture uploaded from the Admin (kept in the owner's Google Drive)
+  function okImg(v){ v = String(v || ''); if(DRIVE_IMG_RE.test(v)) return v; return IMG_RE.test(v) && v.indexOf('..') < 0 && v.indexOf('//') < 0 ? v : ''; }
   function cleanArticles(a){
     var out = []; (Array.isArray(a) ? a : []).slice(0, 60).forEach(function(x){
       if(!x || typeof x !== 'object') return; var slug = String(x.slug || ''), title = txt(x.title, 140); if(!SLUG_RE.test(slug) || !title) return;
