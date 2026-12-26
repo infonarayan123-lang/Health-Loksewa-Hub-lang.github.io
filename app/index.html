@@ -2329,6 +2329,9 @@ button,input,select,textarea{font-family:var(--hl-font)}
   .bottom-nav-item{ position:relative; }
   .bottom-nav-item.active::before{ content:""; position:absolute; top:-9px; left:50%; width:26px; height:3px; margin-left:-13px; border-radius:3px; background:linear-gradient(90deg, #14B8A6, #8B5CF6); box-shadow:0 0 10px rgba(20,184,166,.8); pointer-events:none; }
   .dash-card{ transition:transform .12s ease; } .dash-card:active{ transform:scale(.98); }
+  /* v790: every card inside a feature screen gets the same coloured top line as Home cards and stat tiles (same four colours, same order). Colour only: no size, text or position changes. */
+  .screen .content-card{ box-shadow:inset 0 3px 0 var(--hl-acc, #14B8A6); }
+  .screen .content-card:nth-of-type(4n+1){ --hl-acc:#14B8A6; } .screen .content-card:nth-of-type(4n+2){ --hl-acc:#8B5CF6; } .screen .content-card:nth-of-type(4n+3){ --hl-acc:#F59E0B; } .screen .content-card:nth-of-type(4n+4){ --hl-acc:#F43F5E; }
   @media (prefers-reduced-motion: no-preference){
     .quote-banner{ background-size:auto, auto, 170% 170%; animation:hlQuoteDrift 10s ease-in-out infinite alternate; }
     .bottom-nav-item.active::before{ animation:hlNavMark .3s ease-out backwards; }
@@ -2971,6 +2974,8 @@ button,input,select,textarea{font-family:var(--hl-font)}
   .hl-ac-pill small{ display:block; font-weight:500; color:var(--ink-soft); font-size:12px; }
   @media (prefers-reduced-motion:reduce){ #adminCenterScreen.hl-ac-anim .hl-ac-card, #adminCenterScreen.hl-ac-anim .hl-ac-tip{ opacity:1; animation:none; } .hl-ac-pill.chk .d{ animation:none; } .hl-ac-card{ transition:none; } }
   .hl-chip.hl-chip-off{ display:none !important; }
+  /* v789: these single Home cards repeated the three big cards above them. They stay in the page (the chips use them) but are not shown. */
+  #homeScreen #cardQuiz, #homeScreen #cardMock, #homeScreen #cardPastQuestions, #homeScreen #cardSyllabus, #homeScreen #cardSecondPaper, #homeScreen #cardSmartToolsHome, #homeScreen #cardRapidFire, #homeScreen #cardHandbookHome, #homeScreen #cardTournament{ display:none !important; }
 </style>
 <style id="qfStyle">
 .qf-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--panel); cursor:pointer; }
@@ -3578,21 +3583,22 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
             <button type="button" class="hl-chip" data-go="cardTournament"><i class="bi bi-calendar-week"></i><span>Weekly Test</span></button>
             <button type="button" class="hl-chip" data-go="cardRapidFire"><i class="bi bi-lightning"></i><span>Rapid Fire</span></button>
             <button type="button" class="hl-chip" data-go="cardPastQuestions"><i class="bi bi-file-earmark-text"></i><span>Past Questions</span></button>
+            <button type="button" class="hl-chip" data-go="goToLeaderboard"><i class="bi bi-trophy"></i><span>Leaderboard</span></button>
           </div>
         </div>
-        <div class="hl-hub hl-hub-learn" id="cardLearnHub" role="group" aria-label="Learn">
+        <div class="hl-hub hl-hub-learn" id="cardLearnHub" role="group" aria-label="Library">
           <button type="button" class="hl-hub-head" id="cardLearnHubOpen">
             <span class="hl-hub-ic"><i class="bi bi-mortarboard-fill"></i></span>
-            <span class="hl-hub-txt"><span class="hl-hub-t">Learn</span><span class="hl-hub-s">Syllabus, notes and guides</span></span>
+            <span class="hl-hub-txt"><span class="hl-hub-t">Library</span><span class="hl-hub-s">Syllabus, notes, books and guides</span></span>
             <i class="bi bi-chevron-right hl-hub-go"></i>
           </button>
           <div class="hl-hub-chips">
             <button type="button" class="hl-chip" data-go="cardSyllabus"><i class="bi bi-book"></i><span>Syllabus</span></button>
             <button type="button" class="hl-chip" data-go="cardSecondPaper"><i class="bi bi-journal-text"></i><span>Second Paper</span></button>
             <button type="button" class="hl-chip" data-go="cardHandbookHome"><i class="bi bi-journal-bookmark"></i><span>Handbook</span></button>
-            <button type="button" class="hl-chip" data-go="cardHealthGuide"><i class="bi bi-heart-pulse"></i><span>Health Guide</span></button>
           </div>
         </div>
+        <a href="#" id="goToHolidays" style="display:none" aria-hidden="true" tabindex="-1"></a>
         <div class="hl-hub hl-hub-tools" id="cardToolsHub" role="group" aria-label="Smart Tools">
           <button type="button" class="hl-hub-head" id="cardToolsHubOpen">
             <span class="hl-hub-ic"><i class="bi bi-tools"></i></span>
@@ -3604,6 +3610,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
             <button type="button" class="hl-chip" data-go="goToBmiCalc"><i class="bi bi-arrow-left-right"></i><span>BMI</span></button>
             <button type="button" class="hl-chip" data-go="goToHealthCalc"><i class="bi bi-heart-pulse"></i><span>Health Calc</span></button>
             <button type="button" class="hl-chip" data-go="goToStudyTimer"><i class="bi bi-stopwatch"></i><span>Study Timer</span></button>
+            <button type="button" class="hl-chip hl-chip-off" id="hlHolChip" data-go="goToHolidays"><i class="bi bi-calendar-event"></i><span>Holidays</span></button>
             <button type="button" class="hl-chip" data-go="cardSmartToolsHome"><i class="bi bi-grid"></i><span>All tools</span></button>
           </div>
         </div>
@@ -3644,13 +3651,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
           <div class="dc-label">AI Assistant</div>
           <div class="dc-sub">Ask about syllabus, subjects, study tips &amp; more</div>
         </button>
-        <button class="dash-card c-current" id="cardHealthGuide">
-          <div class="dc-icon"><i class="bi bi-heart-pulse"></i></div>
-          <div style="text-align:left;">
-            <div class="dc-label">Health Guide</div>
-            <div class="dc-sub">Basic health education articles</div>
-          </div>
-        </button>
+        
         <button class="dash-card c-tournament" id="cardTournament">
           <div class="dc-icon"><i class="bi bi-trophy"></i></div>
           <div class="dc-label">Weekly Tournament</div>
@@ -5050,11 +5051,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         <div class="dc-label">Handbook</div>
         <div class="dc-sub">Notes &amp; references</div>
       </a>
-      <a class="dash-card hub-tile t6" href="#" id="goToHealthGuideFromLearn">
-        <div class="dc-icon"><i class="bi bi-heart-pulse"></i></div>
-        <div class="dc-label">Health Guide</div>
-        <div class="dc-sub">Health education</div>
-      </a>
+      
       </div>
     </div>
   </div>
@@ -8009,6 +8006,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
     <div class="home-body">
       <div class="section-title" id="spTitle">Second Paper</div>
       <div id="spIntro" style="font-size:12.5px; color:var(--ink-soft); margin-bottom:8px;"></div>
+      <button type="button" class="btn-secondary" id="spToLib" style="margin:0 0 10px;width:100%;text-align:left;">Library: books, guidelines and notes for every exam &rarr;</button>
       <div id="spContent"></div>
     </div>
   </div>
@@ -8084,6 +8082,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
     <div class="home-body">
       <div class="section-title">Admin Control Center</div>
       <div class="hl-ac-hero"><b>Owner tools in one place</b><span>Every action is checked again by the server, so this page alone gives no power.</span></div>
+      <details class="hl-ac-how" style="margin:0 0 14px; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel);"><summary style="cursor:pointer; font-weight:800; font-size:14px;">How to use this page (easy)</summary><ol style="margin:8px 0 0; padding-left:20px; font-size:13px; line-height:1.7;"><li>Find the tool in the list below, or type its name in "Find a tool".</li><li>Tap the tool and read the short line at the top.</li><li>Change what you want, then press Save.</li><li>Open the student view to check it. Changes show to students within a few minutes.</li></ol><div style="font-size:13px; font-weight:800; margin:10px 0 4px;">Where do I change...?</div><table style="font-size:13px; line-height:1.5; border-collapse:collapse; width:100%;"><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Change a word in the app</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Edit texts</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Change a word on the website</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Website words</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Turn a feature on or off</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Features on/off</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Free plan, practice and AI limits</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Free plan limits, Practice limits, AI limits</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Add a book, note or PDF</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Add a document (it shows in the app and on the website)</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Make someone Premium</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Users and Premium</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Move or hide Home buttons</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Home layout</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Banner slides on Home</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Home slides</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Send a message to students</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Send notification</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Negative marking, pass mark</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Exam rules</td></tr><tr><td style="padding:4px 8px 4px 0; vertical-align:top;">Copy your data to Google Drive</td><td style="padding:4px 0; font-weight:700; vertical-align:top;">Backup</td></tr></table><div style="font-size:12px; margin-top:8px; color:var(--ink-soft);">Articles, Library, holidays, FAQs and contact details are changed on the website Admin page: healthloksewa.com/admin.html</div></details>
       <div class="hl-ac-quick" id="hlAcQuick"><button type="button" class="hl-ac-q" data-qk="acgo:menuAdminUsers" style="--qc:#8B5CF6"><i class="bi bi-people"></i>Users</button><button type="button" class="hl-ac-q" data-qk="acfn:premending" style="--qc:#F59E0B"><i class="bi bi-hourglass-bottom"></i>Ending soon</button><button type="button" class="hl-ac-q" data-qk="acfn:praclimits" style="--qc:#0EA5E9"><i class="bi bi-hourglass-split"></i>Limits</button><button type="button" class="hl-ac-q" data-qk="acgo:menuAdminNotify" style="--qc:#EF4444"><i class="bi bi-megaphone"></i>Notify</button></div>
       <div class="hl-ac-rec" id="hlAcRec" style="display:none;"><div class="t">Recently used</div><div class="r" id="hlAcRecRow"></div></div>
       <button type="button" class="hl-ac-card" data-acfn="search" style="width:100%; min-height:0; flex-direction:row; align-items:center; gap:10px; margin:0 0 14px; --acc:#14B8A6;"><span class="hl-ac-ic"><i class="bi bi-search"></i></span><span style="display:flex; flex-direction:column; gap:2px;"><span class="hl-ac-t">Search everything</span><span class="hl-ac-s">Find a word in questions, notes and guides (e.g. malaria)</span></span></button>
@@ -8106,6 +8105,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
         <button type="button" class="hl-ac-card" data-acfn="freelimits"><span class="hl-ac-ic"><i class="bi bi-unlock"></i></span><span class="hl-ac-t">Free plan limits</span><span class="hl-ac-s">Free Mock Tests and Past Question papers</span></button>
         <button type="button" class="hl-ac-card" data-acfn="examrules"><span class="hl-ac-ic"><i class="bi bi-sliders"></i></span><span class="hl-ac-t">Exam rules</span><span class="hl-ac-s">Negative marking and pass mark per exam</span></button>
         <button type="button" class="hl-ac-card" data-acfn="subjects"><span class="hl-ac-ic"><i class="bi bi-diagram-3"></i></span><span class="hl-ac-t">Subjects</span><span class="hl-ac-s">New subject tabs: add, show, hide, order</span></button>
+        <button type="button" class="hl-ac-card" data-acfn="adddoc"><span class="hl-ac-ic"><i class="bi bi-file-earmark-plus"></i></span><span class="hl-ac-t">Add a document</span><span class="hl-ac-s">Book, notes or PDF for the Library: app and website at once</span></button>
         <button type="button" class="hl-ac-card" data-acfn="library"><span class="hl-ac-ic"><i class="bi bi-journal-bookmark"></i></span><span class="hl-ac-t">Study Library</span><span class="hl-ac-s">Notes, guides, PDFs: search, show or hide</span></button>
         <button type="button" class="hl-ac-card" data-acfn="homelayout"><span class="hl-ac-ic"><i class="bi bi-layout-text-window"></i></span><span class="hl-ac-t">Home layout</span><span class="hl-ac-s">Order and hide the Home buttons</span></button>
         <button type="button" class="hl-ac-card" data-acfn="slides"><span class="hl-ac-ic"><i class="bi bi-images"></i></span><span class="hl-ac-t">Home slides</span><span class="hl-ac-s">Banner slides: add, edit, Free or Premium</span></button>
@@ -10886,7 +10886,7 @@ safeOn('goToSmartToolsFromLearn', 'click', (e) => {
 });
 safeOn('goToHealthGuideFromLearn', 'click', (e) => {
   e.preventDefault();
-  document.getElementById('cardHealthGuide').click();
+  const hgc = document.getElementById('cardHealthGuide'); if(hgc) hgc.click();
 });
 
 // ---------- Practice hub — same delegation pattern ----------
@@ -16330,6 +16330,7 @@ function hlPdfInit_(){
     await hlPdfAfterFiles_();
   });
 }
+safeOn('goToHolidays', 'click', (e) => { if(e && e.preventDefault) e.preventDefault(); hlHolOpen_(); });
 safeOn('goToPdfTools', 'click', (e) => { e.preventDefault(); hlPdfInit_(); showScreen(pdfToolsScreen); });
 
 let hlVl_ = { rows: [], cat: 'All', q: '' };
@@ -25170,7 +25171,7 @@ function hlDefaultGuidelinesHtml_(){ return `
     <p>Your starting point — Question of the Day, quick access to Rapid Fire, the Handbook, and What's New (feature announcements). Home also shows any active Premium offers.</p>
 
     <h3>Learn</h3>
-    <p>Reference and study material: Syllabus PDFs, Current Affairs, General Knowledge, Video Lessons, the Health Guide, a CPR demonstration, Mnemonics Library, Quick References, Health Days calendar, the Health Dictionary, the English-Nepali glossary, and Inspiration Hub (success stories and public health history).</p>
+    <p>Reference and study material: Syllabus PDFs, Current Affairs, General Knowledge, Video Lessons, a CPR demonstration, Mnemonics Library, Quick References, Health Days calendar, the Health Dictionary, the English-Nepali glossary, and Inspiration Hub (success stories and public health history).</p>
 
     <h3>Practice</h3>
     <p>Where you actually study: Subject-wise MCQs, Past Question papers, Mock Tests (timed, matching each exam's real question count and duration), Rapid Fire (5 fast practice modes), your Personal Study Planner, Revision Mode (spaced repetition on your mistakes and bookmarks), Daily Reminder, Study Groups, My Notes, and My Bookmarks.</p>
@@ -31616,7 +31617,13 @@ function hlRecoOpen_(r){
 }
 function hlRecoRender_(list){
   const ul = document.getElementById('hlRecoList'), box = document.getElementById('hlReco'); if(!ul || !box) return;
-  const rows = hlRecoClean_(list); if(!rows.length){ box.style.display = 'none'; return; }
+  const rows = hlRecoClean_(list);
+  if(!rows.length){   // v788: empty = hidden for students; the owner sees a tagged preview
+    let adm = false; try{ adm = !!(window.hlIsAdminUser_ && hlIsAdminUser_()); }catch(e){}
+    if(!adm){ box.style.display = 'none'; return; }
+    box.style.display = ''; ul.textContent = ''; const li = document.createElement('li'); li.style.cssText = 'list-style:none;padding:9px 12px;border:2px dashed #0F766E;border-radius:12px;font-size:12.5px;line-height:1.45;background:rgba(15,118,110,.08)';
+    li.textContent = 'Admin preview: Recommended topics is empty, so students do not see this box. Add rows in the website Admin > Website > Recommended topics.'; ul.appendChild(li); return;
+  }
   box.style.display = ''; ul.textContent = '';
   rows.forEach(r => {
     const li = document.createElement('li'), b = document.createElement('button'), tx = document.createElement('span'), t = document.createElement('span');
@@ -32362,8 +32369,30 @@ function hlSpOrder_(v){ const n = parseFloat(v); return isFinite(n) ? n : Infini
 function hlSpCmp_(a, b){ const d = hlSpOrder_(a) - hlSpOrder_(b); return d === d ? d : 0; }
 function hlSpLabel_(prefix, v){ const t = String(v == null ? '' : v).trim(); return !t ? '' : (new RegExp('^' + prefix, 'i').test(t) ? t : prefix + ' ' + t); }
 function hlSpVisible_(r){ const v = String(r.Visible == null ? '' : r.Visible).trim().toLowerCase(); return !(v === 'no' || v === 'n' || v === 'false' || v === 'hide' || v === 'hidden' || v === '0'); }
+// v793: exam-wise Second Paper. A row may carry an Exam cell (one or more exams, e.g. "Health Assistant (HA)" or "HA, SN"). Blank or "All" = shown to every exam (so every older row stays exactly as it was).
+// A student sees the rows for the exam chosen in the app; the owner (Admin) sees all rows.
+function hlSpExamKeys_(cell){
+  const out = []; String(cell == null ? '' : cell).split(/[,;\/\n]+/).forEach(tok => {
+    const t = tok.trim(); if(!t) return; if(/^(all|every|everyone|all exams)$/i.test(t)){ out.push('*'); return; }
+    let k = ''; const i = (typeof HL_ADD_EXAMS_ !== 'undefined') ? HL_ADD_EXAMS_.findIndex(x => hlSpKey_(x) === hlSpKey_(t)) : -1;
+    if(i >= 0 && MOCK_POSTS[i]) k = MOCK_POSTS[i].key;
+    if(!k) k = hlSpsPostKey_(t);
+    if(!k){ const m = t.match(/\(([^)]+)\)/); if(m) k = hlSpsPostKey_(m[1]); }
+    if(!k){ const u = hlSpKey_(t).replace(/\s+/g, '_'); if(MOCK_POSTS.some(x => x.key === u)) k = u; }
+    out.push(k || '*');   // a name we do not know = shown to everyone (nothing disappears by a typing mistake)
+  });
+  return out;
+}
+function hlSpForExam_(r){
+  try{
+    if(!r || r.Exam == null || String(r.Exam).trim() === '') return true;
+    if(typeof hlIsAdminUser_ === 'function' && hlIsAdminUser_()) return true;
+    const mine = String((getSelectedPosts() || [])[0] || '').toLowerCase(); if(!mine) return true;
+    const ks = hlSpExamKeys_(r.Exam); return !ks.length || ks.indexOf('*') !== -1 || ks.indexOf(mine) !== -1;
+  }catch(e){ return true; }
+}
 function hlSpNorm_(d){
-  const arr = (x) => (Array.isArray(x) ? x : []).filter(r => r && typeof r === 'object').map(r => { const o = {}; Object.keys(r).forEach(k => { o[k] = (r[k] == null) ? '' : String(r[k]); }); return o; });
+  const arr = (x) => (Array.isArray(x) ? x : []).filter(r => r && typeof r === 'object' && hlSpForExam_(r)).map(r => { const o = {}; Object.keys(r).forEach(k => { o[k] = (r[k] == null) ? '' : String(r[k]); }); return o; });
   return { syllabus: arr(d && d.syllabus), notes: arr(d && d.notes), pdfs: arr(d && d.pdfs), questions: arr(d && d.questions), sectionNotes: arr(d && d.sectionNotes), solutions: arr(d && d.solutions), hash: (d && d.hash) ? String(d.hash) : '' };
 }
 function hlSpTree_(syl){
@@ -32659,7 +32688,8 @@ function hlRdrCss_(){
     '#hlRdr .rd-stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;text-align:center;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '#hlRdr canvas{display:inline-block;max-width:none;background:#fff;box-shadow:0 4px 0 rgba(15,23,42,.12),0 10px 24px rgba(15,23,42,.25);border-radius:4px}' +
     '#hlRdr .rd-msg{position:absolute;left:0;right:0;top:35%;padding:0 24px;font-weight:800;font-size:16px;color:inherit}#hlRdr .rd-note{flex:none;text-align:center;font-size:12px;padding:4px;background:#0A1424;color:#9fb0c8}' +
-    '#hlRdr .rd-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}#hlRdr .rd-top{flex:0 0 auto;min-width:200px}#hlRdr .rd-grp{flex:0 0 auto}#hlRdr .rd-sr{flex:none;display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:#0A1424;color:#fff}#hlRdr .rd-sr.on{display:flex}#hlRdr .rd-sr input{flex:1 1 140px;width:auto;min-width:0;text-align:left;padding:0 10px}#hlRdr .rd-sr span{font-size:13px;font-weight:700}#hlRdr #rdSv{position:absolute;pointer-events:none}#hlRdr .rd-tx{display:none;max-width:720px;margin:0 auto;background:#fff;color:#0A1424;border-radius:12px;padding:16px 18px;text-align:left;font-size:18px;line-height:1.8}#hlRdr .rd-tx p{margin:0 0 .9em}#hlRdr.t-soft .rd-tx{background:#F4ECD8;color:#3b2f1a}#hlRdr.t-dark .rd-tx{background:#111827;color:#E5E7EB}#hlRdr button.sel2,#hlRdr button[aria-pressed=true]{background:#1D4ED8}#hlRdr.t-soft{background:#E8DFC8;color:#3b2f1a}#hlRdr.t-soft canvas{filter:sepia(.45) saturate(.9) brightness(.96)}#hlRdr.t-dark{background:#0E1217;color:#dbe4f0}#hlRdr.t-dark canvas{filter:invert(.92) hue-rotate(180deg)}';
+    '#hlRdr .rd-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}#hlRdr .rd-top{flex:0 0 auto;min-width:200px}#hlRdr .rd-grp{flex:0 0 auto}#hlRdr .rd-sr{flex:none;display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:#0A1424;color:#fff}#hlRdr .rd-sr.on{display:flex}#hlRdr #rdBm[aria-pressed=true]{color:#FACC15}#hlRdr .rd-bmc{display:inline-flex;align-items:center;gap:2px;border:1.5px solid rgba(255,255,255,.4);border-radius:999px;padding:0 4px 0 12px;min-height:34px}#hlRdr .rd-bmc button{min-width:34px;min-height:34px;font-size:14px}#hlRdr .rd-bmc .go{min-width:0;padding:0 6px}#hlRdr .rd-sr input{flex:1 1 140px;width:auto;min-width:0;text-align:left;padding:0 10px}#hlRdr .rd-sr span{font-size:13px;font-weight:700}#hlRdr #rdSv{position:absolute;pointer-events:none}#hlRdr .rd-tx{display:none;max-width:720px;margin:0 auto;background:#fff;color:#0A1424;border-radius:12px;padding:16px 18px;text-align:left;font-size:18px;line-height:1.8}#hlRdr .rd-tx p{margin:0 0 .9em}#hlRdr.t-soft .rd-tx{background:#F4ECD8;color:#3b2f1a}#hlRdr.t-dark .rd-tx{background:#111827;color:#E5E7EB}#hlRdr button.sel2,#hlRdr button[aria-pressed=true]{background:#1D4ED8}#hlRdr.t-soft{background:#E8DFC8;color:#3b2f1a}#hlRdr.t-soft canvas{filter:sepia(.45) saturate(.9) brightness(.96)}#hlRdr.t-dark{background:#0E1217;color:#dbe4f0}#hlRdr.t-dark canvas{filter:invert(.92) hue-rotate(180deg)}';
+  st.textContent += '#hlRdr #rdSv,#hlRdr #rdInk{position:absolute;background:transparent !important;box-shadow:none !important;border-radius:0 !important;pointer-events:none}#hlRdr #rdSv{width:0;height:0}#hlRdr #rdInk.on{pointer-events:auto}#hlRdr #rdCanvas.rd-wait{display:none}#hlRdr .rd-msg{z-index:3;top:42%}#hlRdr #rdPre{display:none;margin:0 auto;max-width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 4px 0 rgba(15,23,42,.12),0 10px 24px rgba(15,23,42,.25);opacity:.9}#hlRdr .rd-bigmsg{font-size:15px}';
   document.head.appendChild(st);
 }
 function hlRdrBuild_(){
@@ -32667,12 +32697,13 @@ function hlRdrBuild_(){
   const d = document.createElement('div'); d.id = 'hlRdr'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'PDF reader');
   d.innerHTML = '<div class="rd-bar"><div class="rd-top"><button type="button" id="rdClose" aria-label="Close the reader">←</button><div class="rd-title" id="rdTitle"></div><button type="button" id="rdFull" aria-label="Full screen">⛶</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdPrev" aria-label="Previous page">‹</button><input id="rdNum" type="text" inputmode="numeric" aria-label="Page number" value="1"><span class="rd-of" id="rdOf">/ 1</span><button type="button" id="rdNext" aria-label="Next page">›</button></div>' +
-    '<div class="rd-grp" id="rdGf"><button type="button" id="rdSr" aria-label="Search in this PDF" aria-pressed="false">Search</button><button type="button" id="rdTx" aria-label="Text view" aria-pressed="false">Text</button></div>' +
+    '<div class="rd-grp" id="rdGf"><button type="button" id="rdSr" aria-label="Search in this PDF" aria-pressed="false">Search</button><button type="button" id="rdTx" aria-label="Text view" aria-pressed="false">Text</button><button type="button" id="rdBm" aria-label="Bookmark this page" aria-pressed="false">☆</button><button type="button" id="rdBl" aria-label="Show my bookmarks" aria-pressed="false">Marks</button></div>' +
+    '<div class="rd-sr" id="rdBmRow"></div>' +
     '<div class="rd-grp"><button type="button" id="rdZo" aria-label="Zoom out">−</button><span class="rd-zv" id="rdZv">100%</span><button type="button" id="rdZi" aria-label="Zoom in">+</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdHl" aria-label="Highlighter" aria-pressed="false">✎</button><button type="button" id="rdHc" aria-label="Highlighter colour">●</button><button type="button" id="rdHu" aria-label="Undo last highlight">↶</button><button type="button" id="rdHx" aria-label="Clear highlights on this page">✕</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdTl" aria-label="Light colours">☀</button><button type="button" id="rdTs" aria-label="Soft colours">▣</button><button type="button" id="rdTd" aria-label="Dark colours">☾</button></div></div>' +
     '<div class="rd-sr" id="rdSrRow"><input id="rdQ" type="search" maxlength="80" placeholder="Find a word or phrase" aria-label="Find in this PDF"><button type="button" id="rdQg">Find</button><button type="button" id="rdQp" aria-label="Previous match">‹</button><button type="button" id="rdQn" aria-label="Next match">›</button><span id="rdQc" aria-live="polite"></span></div>' +
-    '<div class="rd-stage" id="rdStage"><canvas id="rdCanvas"></canvas><canvas id="rdSv"></canvas><canvas id="rdInk"></canvas><div class="rd-tx" id="rdTxBox"></div><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
+    '<div class="rd-stage" id="rdStage"><img id="rdPre" alt=""><canvas id="rdCanvas" class="rd-wait"></canvas><canvas id="rdSv"></canvas><canvas id="rdInk"></canvas><div class="rd-tx" id="rdTxBox"></div><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
   document.body.appendChild(d);
   const $ = id => document.getElementById(id);
   $('rdClose').addEventListener('click', hlRdrClose_);
@@ -32713,6 +32744,23 @@ function hlRdrBuild_(){
     const dx = e.changedTouches[0].clientX - HL_RDR_.sx, dy = e.changedTouches[0].clientY - HL_RDR_.sy;
     if(Math.abs(dx) > 70 && Math.abs(dy) < 50) hlRdrGo_(HL_RDR_.page + (dx < 0 ? 1 : -1));
   }, { passive: true });
+  // v792: bookmarks
+  $('rdBm').addEventListener('click', () => { if(!HL_RDR_.doc) return; const a = hlRdrBmGet_(), i = a.indexOf(HL_RDR_.page); if(i === -1){ if(a.length >= 100) return; a.push(HL_RDR_.page); } else a.splice(i, 1); hlRdrBmSet_(a); hlRdrBmDraw_(); });
+  $('rdBl').addEventListener('click', () => { const row = $('rdBmRow'), on = !row.classList.contains('on'); row.classList.toggle('on', on); $('rdBl').setAttribute('aria-pressed', on ? 'true' : 'false'); hlRdrBmDraw_(); });
+  if(/^(no|off|false|0)$/i.test(String(hlSetting_('reader_bookmarks', 'Yes') || '').trim())){ $('rdBm').style.display = 'none'; $('rdBl').style.display = 'none'; }
+  // v791: continuous reading. Scroll past the end of a page and the next page opens; scroll past the top and the page before opens (at its bottom). Switch off in App Settings: reader_scrollturn = No.
+  const sEdge = () => ({ top: stage.scrollTop <= 1, bot: stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 2 });
+  const sTurn = dir => {
+    if(off('reader_scrollturn') || HL_RDR_.hOn || HL_RDR_.txOn || !HL_RDR_.doc) return; const now = Date.now(); if(now - (HL_RDR_.lastTurn || 0) < 700) return;
+    const n = HL_RDR_.page + dir; if(n < 1 || n > HL_RDR_.total) return; HL_RDR_.lastTurn = now; hlRdrGo_(n); if(dir < 0) HL_RDR_.wantBottom = true;
+  };
+  stage.addEventListener('wheel', e => { const g = sEdge(); if(e.deltaY > 25 && g.bot) sTurn(1); else if(e.deltaY < -25 && g.top) sTurn(-1); }, { passive: true });
+  let vy0 = 0, vx0 = 0, vEdge = null;
+  stage.addEventListener('touchstart', e => { if(e.touches.length === 1){ vy0 = e.touches[0].clientY; vx0 = e.touches[0].clientX; vEdge = sEdge(); } else vEdge = null; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if(!vEdge || !e.changedTouches.length) return; const dy = e.changedTouches[0].clientY - vy0, dx = e.changedTouches[0].clientX - vx0, g = sEdge();
+    if(Math.abs(dy) > 70 && Math.abs(dx) < 45){ if(dy < 0 && vEdge.bot && g.bot) sTurn(1); else if(dy > 0 && vEdge.top && g.top) sTurn(-1); }
+  }, { passive: true });
   document.addEventListener('keydown', e => {
     if(!d.classList.contains('on') || e.target === $('rdNum')) return;
     if(e.key === 'Escape') hlRdrClose_(); else if(e.key === 'ArrowRight') hlRdrGo_(HL_RDR_.page + 1); else if(e.key === 'ArrowLeft') hlRdrGo_(HL_RDR_.page - 1);
@@ -32731,10 +32779,29 @@ function hlRdrZoom_(z){
   document.getElementById('rdZv').textContent = Math.round(HL_RDR_.zoom * 100) + '%';
   if(HL_RDR_.doc) hlRdrDraw_();
 }
+// v792: bookmarks (kept on this phone, per document) and the Continue reading list (see Library).
+function hlRdrBmGet_(){ try{ const a = JSON.parse(localStorage.getItem('hl_rdr_bm_' + HL_RDR_.key) || '[]'); return Array.isArray(a) ? a.filter(x => Number.isInteger(x) && x > 0).slice(0, 200) : []; }catch(e){ return []; } }
+function hlRdrBmSet_(a){ try{ localStorage.setItem('hl_rdr_bm_' + HL_RDR_.key, JSON.stringify(a.sort((x, y) => x - y))); }catch(e){} }
+function hlRdrBmDraw_(){
+  const b = document.getElementById('rdBm'), row = document.getElementById('rdBmRow'); if(!b || !row) return;
+  const a = hlRdrBmGet_(), on = a.indexOf(HL_RDR_.page) !== -1; b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  row.textContent = '';
+  if(!a.length){ const sp = document.createElement('span'); sp.textContent = 'No bookmarks yet. Tap the star to mark a page.'; row.appendChild(sp); return; }
+  a.forEach(n => {
+    const c = document.createElement('span'); c.className = 'rd-bmc';
+    const g = document.createElement('button'); g.type = 'button'; g.className = 'go'; g.textContent = 'Page ' + n; g.addEventListener('click', () => hlRdrGo_(n));
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove bookmark, page ' + n); x.addEventListener('click', () => { hlRdrBmSet_(hlRdrBmGet_().filter(v => v !== n)); hlRdrBmDraw_(); });
+    c.appendChild(g); c.appendChild(x); row.appendChild(c);
+  });
+}
+function hlRdrHist_(){ try{ const a = JSON.parse(localStorage.getItem('hl_rdr_hist') || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.fid === 'string' && x.fid).slice(0, 8) : []; }catch(e){ return []; } }
+function hlRdrHistAdd_(d){
+  try{ if(!d || !d.fid) return; const keep = hlRdrHist_().filter(x => x.fid !== d.fid); keep.unshift({ fid: String(d.fid).slice(0, 80), title: String(d.title || 'Document').slice(0, 120), premium: !!d.premium, link: String(d.link || '').slice(0, 300) }); localStorage.setItem('hl_rdr_hist', JSON.stringify(keep.slice(0, 8))); }catch(e){}
+}
 function hlRdrGo_(n){
   if(!HL_RDR_.doc || !isFinite(n)) { document.getElementById('rdNum').value = HL_RDR_.page; return; }
   n = Math.max(1, Math.min(HL_RDR_.total, Math.floor(n)));
-  HL_RDR_.page = n; try{ localStorage.setItem('hl_rdr_p_' + HL_RDR_.key, String(n)); }catch(e){}
+  HL_RDR_.page = n; HL_RDR_.wantBottom = false; try{ localStorage.setItem('hl_rdr_p_' + HL_RDR_.key, String(n)); }catch(e){}
   hlRdrDraw_(); document.getElementById('rdStage').scrollTop = 0;
 }
 function hlRdrInk_(){ if(!HL_RDR_.marks) HL_RDR_.marks = {}; return HL_RDR_.marks[HL_RDR_.page] || (HL_RDR_.marks[HL_RDR_.page] = []); }
@@ -32806,7 +32873,7 @@ function hlRdrTextView_(){
 async function hlRdrDraw_(){
   const doc = HL_RDR_.doc; if(!doc) return;
   const run = ++HL_RDR_.run, n = HL_RDR_.page;
-  document.getElementById('rdNum').value = n; document.getElementById('rdOf').textContent = '/ ' + HL_RDR_.total;
+  document.getElementById('rdNum').value = n; document.getElementById('rdOf').textContent = '/ ' + HL_RDR_.total; hlRdrBmDraw_();
   document.getElementById('rdPrev').disabled = n <= 1; document.getElementById('rdNext').disabled = n >= HL_RDR_.total;
   try{
     if(HL_RDR_.task){ try{ HL_RDR_.task.cancel(); }catch(e){} HL_RDR_.task = null; }
@@ -32817,7 +32884,7 @@ async function hlRdrDraw_(){
     const rv = page.getViewport({ scale: fit * HL_RDR_.zoom * dpr }); HL_RDR_.vp = rv; HL_RDR_.vpPage = n;
     cv.width = Math.floor(rv.width); cv.height = Math.floor(rv.height); cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
     const task = page.render({ canvasContext: ctx, viewport: rv }); HL_RDR_.task = task;
-    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); hlRdrInkDraw_(); if((HL_RDR_.matches || []).length) hlRdrPageText_(n).then(() => { if(run === HL_RDR_.run) hlRdrSrDraw_(); }); if(HL_RDR_.txOn) hlRdrTextView_(); }
+    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); cv.classList.remove('rd-wait'); if(HL_RDR_.wantBottom){ HL_RDR_.wantBottom = false; const st0 = document.getElementById('rdStage'); st0.scrollTop = st0.scrollHeight; } const pre = document.getElementById('rdPre'); if(pre) pre.style.display = 'none'; hlRdrInkDraw_(); if((HL_RDR_.matches || []).length) hlRdrPageText_(n).then(() => { if(run === HL_RDR_.run) hlRdrSrDraw_(); }); if(HL_RDR_.txOn) hlRdrTextView_(); }
   }catch(e){ if(e && e.name === 'RenderingCancelledException') return; hlRdrMsg_('This page could not be drawn.'); }
 }
 function hlRdrClose_(){
@@ -32849,26 +32916,30 @@ async function hlRdrBytes_(kind, row){
   if(HL_RDR_.cache[key]) return HL_RDR_.cache[key];
   const keep = hlRdrKeep_(row);
   if(keep){ const hit = await hlRdrDiskGet_(key); if(hit && hit.length > 100){ HL_RDR_.cache[key] = hit; HL_RDR_.order.push(key); return hit; } }
-  let parts = 1, buf = null, off = 0; const chunks = [];
-  for(let p = 0; p < parts; p++){
+  // v786: part 1 tells how many parts there are; the others come together (3 at a time) and the message shows the percentage
+  const getPart = async (p, total) => {
     let d = null;
     try{
-      hlRdrMsg_(parts > 1 ? 'Opening… part ' + (p + 1) + ' of ' + parts : 'Opening…');
       const tok = (window.getAiAuthToken ? await window.getAiAuthToken() : '');
       const body = kind === 'siteDoc' ? { action: 'siteDocPdf', fid: String(row.Id || ''), part: p, idToken: tok } : { action: 'secondPaperPdf', idToken: tok, kind: kind, id: String(row.Id || ''), part: p };
       const res = await postJsonWithTimeout(body, 60000);
       d = await res.json();
     }catch(e){ throw new Error('net'); }
     if(!d || d.ok !== true || typeof d.data !== 'string') throw new Error((d && d.error) || 'fail');
-    if(kind === 'siteDoc'){   // v777: Library documents (same files as the website Library)
-      parts = Math.max(1, d.parts | 0); const bn = atob(d.data), u = new Uint8Array(bn.length); for(let i = 0; i < bn.length; i++) u[i] = bn.charCodeAt(i); chunks.push(u); continue;
-    }
-    if(p === 0){ parts = Math.max(1, d.parts | 0); buf = new Uint8Array(d.size | 0); }
-    const bin = atob(d.data); if(off + bin.length > buf.length) throw new Error('fail');
-    for(let i = 0; i < bin.length; i++) buf[off + i] = bin.charCodeAt(i);
-    off += bin.length;
-  }
-  if(kind === 'siteDoc'){ let tot = 0; chunks.forEach(c => { tot += c.length; }); buf = new Uint8Array(tot); let at = 0; chunks.forEach(c => { buf.set(c, at); at += c.length; }); }
+    const bn = atob(d.data), u = new Uint8Array(bn.length); for(let i = 0; i < bn.length; i++) u[i] = bn.charCodeAt(i);
+    return { u: u, parts: Math.max(1, d.parts | 0), size: d.size | 0 };
+  };
+  hlRdrMsg_('Opening…');
+  const first = await getPart(0), parts = first.parts, chunks = new Array(parts); chunks[0] = first.u;
+  let doneN = 1; const say = () => { if(parts > 1) hlRdrMsg_('Opening… ' + Math.min(99, Math.round(doneN * 100 / parts)) + '%'); };
+  say();
+  let next = 1, failed = null;
+  const worker = async () => { while(!failed){ const p = next++; if(p >= parts) return; try{ const r = await getPart(p); chunks[p] = r.u; doneN++; say(); }catch(e){ failed = e; } } };
+  if(parts > 1) await Promise.all([worker(), worker(), worker()]);
+  if(failed) throw failed;
+  let tot = 0; chunks.forEach(c => { tot += c ? c.length : 0; });
+  if(kind !== 'siteDoc' && first.size && tot !== first.size) throw new Error('fail');
+  const buf = new Uint8Array(tot); let at = 0; chunks.forEach(c => { buf.set(c, at); at += c.length; });
   if(keep) hlRdrDiskPut_(key, buf);
   HL_RDR_.cache[key] = buf; HL_RDR_.order.push(key);
   while(HL_RDR_.order.length > 2){ delete HL_RDR_.cache[HL_RDR_.order.shift()]; }
@@ -32880,14 +32951,21 @@ async function hlRdrOpen_(kind, row, title){
   hlRdrBuild_();
   const d = document.getElementById('hlRdr'); let th = 'light'; try{ th = localStorage.getItem('hl_rdr_theme') || 'light'; }catch(e){}
   HL_RDR_.key = kind + ':' + row.Id; hlRdrInkLoad_(); HL_RDR_.hOn = false; try{ document.getElementById('rdHl').setAttribute('aria-pressed', 'false'); document.getElementById('rdInk').classList.remove('on'); }catch(e){} HL_RDR_.doc = null; HL_RDR_.page = 1; HL_RDR_.total = 0; HL_RDR_.zoom = 1; hlRdrZoom_(1); hlRdrTheme_(th);
-  HL_RDR_.tx = {}; HL_RDR_.txOn = false; hlRdrSrClear_(); try{ document.getElementById('rdTx').setAttribute('aria-pressed', 'false'); document.getElementById('rdTxBox').style.display = 'none'; ['rdCanvas', 'rdInk', 'rdSv'].forEach(i => { const x = document.getElementById(i); x.style.display = ''; }); document.getElementById('rdSrRow').classList.remove('on'); document.getElementById('rdSr').setAttribute('aria-pressed', 'false'); document.getElementById('rdQ').value = ''; }catch(e){}
+  HL_RDR_.tx = {}; HL_RDR_.txOn = false; hlRdrSrClear_(); try{ document.getElementById('rdTx').setAttribute('aria-pressed', 'false'); document.getElementById('rdTxBox').style.display = 'none'; ['rdCanvas', 'rdInk', 'rdSv'].forEach(i => { const x = document.getElementById(i); x.style.display = ''; }); document.getElementById('rdSrRow').classList.remove('on'); document.getElementById('rdBmRow').classList.remove('on'); document.getElementById('rdBl').setAttribute('aria-pressed', 'false'); document.getElementById('rdSr').setAttribute('aria-pressed', 'false'); document.getElementById('rdQ').value = ''; }catch(e){}
   document.getElementById('rdTitle').textContent = title || 'PDF';
-  const cv = document.getElementById('rdCanvas'); cv.width = 1; cv.height = 1; cv.style.width = '0px'; cv.style.height = '0px';
+  const cv = document.getElementById('rdCanvas'); cv.width = 1; cv.height = 1; cv.style.width = '0px'; cv.style.height = '0px'; cv.classList.add('rd-wait'); try{ const pr = document.getElementById('rdPre'); pr.style.display = 'none'; pr.removeAttribute('src'); }catch(e){}
   document.getElementById('rdNum').value = '1'; document.getElementById('rdOf').textContent = '/ 1';
   d.classList.add('on'); document.body.style.overflow = 'hidden'; hlRdrMsg_('Loading…');
   try{
     const lib = window.pdfjsLib || await (async () => { for(let i = 0; i < 40 && !window.pdfjsLib; i++) await new Promise(r => setTimeout(r, 200)); return window.pdfjsLib; })();
     if(!lib) throw new Error('pdfjs');
+    if(kind === 'siteDoc'){   // v786: the first page picture shows at once while the whole file is coming
+      const myKey = HL_RDR_.key;
+      try{ fetch(SHEET_API_URL + '?action=siteDocThumb&fid=' + encodeURIComponent(String(row.Id || ''))).then(r => r.json()).then(j => {
+        if(!j || !j.ok || !/^image\/(png|jpeg)$/.test(j.mime || '') || typeof j.data !== 'string' || HL_RDR_.key !== myKey || HL_RDR_.doc || !d.classList.contains('on')) return;
+        const pr = document.getElementById('rdPre'); if(pr){ pr.src = 'data:' + j.mime + ';base64,' + j.data; pr.style.display = 'block'; }
+      }).catch(() => {}); }catch(e){}
+    }
     const bytes = await hlRdrBytes_(kind, row);
     const doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
     if(!d.classList.contains('on')){ try{ doc.destroy(); }catch(e){} return true; }
@@ -32915,16 +32993,23 @@ function hlLibClean_(list){
   (Array.isArray(list) ? list : []).slice(0, 1000).forEach(it => {
     if(!it || typeof it !== 'object' || !it.title || !ok(it.link)) return;
     const m = String(it.link).match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d|open\?[^#]*\bid=|uc\?[^#]*\bid=)\/?([A-Za-z0-9_-]{15,80})/);
-    out.push({ title: String(it.title).slice(0, 160), link: String(it.link), fid: m ? m[1] : '', section: String(it.section || 'Library').slice(0, 40), group: String(it.group || '').slice(0, 60), subgroup: String(it.subgroup || '').slice(0, 60), note: String(it.note || '').slice(0, 200), premium: it.access === 'Premium' });
+    out.push({ title: String(it.title).slice(0, 160), link: String(it.link), fid: m ? m[1] : '', exam: String(it.exam || '').slice(0, 80), section: String(it.section || 'Library').slice(0, 40), group: String(it.group || '').slice(0, 60), subgroup: String(it.subgroup || '').slice(0, 60), note: String(it.note || '').slice(0, 200), premium: it.access === 'Premium', image: String(it.image || '') });
   });
   return out;
 }
-function hlLibCats_(d){
-  if(d._cs) return d._cs;
-  const t = [d.title, d.section, d.group, d.subgroup].join(' '), tl = t.toLowerCase(), r = [];
-  const lh = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i.test(t), lb = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i.test(t);
+function hlLibExamKeys_(t){
+  const r = [], lh = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i.test(t), lb = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i.test(t);
   if(lh) r.push('hal'); if(lb) r.push('bph');
   if(!lh && !lb) HL_LIB_EXAMS_.forEach(x => { if(x[2] && x[2].test(t)) r.push(x[0]); });
+  return r;
+}
+function hlLibCats_(d){
+  if(d._cs) return d._cs;
+  const t = [d.title, d.section, d.group, d.subgroup].join(' '), tl = t.toLowerCase(); let r = [];
+  // v794: an Exam typed in the sheet decides the exam (All = every exam); if it names no known exam, the older reading of title, section and group is used
+  if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) HL_LIB_EXAMS_.forEach(x => r.push(x[0]));
+  else if(d.exam) r = hlLibExamKeys_(d.exam);
+  if(!r.length) r = hlLibExamKeys_(t);
   HL_LIB_.extra.forEach(n => { if(tl.indexOf(n.toLowerCase()) !== -1) r.push('x:' + n); });
   if(!r.length) r.push('oth');
   return (d._cs = r);
@@ -32932,10 +33017,13 @@ function hlLibCats_(d){
 function hlLibBuild_(){
   if(HL_LIB_.built) return; HL_LIB_.built = true;
   const st = document.createElement('style');
-  st.textContent = '#hlLibScreen .hl-lib-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}#hlLibScreen .hl-lib-chip{--c:#0F766E;font:inherit;font-weight:700;font-size:13px;padding:7px 12px 7px 24px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 45%,#CBD5E1);background:#fff;color:#0B1F3A;position:relative;cursor:pointer}#hlLibScreen .hl-lib-chip::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c)}#hlLibScreen .hl-lib-chip[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}#hlLibScreen .hl-lib-chip[aria-pressed="true"]::before{background:#fff}#hlLibScreen .hl-lib-q{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid #CBD5E1;font:inherit;font-size:14px}#hlLibScreen .hl-lib-list{display:grid;gap:10px;grid-template-columns:1fr}#hlLibScreen .hl-lib-card{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid #E2E8F0;border-top:4px solid var(--c,#0F766E);background:#fff;color:#0B1F3A;cursor:pointer;overflow-wrap:anywhere}#hlLibScreen .hl-lib-card b{font-size:14.5px;line-height:1.35}#hlLibScreen .hl-lib-card span{font-size:12px;color:#475569}#hlLibScreen .hl-lib-prem{align-self:flex-start;font-size:11px;font-weight:800;color:#92400E;background:#FEF3C7;border-radius:99px;padding:2px 8px}';
+  st.textContent = '#hlLibScreen .hl-lib-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:8px -4px 10px;padding:2px 4px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}#hlLibScreen .hl-lib-chips::-webkit-scrollbar{display:none}#hlLibScreen .hl-lib-chip{flex:none;white-space:nowrap}#hlLibScreen .hl-lib-chip{--c:#0F766E;font:inherit;font-weight:700;font-size:13px;padding:7px 12px 7px 24px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 45%,#CBD5E1);background:#fff;color:#0B1F3A;position:relative;cursor:pointer}#hlLibScreen .hl-lib-chip::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c)}#hlLibScreen .hl-lib-chip[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}#hlLibScreen .hl-lib-chip[aria-pressed="true"]::before{background:#fff}#hlLibScreen .hl-lib-q{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid #CBD5E1;font:inherit;font-size:14px}#hlLibScreen .hl-lib-list{display:grid;gap:10px;grid-template-columns:1fr}#hlLibScreen .hl-lib-card{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid #E2E8F0;border-top:4px solid var(--c,#0F766E);background:#fff;color:#0B1F3A;cursor:pointer;overflow-wrap:anywhere}#hlLibScreen .hl-lib-card b{font-size:14.5px;line-height:1.35}#hlLibScreen .hl-lib-card span{font-size:12px;color:#475569}#hlLibScreen .hl-lib-prem{align-self:flex-start;font-size:11px;font-weight:800;color:#92400E;background:#FEF3C7;border-radius:99px;padding:2px 8px}';
   document.head.appendChild(st);
+  const st2 = document.createElement('style');
+  st2.textContent = '#hlLibScreen .hl-lib-card{display:flex !important;flex-direction:row;align-items:center;gap:12px;text-align:left}#hlLibScreen .hl-lib-th{flex:none;width:62px;height:82px;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,var(--c,#0F766E),#0B1F3A);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;border:1px solid rgba(15,23,42,.12)}#hlLibScreen .hl-lib-th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;background:#fff}#hlLibScreen .hl-lib-tx{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}';
+  document.head.appendChild(st2);
   const sc = document.createElement('div'); sc.className = 'screen'; sc.id = 'hlLibScreen';
-  sc.innerHTML = '<div class="back-link" data-back="studyResources">← Back</div><div class="home-body"><div class="section-title">Library</div><div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">Syllabus, books, guidelines and notes. New documents appear here as soon as they are added.</div><input class="hl-lib-q" id="hlLibQ" type="search" placeholder="Search title, group or note" autocomplete="off"><div class="hl-lib-chips" id="hlLibChips" role="group" aria-label="Category"></div><div id="hlLibCount" style="font-size:12.5px;color:var(--ink-soft);margin:2px 0 8px;"></div><div class="hl-lib-list" id="hlLibList"></div><button class="btn-secondary" id="hlLibMore" type="button" style="display:none;margin:12px 0;">Show more</button></div>';
+  sc.innerHTML = '<div class="back-link" data-back="studyResources">← Back</div><div class="home-body"><div class="section-title">Library</div><div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">Syllabus, books, guidelines and notes. New documents appear here as soon as they are added.</div><input class="hl-lib-q" id="hlLibQ" type="search" placeholder="Search title, group or note" autocomplete="off"><div id="hlLibRecent"></div><div class="hl-lib-chips" id="hlLibChips" role="group" aria-label="Category"></div><button type="button" class="btn-secondary" id="hlLibToSp" style="margin:0 0 8px;width:100%;text-align:left;">Second Paper: notes, solutions and PDFs &rarr;</button><div id="hlLibCount" style="font-size:12.5px;color:var(--ink-soft);margin:2px 0 8px;"></div><div class="hl-lib-list" id="hlLibList"></div><button class="btn-secondary" id="hlLibMore" type="button" style="display:none;margin:12px 0;">Show more</button></div>';
   secondPaperScreen.parentNode.appendChild(sc);
   try{ ALL_SCREENS.push(sc); SCREEN_BY_KEY.library = sc; }catch(e){}
   document.getElementById('hlLibQ').addEventListener('input', e => { HL_LIB_.q = String(e.target.value || '').slice(0, 80); HL_LIB_.shown = 30; hlLibDraw_(); });
@@ -32945,7 +33033,10 @@ function hlLibChips_(){
   const box = document.getElementById('hlLibChips'); if(!box) return; box.textContent = '';
   const have = {}; (HL_LIB_.docs || []).forEach(d => { d._cs = null; });
   (HL_LIB_.docs || []).forEach(d => hlLibCats_(d).forEach(k => { have[k] = 1; }));
-  const cs = [['All', 'All', '#0F766E']]; HL_LIB_EXAMS_.forEach(x => cs.push([x[0], x[1], x[3]]));
+  const SHORT = { pho:'PHO', ha:'HA', sn:'SN', ahw:'AHW', anm:'ANM', hal:'HA Licence', bph:'BPH Licence' };
+  const cs = []; HL_LIB_EXAMS_.forEach(x => cs.push([x[0], SHORT[x[0]] || x[1], x[3]]));
+  if(HL_LIB_.mine){ const i = cs.findIndex(c => c[0] === HL_LIB_.mine); if(i > 0){ const m = cs.splice(i, 1)[0]; m[1] = m[1] + ' \u2713'; cs.unshift(m); } else if(i === 0) cs[0][1] += ' \u2713'; }
+  cs.splice(HL_LIB_.mine ? 1 : 0, 0, ['All', 'All', '#0F766E']);
   HL_LIB_.extra.forEach((n, i) => cs.push(['x:' + n, n, HL_LIB_XC_[i % HL_LIB_XC_.length]])); if(have.oth) cs.push(['oth', 'Others', '#475569']);
   cs.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-chip'; b.textContent = x[1]; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', HL_LIB_.sel === x[0] ? 'true' : 'false'); b.addEventListener('click', () => { HL_LIB_.sel = x[0]; HL_LIB_.shown = 30; box.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === b ? 'true' : 'false')); hlLibDraw_(); }); box.appendChild(b); });
 }
@@ -32957,14 +33048,69 @@ function hlLibDraw_(){
   const res = HL_LIB_.docs.filter(d => (HL_LIB_.sel === 'All' || hlLibCats_(d).indexOf(HL_LIB_.sel) !== -1) && (!q || [d.title, d.section, d.group, d.subgroup, d.note].join(' ').toLowerCase().indexOf(q) !== -1));
   res.slice(0, HL_LIB_.shown).forEach(d => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-card';
-    const t = document.createElement('b'); t.textContent = d.title; b.appendChild(t);
-    const m = document.createElement('span'); m.textContent = [d.section, d.group, d.subgroup].filter(Boolean).join(' › '); b.appendChild(m);
-    if(d.premium){ const p = document.createElement('span'); p.className = 'hl-lib-prem'; p.textContent = 'Premium'; b.appendChild(p); }
+    const th = document.createElement('span'); th.className = 'hl-lib-th'; th.textContent = (String(d.section || d.title).trim().charAt(0) || 'D').toUpperCase(); b.appendChild(th);
+    const tx = document.createElement('span'); tx.className = 'hl-lib-tx'; b.appendChild(tx);
+    const t = document.createElement('b'); t.textContent = d.title; tx.appendChild(t);
+    const m = document.createElement('span'); m.textContent = [d.section, d.group, d.subgroup].filter(Boolean).join(' › '); tx.appendChild(m);
+    if(d.premium){ const p = document.createElement('span'); p.className = 'hl-lib-prem'; p.textContent = 'Premium'; tx.appendChild(p); }
+    hlLibThumb_(th, d);
     b.addEventListener('click', () => hlLibOpenDoc_(d, b));
     list.appendChild(b);
   });
   cnt.textContent = res.length ? 'Showing ' + Math.min(res.length, HL_LIB_.shown) + ' of ' + res.length + (res.length === 1 ? ' document' : ' documents') : 'No documents here yet. New ones appear automatically.';
   more.style.display = res.length > HL_LIB_.shown ? '' : 'none';
+  hlLibWarm_(res);
+}
+// v784: a picture on every document card: the cover picture you set in Admin (Image), otherwise the first page of the PDF (loaded one by one, only when the card is on screen)
+function hlLibThumb_(box, d){
+  HL_LIB_.th = HL_LIB_.th || {}; HL_LIB_.thq = HL_LIB_.thq || []; HL_LIB_.thb = HL_LIB_.thb || 0;
+  const put = src => { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.onload = () => { box.textContent = ''; box.appendChild(im); }; im.src = src; };
+  if(d.image && /^https:\/\/lh3\.googleusercontent\.com\//.test(d.image)){ put(d.image); return; }
+  if(!d.fid) return;
+  if(HL_LIB_.th[d.fid]){ put(HL_LIB_.th[d.fid]); return; }
+  const run = () => { HL_LIB_.thq.push({ box, d, put }); hlLibThumbNext_(); };
+  if(!('IntersectionObserver' in window)){ run(); return; }
+  if(!HL_LIB_.io) HL_LIB_.io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ HL_LIB_.io.unobserve(e.target); e.target.__go && e.target.__go(); } }), { rootMargin: '150px' });
+  box.__go = run; HL_LIB_.io.observe(box);
+}
+function hlLibThumbNext_(){
+  while(HL_LIB_.thb < 2 && HL_LIB_.thq.length){
+    const job = HL_LIB_.thq.shift(); HL_LIB_.thb++;
+    const c = new AbortController(), tm = setTimeout(() => c.abort(), 25000);
+    fetch(SHEET_API_URL + '?action=siteDocThumb&fid=' + encodeURIComponent(job.d.fid), { signal: c.signal }).then(r => r.json()).then(j => {
+      if(j && j.ok && /^image\/(png|jpeg)$/.test(j.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(j.data || '')){ const u = 'data:' + j.mime + ';base64,' + j.data; HL_LIB_.th[job.d.fid] = u; job.put(u); }
+    }).catch(() => {}).finally(() => { clearTimeout(tm); HL_LIB_.thb--; hlLibThumbNext_(); });
+  }
+}
+// v783: while the student looks at the list, quietly load the first two FREE documents (kept on the phone for 6 hours), so tapping one opens at once
+function hlLibWarm_(res){
+  clearTimeout(HL_LIB_.wt); HL_LIB_.warm = HL_LIB_.warm || {};
+  HL_LIB_.wt = setTimeout(async () => {
+    try{
+      const nc = navigator.connection; if(nc && (nc.saveData || /2g/.test(nc.effectiveType || ''))) return;
+      let n = 0;
+      for(const d of res){
+        if(n >= 2) break; if(!d.fid || d.premium || HL_LIB_.warm[d.fid]) continue;
+        const rd = document.getElementById('hlRdr'); if(rd && rd.classList.contains('on')) return;
+        if(!document.getElementById('hlLibScreen').classList.contains('active')) return;
+        HL_LIB_.warm[d.fid] = 1; n++;
+        try{ await hlRdrBytes_('siteDoc', { Id: d.fid, Access: 'Free' }); }catch(e){}
+      }
+    }catch(e){}
+  }, 1200);
+}
+function hlLibRecent_(){
+  const box = document.getElementById('hlLibRecent'); if(!box) return; box.textContent = '';
+  if(/^(no|off|false|0)$/i.test(String(hlSetting_('reader_history', 'Yes') || '').trim())) return;
+  const h = hlRdrHist_(); if(!h.length) return;   // empty = hidden
+  const t = document.createElement('div'); t.style.cssText = 'font-size:12.5px;font-weight:800;color:var(--ink-soft);margin:4px 0 6px;'; t.textContent = 'Continue reading'; box.appendChild(t);
+  const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin:0 0 10px;';
+  h.slice(0, 3).forEach(d => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-secondary'; b.style.cssText = 'width:100%;text-align:left;margin:0;';
+    let pg = 0; try{ pg = parseInt(localStorage.getItem('hl_rdr_p_siteDoc:' + d.fid), 10) || 0; }catch(e){}
+    b.textContent = d.title + (pg > 1 ? '  (page ' + pg + ')' : ''); b.addEventListener('click', () => hlLibOpenDoc_(d, b)); wrap.appendChild(b);
+  });
+  box.appendChild(wrap);
 }
 async function hlLibOpenDoc_(d, btn){
   if(!d.fid){ window.open(d.link, '_blank', 'noopener'); return; }
@@ -32972,17 +33118,76 @@ async function hlLibOpenDoc_(d, btn){
     let prem = false; try{ const a = window.getAccessStatus ? await window.getAccessStatus() : null; prem = !!(a && a.isPremium); }catch(e){}
     if(!prem){ alert('This is a Premium document. Open Profile, then Premium, to read it.'); return; }
   }
+  hlRdrHistAdd_(d);
   const old = btn ? btn.style.opacity : ''; if(btn) btn.style.opacity = '.6';
   let ok = false; try{ ok = await hlRdrOpen_('siteDoc', { Id: d.fid, Access: d.premium ? 'Premium' : 'Free' }, d.title); }catch(e){}
   if(btn) btn.style.opacity = old;
   if(!ok){ if(d.premium) alert('This Premium document could not be opened. Please check your Premium and try again.'); else window.open(d.link, '_blank', 'noopener'); }
 }
+// v796: Public holidays screen (same Public Holidays sheet tab as the website "Holidays by year" page, so one entry shows in both). The chip on Home shows only when the sheet has holidays (empty = hidden); the owner always sees it.
+const HL_HOL_ = { built: false, all: [], year: 0, upcoming: true, loaded: false };
+function hlHolClean_(list){
+  const out = []; (Array.isArray(list) ? list : []).slice(0, 500).forEach(it => {
+    if(!it || typeof it !== 'object') return; const date = String(it.date || '').slice(0, 10), title = String(it.title || '').trim().slice(0, 120);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title) return; out.push({ date, title, nepali: String(it.nepaliDate || '').slice(0, 40), note: String(it.note || '').slice(0, 200) });
+  });
+  return out;
+}
+function hlHolChip_(){ try{ const c = document.getElementById('hlHolChip'); if(c) c.classList.toggle('hl-chip-off', !(HL_HOL_.all.length || (typeof hlIsAdminUser_ === 'function' && hlIsAdminUser_()))); }catch(e){} }
+async function hlHolFetch_(){
+  try{ const c = JSON.parse(localStorage.getItem('hl_cache_holidays') || 'null'); if(Array.isArray(c) && !HL_HOL_.all.length){ HL_HOL_.all = hlHolClean_(c); hlHolChip_(); } }catch(e){}
+  try{
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    const d = await fetch(SHEET_API_URL + '?action=sitePublicHolidays', { signal: ctl.signal }).then(r => r.json()).finally(() => clearTimeout(t));
+    if(d && Array.isArray(d.holidays)){ HL_HOL_.all = hlHolClean_(d.holidays); HL_HOL_.loaded = true; try{ localStorage.setItem('hl_cache_holidays', JSON.stringify(d.holidays.slice(0, 200))); }catch(e){} }
+  }catch(e){}
+  hlHolChip_();
+}
+function hlHolBuild_(){
+  if(HL_HOL_.built) return; HL_HOL_.built = true;
+  const st = document.createElement('style');
+  st.textContent = '#hlHolScreen .hl-hol-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:8px -4px 10px;padding:2px 4px 6px;scrollbar-width:none}#hlHolScreen .hl-hol-chips::-webkit-scrollbar{display:none}#hlHolScreen .hl-hol-chip{flex:none;white-space:nowrap;font:inherit;font-weight:700;font-size:13px;padding:7px 14px;border-radius:99px;border:1px solid #CBD5E1;background:#fff;color:#0B1F3A;cursor:pointer}#hlHolScreen .hl-hol-chip[aria-pressed=true]{background:#0F766E;border-color:#0F766E;color:#fff}' +
+    '#hlHolScreen .hl-hol-m{font-size:12.5px;font-weight:800;color:var(--ink-soft);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.05em}#hlHolScreen .hl-hol-i{display:flex;gap:12px;align-items:center;margin:0 0 8px;padding:10px 12px}#hlHolScreen .hl-hol-d{flex:none;width:48px;text-align:center;border-radius:10px;background:#0F766E;color:#fff;padding:5px 0;line-height:1.1}#hlHolScreen .hl-hol-d b{display:block;font-size:18px}#hlHolScreen .hl-hol-d span{font-size:11px;font-weight:700}#hlHolScreen .hl-hol-t{font-weight:800;font-size:14.5px}#hlHolScreen .hl-hol-s{font-size:12.5px;color:var(--ink-soft)}';
+  document.head.appendChild(st);
+  const sc = document.createElement('div'); sc.className = 'screen'; sc.id = 'hlHolScreen';
+  sc.innerHTML = '<div class="back-link" data-back="home">← Back to Home</div><div class="home-body"><div class="section-title">Public holidays</div><div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">Holidays of the Government of Nepal. Always check the official notice.</div><div class="hl-hol-chips" id="hlHolYears" role="group" aria-label="Year"></div><label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;margin:2px 0 6px;"><input type="checkbox" id="hlHolUp" checked> Only holidays still to come</label><div id="hlHolList"></div><div id="hlHolEmpty" style="display:none;font-size:13px;color:var(--ink-soft);margin:12px 0;"></div></div>';
+  secondPaperScreen.parentNode.appendChild(sc);
+  try{ ALL_SCREENS.push(sc); SCREEN_BY_KEY.holidays = sc; }catch(e){}
+  document.getElementById('hlHolUp').addEventListener('change', e => { HL_HOL_.upcoming = !!e.target.checked; hlHolDraw_(); });
+}
+function hlHolDraw_(){
+  const list = document.getElementById('hlHolList'), empty = document.getElementById('hlHolEmpty'), yrs = document.getElementById('hlHolYears'); if(!list) return;
+  const all = HL_HOL_.all, now = new Date(), pad = n => (n < 10 ? '0' : '') + n, today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  list.textContent = ''; yrs.textContent = '';
+  if(!all.length){ empty.style.display = 'block'; empty.textContent = (typeof hlIsAdminUser_ === 'function' && hlIsAdminUser_()) ? 'Admin preview: no holidays yet. Run the helper seedPublicHolidays2083 in Apps Script, or add rows to the Public Holidays tab.' : 'The holiday list is coming soon. Please check the official notice of the Government of Nepal.'; return; }
+  const years = [...new Set(all.map(h => +h.date.slice(0, 4)))].sort((a, b) => a - b);
+  if(!HL_HOL_.year || years.indexOf(HL_HOL_.year) === -1){ const cur = now.getFullYear(), hasUp = y => all.some(h => +h.date.slice(0, 4) === y && h.date >= today); HL_HOL_.year = (years.indexOf(cur) !== -1 && hasUp(cur)) ? cur : (years.filter(y => y >= cur && hasUp(y))[0] || (years.indexOf(cur) !== -1 ? cur : years[years.length - 1])); }   // the year opens on the first year that still has a holiday to come, so it moves on by itself
+  years.forEach(y => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-hol-chip'; b.textContent = String(y); b.setAttribute('aria-pressed', y === HL_HOL_.year ? 'true' : 'false'); b.addEventListener('click', () => { HL_HOL_.year = y; hlHolDraw_(); }); yrs.appendChild(b); });
+  const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const rows = all.filter(h => +h.date.slice(0, 4) === HL_HOL_.year && (!HL_HOL_.upcoming || h.date >= today)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  empty.style.display = rows.length ? 'none' : 'block'; empty.textContent = rows.length ? '' : 'No holiday left in ' + HL_HOL_.year + '. Switch off "Only holidays still to come" to see the whole year.';
+  let last = '';
+  rows.forEach(h => {
+    const k = h.date.slice(0, 7); if(k !== last){ last = k; const m = document.createElement('div'); m.className = 'hl-hol-m'; m.textContent = MON[+h.date.slice(5, 7) - 1] + ' ' + h.date.slice(0, 4); list.appendChild(m); }
+    const p = h.date.split('-'), card = document.createElement('div'); card.className = 'content-card hl-hol-i';
+    const d = document.createElement('div'); d.className = 'hl-hol-d'; const b = document.createElement('b'); b.textContent = String(+p[2]); const sp = document.createElement('span'); sp.textContent = WD[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()]; d.appendChild(b); d.appendChild(sp);
+    const tx = document.createElement('div'); const t = document.createElement('div'); t.className = 'hl-hol-t'; t.textContent = h.title + (h.date === today ? '  (Today)' : ''); tx.appendChild(t);
+    const sub = [h.nepali, h.note].filter(Boolean).join(' · '); if(sub){ const s2 = document.createElement('div'); s2.className = 'hl-hol-s'; s2.textContent = sub; tx.appendChild(s2); }
+    card.appendChild(d); card.appendChild(tx); list.appendChild(card);
+  });
+}
+setTimeout(() => { try{ hlHolFetch_(); }catch(e){} }, 4500);
+async function hlHolOpen_(){ hlHolBuild_(); showScreen(document.getElementById('hlHolScreen')); hlHolDraw_(); await hlHolFetch_(); hlHolDraw_(); }
 async function hlLibOpen_(){
   hlLibBuild_(); showScreen(document.getElementById('hlLibScreen'));
+  if(!HL_LIB_.init){   // the exam the student chose in the app ("Which exam are you preparing for?") is already selected
+    HL_LIB_.init = true;
+    try{ const k = String((getSelectedPosts() || [])[0] || '').toLowerCase(), map = { pho:'pho', ha:'ha', sn:'sn', ahw:'ahw', anm:'anm', ha_license:'hal', bph_license:'bph' }; if(map[k]){ HL_LIB_.mine = map[k]; HL_LIB_.sel = map[k]; } }catch(e){}
+  }
   let cached = null; try{ cached = JSON.parse(localStorage.getItem('hl_cache_sitedocs') || 'null'); }catch(e){}
   try{ const c = JSON.parse(localStorage.getItem('hl_cache_libcats') || 'null'); if(Array.isArray(c) && c.length) HL_LIB_.extra = c; }catch(e){}
   if(cached && Array.isArray(cached) && !HL_LIB_.docs){ HL_LIB_.docs = hlLibClean_(cached); hlLibChips_(); }
-  hlLibDraw_();
+  hlLibDraw_(); hlLibRecent_();
   const get = u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); return fetch(SHEET_API_URL + u, { signal: c.signal }).then(r => r.json()).finally(() => clearTimeout(t)); };
   try{
     const [sd, cfg] = await Promise.all([get('?action=siteDocuments').catch(() => null), get('?action=appSettings').catch(() => null)]);
@@ -33000,7 +33205,14 @@ async function hlLibOpen_(){
 async function hlNoticeShow_(){
   try{
     const s = await hlLoadAppSettings_(); const old = document.getElementById('hlNotice'); if(old) old.remove();
-    const text = String((s && s.notice_text) || '').replace(/\s+/g, ' ').trim().slice(0, 300); if(!text) return;
+    const text = String((s && s.notice_text) || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if(!text){   // v788: the owner (not students) sees that the box is empty, so the whole Home is always visible to them
+      let adm = false; try{ adm = !!(window.hlIsAdminUser_ && hlIsAdminUser_()); }catch(e){}
+      const hb = homeScreen && homeScreen.querySelector('.home-body'); if(!adm || !hb) return;
+      const pv = document.createElement('div'); pv.id = 'hlNotice'; pv.setAttribute('role', 'note'); pv.style.cssText = 'margin:0 0 12px;padding:9px 12px;border:2px dashed #0F766E;border-radius:14px;font-size:12.5px;line-height:1.45;color:var(--ink);background:rgba(15,118,110,.08)';
+      pv.textContent = 'Admin preview: the Important message is empty, so students see nothing here. To show one, open Admin Center > App settings and fill notice_text.';
+      hb.insertBefore(pv, hb.firstChild); return;
+    }
     const show = String(s.notice_show || 'Both').trim().toLowerCase(); if(show === 'website' || show === 'off' || show === 'no') return;
     const until = String(s.notice_until || '').trim();
     if(/^\d{4}-\d{2}-\d{2}$/.test(until)){ const n = new Date(Date.now() + 5.75 * 3600e3), today = n.getUTCFullYear() + '-' + ('0' + (n.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + n.getUTCDate()).slice(-2); if(today > until) return; }
@@ -33084,6 +33296,9 @@ async function hlSpOpen_(){
   await hlSpLoad_();
 }
 safeOn('cardSecondPaper', 'click', () => { hlSpOpen_(); });
+// v786: Library and Second Paper link to each other
+safeOn('spToLib', 'click', () => { hlLibOpen_(); });
+document.addEventListener('click', (e) => { const t = e.target && e.target.closest ? e.target.closest('#hlLibToSp') : null; if(t){ e.preventDefault(); hlSpOpen_(); } });
 safeOn('spContent', 'click', (e) => {
   const retry = e.target.closest('#spRetry'); if(retry){ hlSp_.failed = false; hlSpRender_(); hlSpLoad_(); return; }
   const b = e.target.closest('button[data-act]'); if(!b) return;
@@ -33731,7 +33946,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v781'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v797'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -34174,7 +34389,7 @@ function hlAcEnter_(){
   hlAcStrip_(false);
 }
 (function(){ const b = document.getElementById('menuAdminCenter'); if(b) b.addEventListener('click', () => setTimeout(hlAcEnter_, 30)); const sv = document.getElementById('hlAcSrv'); if(sv) sv.addEventListener('click', () => { const c = document.getElementById('menuAdminCheck'); if(c) c.click(); }); const md = document.getElementById('hlAcMode'); if(md) md.addEventListener('click', () => { const c = document.getElementById('menuAdminView'); if(c){ c.click(); setTimeout(() => hlAcStrip_(false), 300); } }); })();
-document.querySelectorAll('#adminCenterScreen [data-acgo], #adminCenterScreen [data-acfn]').forEach(c => c.addEventListener('click', () => { if(c.dataset.acfn === 'hidden'){ hlOpenHiddenQuestions_(); return; } if(c.dataset.acfn === 'library'){ hlOpenStudyLibrary_(); return; } if(c.dataset.acfn === 'subjects'){ hlOpenSubjects_(); return; } if(c.dataset.acfn === 'examrules'){ hlOpenExamRules_(); return; } if(c.dataset.acfn === 'pictures'){ hlOpenPictures_(); return; } if(c.dataset.acfn === 'freelimits'){ hlOpenFreeLimits_(); return; } if(c.dataset.acfn === 'praclimits'){ hlOpenPracticeLimits_(); return; } if(c.dataset.acfn === 'planset'){ hlOpenPlanSettings_(); return; } if(c.dataset.acfn === 'growth'){ hlOpenGrowth_(); return; } if(c.dataset.acfn === 'premending'){ hlOpenPremiumEnding_(); return; } if(c.dataset.acfn === 'studentpreview'){ (async () => { if(await customConfirm('Start Student preview? The app will look exactly like it does for a free student: no admin buttons, Premium locks and free limits. Press Exit at the top to come back.')) hlSetStudentPreview_(true); })(); return; } if(c.dataset.acfn === 'search'){ hlOpenAdminSearch_(); return; } if(c.dataset.acfn === 'seccenter'){ hlOpenSecurityCenter_(); return; } if(c.dataset.acfn === 'backup'){ hlOpenBackup_(); return; } if(c.dataset.acfn === 'report'){ hlOpenContentReport_(); return; } if(c.dataset.acfn === 'stats'){ hlOpenQuestionStats_(); return; } if(c.dataset.acfn === 'homelayout'){ hlOpenHomeLayout_(); return; } if(c.dataset.acfn === 'slides'){ hlOpenContentManager_('__cmall', Math.max(0, HL_ALL_CONTENT_TABS_.indexOf('Home Carousel'))); return; } window.hlNavFromProfile_ = true; const b = document.getElementById(c.dataset.acgo); if(b) b.click(); }));
+document.querySelectorAll('#adminCenterScreen [data-acgo], #adminCenterScreen [data-acfn]').forEach(c => c.addEventListener('click', () => { if(c.dataset.acfn === 'adddoc'){ hlOpenAddDoc_(); return; } if(c.dataset.acfn === 'hidden'){ hlOpenHiddenQuestions_(); return; } if(c.dataset.acfn === 'library'){ hlOpenStudyLibrary_(); return; } if(c.dataset.acfn === 'subjects'){ hlOpenSubjects_(); return; } if(c.dataset.acfn === 'examrules'){ hlOpenExamRules_(); return; } if(c.dataset.acfn === 'pictures'){ hlOpenPictures_(); return; } if(c.dataset.acfn === 'freelimits'){ hlOpenFreeLimits_(); return; } if(c.dataset.acfn === 'praclimits'){ hlOpenPracticeLimits_(); return; } if(c.dataset.acfn === 'planset'){ hlOpenPlanSettings_(); return; } if(c.dataset.acfn === 'growth'){ hlOpenGrowth_(); return; } if(c.dataset.acfn === 'premending'){ hlOpenPremiumEnding_(); return; } if(c.dataset.acfn === 'studentpreview'){ (async () => { if(await customConfirm('Start Student preview? The app will look exactly like it does for a free student: no admin buttons, Premium locks and free limits. Press Exit at the top to come back.')) hlSetStudentPreview_(true); })(); return; } if(c.dataset.acfn === 'search'){ hlOpenAdminSearch_(); return; } if(c.dataset.acfn === 'seccenter'){ hlOpenSecurityCenter_(); return; } if(c.dataset.acfn === 'backup'){ hlOpenBackup_(); return; } if(c.dataset.acfn === 'report'){ hlOpenContentReport_(); return; } if(c.dataset.acfn === 'stats'){ hlOpenQuestionStats_(); return; } if(c.dataset.acfn === 'homelayout'){ hlOpenHomeLayout_(); return; } if(c.dataset.acfn === 'slides'){ hlOpenContentManager_('__cmall', Math.max(0, HL_ALL_CONTENT_TABS_.indexOf('Home Carousel'))); return; } window.hlNavFromProfile_ = true; const b = document.getElementById(c.dataset.acgo); if(b) b.click(); }));
 safeOn('hlAcSearch', 'input', () => {
   const q = String(document.getElementById('hlAcSearch').value || '').trim().toLowerCase(); let any = false;
   document.querySelectorAll('#adminCenterScreen .hl-ac-sec .hl-ac-card').forEach(c => { const hit = !q || c.textContent.toLowerCase().indexOf(q) >= 0; c.style.display = hit ? '' : 'none'; if(hit) any = true; });
@@ -35096,12 +35311,16 @@ function hlOpenAdminDashboard_(){
   refresh.onclick = load; load();
 }
 // ---- the block list ----
-function hlBlockedKey_(){ return uk('hl_blocked'); }
+// v795: this function had the same name as the one that keeps the per-person "blocked" flag (further down), and the later one silently replaced it, so the block list was saved under a shared key. It has its own name now; a list saved under the old shared key is still read once.
+function hlBlockedMapKey_(){ return uk('hl_blocked'); }
 function hlBlockedMap_(){
-  try{ const m = JSON.parse(localStorage.getItem(hlBlockedKey_()) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }
+  try{
+    let raw = localStorage.getItem(hlBlockedMapKey_()); if(raw == null) raw = localStorage.getItem('hl_blocked__');
+    const m = JSON.parse(raw || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
+  }
   catch(e){ return {}; }
 }
-function hlSaveBlockedMap_(m){ try{ localStorage.setItem(hlBlockedKey_(), JSON.stringify(m)); }catch(e){} }
+function hlSaveBlockedMap_(m){ try{ localStorage.setItem(hlBlockedMapKey_(), JSON.stringify(m)); }catch(e){} }
 function hlIsBlocked_(uid){ return !!uid && Object.prototype.hasOwnProperty.call(hlBlockedMap_(), String(uid)); }
 // Saves any block made while offline, then loads the server's list. The result = server list + blocks still waiting to be saved.
 async function hlSyncBlocked_(){
@@ -36508,6 +36727,87 @@ async function hlAdminQAction_(q, what){
       };
     }
   }catch(err){ say('Could not reach the server. Nothing was changed.'); }
+}
+// v785: "Add a document" in the Admin Control Center. One guided form (the same one the website Admin has): exam, shelf, title, file or link, Free or Premium, download. It saves to the shared Site Documents list, so the document shows in the app Library AND on the website Library. Second Paper shelves save to their own tabs. No backend change.
+const HL_ADD_EXAMS_ = ['Public Health Officer (PHO)', 'Health Assistant (HA)', 'Staff Nurse (SN)', 'Auxiliary Health Worker (AHW)', 'Auxiliary Nurse Midwife (ANM)', 'Health Assistant Licence (NHPC)', 'BPH Licence (NHPC)'];
+const HL_ADD_SHELVES_ = [['Syllabus', 'Site Documents', 'Syllabus'], ['Notes (PDF)', 'Site Documents', 'Notes'], ['Past papers', 'Site Documents', 'Past papers'], ['Second Paper: notes by section (PDF)', 'Second Paper Section Notes', 'Second Paper'], ['Second Paper: past question solutions (PDF)', 'Second Paper Solutions', 'Second Paper'], ['General Knowledge', 'Site Documents', 'General Knowledge'], ['Guidelines and policies', 'Site Documents', 'Guidelines'], ['E-books and books', 'Site Documents', 'Books'], ['Reports and data', 'Site Documents', 'Reports'], ['Handbook and tools', 'Site Documents', 'Handbook'], ['Other', 'Site Documents', 'Other']];
+async function hlAddCategoryName_(name){
+  const d = await hlCmPost_({ action: 'adminContentRead', tab: 'App Settings', post: '' });
+  if(!d || !d.ok) return;
+  const row = (d.rows || []).find(r => r.values && r.values.Key === 'library_categories');
+  if(row){
+    const list = String(row.values.Value || '').split(',').map(x => x.trim()).filter(Boolean);
+    if(list.some(x => x.toLowerCase() === name.toLowerCase())) return;
+    list.push(name); const nv = Object.assign({}, row.values, { Value: list.join(', ') });
+    await hlCmPost_({ action: 'adminContentSave', tab: 'App Settings', post: '', row: row.row, original: row.values, values: nv });
+  } else {
+    await hlCmPost_({ action: 'adminContentSave', tab: 'App Settings', post: '', values: { Key: 'library_categories', Value: name, Note: 'Extra Library category buttons, separated by commas.' } });
+  }
+}
+function hlOpenAddDoc_(){
+  let modal = document.getElementById('hlAdminEditModal'); if(modal) modal.remove();
+  modal = document.createElement('div'); modal.id = 'hlAdminEditModal';
+  modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+  const T = 'color:var(--ink-on-elevated);', S = 'color:var(--ink-soft-on-elevated);';
+  const F = 'padding:9px; border:1.5px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); font-size:14px; width:100%; box-sizing:border-box; max-width:100%;';
+  const L = 'display:block; margin:12px 0 4px; font-size:12.5px; font-weight:700; ' + T;
+  const opts = a => a.map(x => '<option value="' + hlEsc(x) + '">' + hlEsc(x) + '</option>').join('');
+  modal.innerHTML = '<div style="background:var(--panel-elevated); border-radius:14px; padding:14px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto;">'
+    + '<div style="font-size:15px; font-weight:800; ' + T + '">Add a document</div>'
+    + '<ol style="margin:6px 0 4px; padding-left:18px; font-size:12px; line-height:1.6; ' + S + '"><li>Choose the exam and the shelf.</li><li>Type the title and choose the file (it is kept in your Google Drive).</li><li>Choose Free or Premium. For Premium type the price: students see it only after they tap Premium.</li><li>Press Save. It shows in the app Library and on the website Library by itself.</li></ol>'
+    + '<label style="' + L + '" for="adCat">1. Category (exam)</label><select id="adCat" style="' + F + '">' + opts(HL_ADD_EXAMS_.concat(['All exams (general)'])) + '<option value="__new">+ Create a new category</option></select>'
+    + '<div id="adNewW" style="display:none;"><label style="' + L + '" for="adNew">New category name</label><input id="adNew" type="text" maxlength="60" placeholder="For example: Nursing Council Rules" style="' + F + '"></div>'
+    + '<label style="' + L + '" for="adShelf">2. Shelf</label><select id="adShelf" style="' + F + '">' + opts(HL_ADD_SHELVES_.map(x => x[0])) + '</select>'
+    + '<label style="' + L + '" for="adTitle">3. Title</label><input id="adTitle" type="text" maxlength="200" placeholder="For example: PHO Model Question Bank 2083" style="' + F + '">'
+    + '<div id="adSecW" style="display:none;"><label style="' + L + '" for="adSec">Section or topic (Second Paper notes only)</label><input id="adSec" type="text" maxlength="120" style="' + F + '"></div>'
+    + '<label style="' + L + '" for="adLink">File</label><input id="adLink" type="text" maxlength="1000" placeholder="Choose a file below, or paste a link that starts with https://" style="' + F + '">'
+    + '<div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" id="adPick" style="margin:0; padding:8px 12px;">Choose a file</button><span id="adUp" style="font-size:12px; ' + S + '">PDF, Word, Excel, PowerPoint or picture, up to 6 MB.</span><input type="file" id="adFile" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp"></div>'
+    + '<label style="' + L + '" for="adAcc">4. Free or Premium</label><select id="adAcc" style="' + F + '"><option>Free</option><option>Premium</option></select>'
+    + '<div id="adPriceW" style="display:none;"><label style="' + L + '" for="adPrice">Price (Rs)</label><input id="adPrice" type="text" inputmode="numeric" maxlength="6" placeholder="For example: 199" style="' + F + '"></div>'
+    + '<label style="' + L + '" for="adDl">Can students download it?</label><select id="adDl" style="' + F + '"><option>No</option><option>Yes</option></select>'
+    + '<label style="' + L + '" for="adNote">Short note (optional)</label><input id="adNote" type="text" maxlength="300" style="' + F + '">'
+    + '<div id="adMsg" style="margin-top:10px; font-size:12.5px; font-weight:700; min-height:16px;"></div>'
+    + '<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"><button type="button" id="adSave" style="margin:0; flex:1; min-width:140px;">Save to the Library</button><button type="button" id="adClose" style="margin:0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">Close</button></div></div>';
+  document.body.appendChild(modal);
+  const $ = s => modal.querySelector(s), say = (t, bad) => { const m = $('#adMsg'); m.style.color = bad ? '#c53030' : '#0f766e'; m.textContent = t; };
+  $('#adClose').onclick = () => modal.remove();
+  hlCmPost_({ action: 'adminContentRead', tab: 'App Settings', post: '' }).then(d => {
+    if(!d || !d.ok) return; const row = (d.rows || []).find(r => r.values && r.values.Key === 'library_categories'); if(!row) return;
+    String(row.values.Value || '').split(',').map(x => x.trim()).filter(x => x && HL_ADD_EXAMS_.indexOf(x) < 0).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('#adCat').insertBefore(o, $('#adCat').lastChild); });
+  }).catch(() => {});
+  $('#adCat').onchange = () => { $('#adNewW').style.display = $('#adCat').value === '__new' ? '' : 'none'; };
+  $('#adShelf').onchange = () => { $('#adSecW').style.display = $('#adShelf').value.indexOf('Second Paper: notes') === 0 ? '' : 'none'; };
+  $('#adAcc').onchange = () => { $('#adPriceW').style.display = $('#adAcc').value === 'Premium' ? '' : 'none'; };
+  $('#adPick').onclick = () => $('#adFile').click();
+  $('#adFile').onchange = async () => {
+    const f = $('#adFile').files && $('#adFile').files[0]; if(!f) return;
+    $('#adUp').textContent = 'Uploading ' + f.name + '...'; $('#adPick').disabled = true;
+    try{ const url = await hlUploadFile_(f, 'Site Documents'); $('#adLink').value = url; $('#adUp').textContent = 'Uploaded: ' + f.name; if(!$('#adTitle').value.trim()) $('#adTitle').value = f.name.replace(/\.[A-Za-z0-9]+$/, '').replace(/[_-]+/g, ' ').slice(0, 200); }
+    catch(e){ $('#adUp').textContent = ''; say(hlPicErr_(e) || String(e && e.message || 'Could not upload.').slice(0, 200), true); }
+    $('#adPick').disabled = false; $('#adFile').value = '';
+  };
+  $('#adSave').onclick = async () => {
+    const isNew = $('#adCat').value === '__new', exam = isNew ? $('#adNew').value.trim().replace(/[,;]/g, ' ') : $('#adCat').value;
+    const shelf = HL_ADD_SHELVES_.find(x => x[0] === $('#adShelf').value), title = $('#adTitle').value.trim(), link = $('#adLink').value.trim(), prem = $('#adAcc').value === 'Premium', price = $('#adPrice').value.trim();
+    if(isNew && exam.length < 3){ say('Please type the name of the new category (at least 3 letters).', true); return; }
+    if(!title || !/^https:\/\//.test(link)){ say('Please type a title and choose a file (or paste a link that starts with https://).', true); return; }
+    if(prem && !/^\d{1,6}$/.test(price)){ say('For Premium, type the price as a number, for example 199.', true); return; }
+    $('#adSave').disabled = true; say('Saving...', false);
+    try{
+      const vals = { Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: $('#adNote').value.trim(), Order: '1', Visible: 'Yes', Access: prem ? 'Premium' : 'Free', Price: prem ? price : '', Download: $('#adDl').value, Exam: (HL_ADD_EXAMS_.indexOf(exam) !== -1 ? exam : ''), Post: exam, Topic: $('#adSec').value.trim() };
+      if(shelf[1] !== 'Site Documents'){ vals.Section = $('#adSec').value.trim() || 'Second Paper'; vals.Group = ''; }
+      const d = await hlCmPost_({ action: 'adminContentRead', tab: shelf[1], post: '' });
+      if(!d || !d.ok) throw new Error(hlCmErrorText_(d));
+      const values = {}; (d.headers || []).forEach(h => { const k = Object.keys(vals).find(x => x.toLowerCase() === String(h).toLowerCase()); values[h] = k ? vals[k] : ''; });
+      if(shelf[1] !== 'Site Documents') (d.headers || []).forEach(h => { if(/^(pdf|file|url)$/i.test(h)) values[h] = link; });
+      const r = await hlCmPost_({ action: 'adminContentSave', tab: shelf[1], post: '', values });
+      if(!r || !r.ok) throw new Error(hlCmErrorText_(r));
+      if(isNew) await hlAddCategoryName_(exam);
+      say('Saved. It shows in the Library within a few minutes.', false);
+      ['#adTitle', '#adLink', '#adNote', '#adPrice', '#adSec'].forEach(s => { $(s).value = ''; }); $('#adUp').textContent = 'PDF, Word, Excel, PowerPoint or picture, up to 6 MB.';
+    }catch(e){ say(String(e && e.message || 'Could not save. Please try again.').slice(0, 200), true); }
+    $('#adSave').disabled = false;
+  };
 }
 // v693: Study Library manager. One list of the study tabs with a search box, counts, and a Show/Hide switch per item (uses the existing 'adminContentRead' / 'adminContentSave': no backend change).
 const HL_LIB_TABS_ = ['Study Notes', 'Health Guide', 'Quick References', 'Mnemonics', 'Formulas', 'Resources', 'Video Lessons', 'Syllabus', 'Second Paper Notes', 'Second Paper PDFs', 'Second Paper Syllabus', 'Special Sets', 'Past Questions List', 'Guidelines', 'Constitution Documents', 'Health Acts and Regulations', 'Other Acts and Regulations', 'Samsamayik Documents', 'Dictionary', 'FAQs'];
