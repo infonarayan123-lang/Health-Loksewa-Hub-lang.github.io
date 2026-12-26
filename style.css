@@ -2250,3 +2250,56 @@ html,body{overflow-x:clip}
   .doclist>.docitem.hasthumb>.dthumb img:not([src]){height:108px}
   .doclist>.docitem.hasthumb:has(.dthumb.nothumb){display:flex;flex-direction:column}
 }
+
+/* ===== DARK MODE (Dec 2026) =====
+   The standard look is navy top, light middle, navy bottom. A visitor can press the moon button in the header to get a DARK middle as well (saved on that device only, hl:theme = dark).
+   Only the middle changes: the navy header, hero, bands and footer stay exactly the same. Same teal accent. */
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] main>section:not(.hero):not(.pagehero):not(.todaystrip):not([hidden]){
+  --bg:#0E1B2E;--bg2:#132238;--panel:#17283F;--panel2:#1D3250;--ink:#F1F5F9;--ink2:#D5DEEA;--muted:#9FB0C6;--line:rgba(255,255,255,.15);
+  --c-teal:#2DD4BF;--c-sky:#2DD4BF;--c-violet:#2DD4BF;--c-rose:#2DD4BF;--c-amber:#2DD4BF;--c-green:#2DD4BF;
+  --link:#5EEAD4;--gold:#5EEAD4;--btn-bg:#2DD4BF;--btn-ink:#06101F;--tile-ink:#06101F;--g1:#5EEAD4;--g2:#5EEAD4;--g3:#5EEAD4;
+  --glow1:transparent;--glow2:transparent;--glow3:transparent;--shadow:0 8px 22px rgba(0,0,0,.35)}
+:root[data-theme="dark"] body{background:#0E1B2E}
+:root[data-theme="dark"] main>section:not(.hero):not(.pagehero):not(.todaystrip):not([hidden]){background-color:#0E1B2E !important;color:var(--ink2)}
+:root[data-theme="dark"] main>section.alt,:root[data-theme="dark"] main>section.feat{background-color:#132238 !important}
+:root[data-theme="dark"] .enq .err{color:#FCA5A5}
+.themebtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;flex:none}
+.themebtn:hover{border-color:var(--c-teal)}
+.themebtn svg{width:20px;height:20px;flex:none}
+.themebtn .tb-t{display:none}
+@media (min-width:900px){.themebtn .tb-t{display:inline}}
+/* dark surfaces: cards, lists, forms (each one replaces a light surface of the standard look) */
+:root[data-theme="dark"] main>section:not(.hero):not(.pagehero) .card,
+:root[data-theme="dark"] .steps li,:root[data-theme="dark"] .plan,:root[data-theme="dark"] .newscard,:root[data-theme="dark"] .wpn-card,:root[data-theme="dark"] .docitem,
+:root[data-theme="dark"] .abcard,:root[data-theme="dark"] .aqcard,:root[data-theme="dark"] .dictitem,:root[data-theme="dark"] .dayitem,:root[data-theme="dark"] .linkcard,
+:root[data-theme="dark"] .quote,:root[data-theme="dark"] .pack,:root[data-theme="dark"] .excard,:root[data-theme="dark"] .faq details,:root[data-theme="dark"] details.q,
+:root[data-theme="dark"] section:not(.feat) .card,:root[data-theme="dark"] .fs-card{
+  background-color:#17283F !important;background-image:linear-gradient(180deg,#1B2F4A 0%,#152840 100%) !important;background-size:auto !important;
+  border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 18px rgba(0,0,0,.30) !important}
+:root[data-theme="dark"] main>section.alt{background-color:#132238 !important;box-shadow:none}
+:root[data-theme="dark"] main>section.alt .card,:root[data-theme="dark"] main>section.alt .newscard{background-color:#17283F !important}
+:root[data-theme="dark"] #start::before{background:#0E1B2E}
+:root[data-theme="dark"] main input,:root[data-theme="dark"] main select,:root[data-theme="dark"] main textarea{background:#0F1F35;color:#F1F5F9;border-color:rgba(255,255,255,.22)}
+:root[data-theme="dark"] main input::placeholder,:root[data-theme="dark"] main textarea::placeholder{color:#8EA0B8}
+/* dark: parts that had their own fixed colours */
+:root[data-theme="dark"] .fs-card{color:#F1F5F9}
+:root[data-theme="dark"] .fs-t{color:#F1F5F9}
+:root[data-theme="dark"] .fs-d{color:#A9B8CE}
+:root[data-theme="dark"] .fs-tag{background:#1F4A47;color:#8CF3E2}
+:root[data-theme="dark"] .fs-open{color:#5EEAD4}
+:root[data-theme="dark"] .nbtick{background:#1D2433;border-bottom:2px solid #FBBF24}
+:root[data-theme="dark"] .nbitem{color:#F1F5F9}
+:root[data-theme="dark"] .exrow{background:#17283F;border:1px solid rgba(255,255,255,.18);color:#F1F5F9}
+:root[data-theme="dark"] .exrow:hover,:root[data-theme="dark"] .exrow:focus-visible,:root[data-theme="dark"] .exrow.on{background:#1D3250;color:#F1F5F9;border-color:var(--c)}
+:root[data-theme="dark"] .exsub,:root[data-theme="dark"] .exrow:hover .exsub,:root[data-theme="dark"] .exrow:focus-visible .exsub,:root[data-theme="dark"] .exrow.on .exsub{color:#A9B8CE}
+:root[data-theme="dark"] .strip .stat{background:#17283F;color:#F1F5F9}
+:root[data-theme="dark"] .strip .stat div b{color:#F1F5F9}
+:root[data-theme="dark"] .strip .stat div span,:root[data-theme="dark"] .strip a.stat::after{color:#A9B8CE}
+:root[data-theme="dark"] .pdft .more{color:#5EEAD4}
+:root[data-theme="dark"] .pdfnone{color:#D5DEEA}
+/* small caption in the navy strip: a little bigger and brighter, in every mode */
+.sm-k{font-size:.66rem !important;color:color-mix(in srgb,var(--cc) 40%,#fff) !important}
+:root[data-theme="dark"] main>section .btn-primary{background-image:linear-gradient(180deg,#43E3D0 0%,#2DD4BF 55%,#22B8A5 100%);color:#06101F;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 0 #168276,0 10px 16px rgba(0,0,0,.35)}
+:root[data-theme="dark"] #exams::before,:root[data-theme="dark"] main>.pagehero+section::before,:root[data-theme="dark"] #start::before{background:#0E1B2E}

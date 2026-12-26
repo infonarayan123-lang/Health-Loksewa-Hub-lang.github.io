@@ -566,6 +566,11 @@
     var ckBtn = el('button', 'btn btn-ghost', 'Check the Library now'); ckBtn.type = 'button'; box.appendChild(ckBtn);
     var ckOut = el('div', 'adm-list'); ckOut.id = 'admLibCheck'; box.appendChild(ckOut);
     ckBtn.addEventListener('click', function(){ libCheck(ckOut, ckBtn); });
+    var dk = el('h4', null, 'Check Drive sharing'); dk.style.marginTop = '22px'; box.appendChild(dk);
+    box.appendChild(el('p', 'adm-help', 'A document stored in Google Drive opens for students only when its sharing is "Anyone with the link". One press opens every Drive link and tells you which files students cannot open yet. Nothing is changed by the check. It takes about 10 seconds for every 25 documents.'));
+    var dkBtn = el('button', 'btn btn-ghost', 'Check Drive sharing now'); dkBtn.type = 'button'; box.appendChild(dkBtn);
+    var dkOut = el('div', 'adm-list'); dkOut.id = 'admDriveCheck'; box.appendChild(dkOut);
+    dkBtn.addEventListener('click', function(){ driveCheck(dkOut, dkBtn); });
     var h = el('h4', null, 'What is in the Library now'); h.style.marginTop = '22px'; box.appendChild(h);
     box.appendChild(el('p', 'adm-help', 'Students see only the exams that have documents. You see all of them, so you know what is still empty.'));
     var cnt = el('div', 'adm-list'); cnt.id = 'admLibCounts'; box.appendChild(cnt);
@@ -606,6 +611,33 @@
       });
       if(issues.length > 80) out.appendChild(el('p', 'adm-help', 'Showing the first 80. Fix these and check again.'));
     }).catch(function(){ clear(out); btn.disabled = false; out.appendChild(el('p', 'adm-empty bad', 'Could not check. Please try again.')); });
+  }
+  /* Drive sharing check: asks the server (25 documents at a time) whether each Google Drive link can be opened by students. Read only. */
+  function driveCheck(out, btn){
+    clear(out); var prog = el('p', 'adm-empty', 'Checking…'); out.appendChild(prog); btn.disabled = true;
+    var all = [], pages = 0;
+    function done(){ btn.disabled = false; }
+    function step(offset){
+      api({ action: 'adminDriveCheck', tab: 'Site Documents', offset: offset }).then(function(d){
+        if(!d || !d.ok){ clear(out); out.appendChild(el('p', 'adm-empty bad', errorText(d))); done(); return; }
+        all = all.concat(d.items || []); pages++;
+        if(d.nextOffset != null && pages < 8){ prog.textContent = 'Checked ' + all.length + ' documents…'; step(d.nextOffset); return; }
+        clear(out);
+        var c = { ok: 0, private: 0, missing: 0, trashed: 0, other: 0 }; all.forEach(function(x){ c[x.status] = (c[x.status] || 0) + 1; });
+        var bad = c.private + c.missing + c.trashed, sum = el('article', 'adm-item'), sm = el('div', 'adm-main');
+        sm.appendChild(el('h4', null, all.length + ' documents checked. ' + c.ok + ' open for students' + (bad ? ', ' + bad + ' to fix' : '') + (c.other ? ', ' + c.other + ' not on Drive' : '') + '.'));
+        if(!bad) sm.appendChild(el('p', 'adm-help', 'Good. Every Drive document can be opened.'));
+        if(d.nextOffset != null) sm.appendChild(el('p', 'adm-help', 'Only the first ' + all.length + ' were checked. Press the button again after fixing these.'));
+        sum.appendChild(sm); out.appendChild(sum);
+        var lab = { private: 'Private', missing: 'Missing', trashed: 'In the bin' };
+        all.filter(function(x){ return lab[x.status]; }).slice(0, 80).forEach(function(x){
+          var it = el('article', 'adm-item'), m = el('div', 'adm-main'); m.appendChild(el('h4', null, lab[x.status] + ': ' + (x.title || '(no title)') + '  (row ' + x.row + ')' + (x.hidden ? ' (hidden)' : '')));
+          m.appendChild(el('p', 'adm-help', x.message)); it.appendChild(m); out.appendChild(it);
+        });
+        done();
+      }, function(){ clear(out); out.appendChild(el('p', 'adm-empty bad', 'Could not check. Please try again.')); done(); });
+    }
+    step(0);
   }
   function libCounts(){
     var c = $('admLibCounts'); if(!c) return; clear(c); c.appendChild(el('p', 'adm-empty', 'Loading…'));

@@ -778,10 +778,15 @@
         if(tok !== VS.token) throw new Error('stop');
         if(!r || !r.ok){ var e = new Error(r && r.error ? r.error : 'net'); e.info = r && r.info; throw e; }
         if(i === 0) VS.canDl = r.dl === 'Yes';
-        parts = r.parts || 1; chunks.push(b64Bytes(r.data));
-        if(i + 1 < parts){ vMsg('Loading the document\u2026 part ' + (i + 2) + ' of ' + parts); return getPart(i + 1); }
+        parts = r.parts || 1; chunks[i] = b64Bytes(r.data);
+        if(i === 0 && parts > 1){   /* a big document: ask for all the other parts at the same time (not one after another) */
+          var got = 1, rest = []; vMsg('Loading the document\u2026 1 of ' + parts + ' parts');
+          for(var k = 1; k < parts; k++) rest.push(getPart(k).then(function(){ got++; if(tok === VS.token) vMsg('Loading the document\u2026 ' + got + ' of ' + parts + ' parts'); }));
+          return Promise.all(rest);
+        }
       });
     };
+    setTimeout(function(){ try{ if(tok === VS.token && viewer && !viewer.msg.hidden && /^Opening the document/.test(viewer.msg.textContent)) vMsg('Opening the document\u2026 a big file can take up to 20 seconds the first time. Next time it opens at once.'); }catch(e){} }, 5000);
     Promise.all([pdfLib(), getPart(0)]).then(function(res){
       var total = 0; chunks.forEach(function(c){ total += c.length; }); var all = new Uint8Array(total), at = 0; chunks.forEach(function(c){ all.set(c, at); at += c.length; });
       VS.bytes = VS.canDl ? all : null; viewer.dl.hidden = !VS.canDl;
@@ -815,7 +820,7 @@
   }
   var libList = document.getElementById('libList');
   if(libList){
-    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', shown: 30 }, libAll = []; var libInit = false;
+    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', shown: 30, sort: 'new', note: '' }, libAll = []; var libInit = false;
     /* categories: the 7 exams are always there (full names); more (Books, Guidelines ...) come from the Admin: App Settings > library_categories, separated by commas */
     var LIB_EXAMS = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
     var LIB_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, LIB_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
@@ -839,14 +844,48 @@
     };
     var libCount = document.getElementById('libCount'), libMore = document.getElementById('libMore'), libEmpty = document.getElementById('libEmpty'), libNone = document.getElementById('libNone'), libLoading = document.getElementById('libLoading'), libTools = document.getElementById('libTools'), libSecs = document.getElementById('libSections'), libAz = document.getElementById('libAz'), libSearch = document.getElementById('libSearch');
     var firstLetter = function(t){ var c = t.charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+    var libVocab = null;
+    var libHay = function(d){ if(!d._h){ d._h = qNorm(d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup + ' ' + (d.exam || '') + ' ' + d.note); d._t = qNorm(d.title); } return d; };
     var libFiltered = function(){
-      var q = libState.q.toLowerCase();
-      return libAll.filter(function(d){ return (libState.sec === 'All' || d.section === libState.sec) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter) && (!q || (d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup + ' ' + d.note).toLowerCase().indexOf(q) !== -1); });
+      libState.note = '';
+      var toks = qTokens(libState.q);
+      if(!toks.length){
+        var base = libAll.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ var d = x.d; return (libState.sec === 'All' || d.section === libState.sec) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter); });
+        var so = libState.sort;
+        base.sort(function(x, y){
+          if(so === 'az') return String(x.d.title).toLowerCase() < String(y.d.title).toLowerCase() ? -1 : (String(x.d.title).toLowerCase() > String(y.d.title).toLowerCase() ? 1 : x.i - y.i);
+          var dx = x.d.date || '', dy = y.d.date || '';
+          if(dx === dy) return x.i - y.i;
+          if(!dx) return 1; if(!dy) return -1;      /* a document with no date goes last */
+          return so === 'old' ? (dx < dy ? -1 : 1) : (dx < dy ? 1 : -1);
+        });
+        return base.map(function(x){ return x.d; });
+      }
+      /* while something is typed in the search box the whole Library is searched (the exam, type and letter buttons are not used), so a document can never be hidden by a button */
+      var run = function(tk, any){
+        var out = [];
+        libAll.forEach(function(d, i){
+          libHay(d); var s = 0, hit = 0;
+          for(var k = 0; k < tk.length; k++){ var a = d._t.indexOf(tk[k]), b = d._h.indexOf(tk[k]); if(a === -1 && b === -1){ if(!any) return; continue; } hit++; s += (a === 0 ? 6 : (a > 0 ? 4 : 0)) + (b !== -1 ? 1 : 0); }
+          if(hit) out.push({ d: d, s: s + hit * 3, i: i });
+        });
+        out.sort(function(x, y){ return y.s - x.s || x.i - y.i; });
+        return out.map(function(x){ return x.d; });
+      };
+      var r = run(toks, false);
+      if(!r.length){
+        if(!libVocab){ var seenW = Object.create(null); libVocab = []; libAll.forEach(function(d){ libHay(d)._h.split(' ').forEach(function(w){ if(w && !seenW[w]){ seenW[w] = 1; libVocab.push(w); } }); }); }
+        var fz = qFuzzy(toks, libVocab);
+        if(fz){ r = run(fz, false); if(r.length) libState.note = 'Showing results for \u201C' + fz.join(' ') + '\u201D.'; }
+      }
+      if(!r.length && toks.length > 1){ r = run(toks, true); if(r.length) libState.note = 'No document has all your words. Showing documents that have some of them.'; }
+      if(!libState.note && r.length) libState.note = 'Searching the whole Library. The exam, type and letter buttons are not used while you search.';
+      return r;
     };
     var libDraw = function(){
       var list = libFiltered(); clear(libList);
       list.slice(0, libState.shown).forEach(function(d){ libList.appendChild(docRow(d, true)); });
-      libCount.textContent = list.length ? 'Showing ' + Math.min(list.length, libState.shown) + ' of ' + list.length + (list.length === 1 ? ' document' : ' documents') : '';
+      libCount.textContent = list.length ? 'Showing ' + Math.min(list.length, libState.shown) + ' of ' + list.length + (list.length === 1 ? ' document' : ' documents') + (libState.note ? '. ' + libState.note : '') : '';
       libEmpty.hidden = list.length > 0; libMore.hidden = list.length <= libState.shown;
     };
     var chipRow = function(box, values, key){
@@ -878,11 +917,11 @@
             var MAPK = { pho: 'pho', ha: 'ha', sn: 'sn', ahw: 'ahw', anm: 'anm', ha_license: 'hal', bph_license: 'bph' };
             for(var qi = 0; qi < localStorage.length && !mine; qi++){ var kk = localStorage.key(qi); if(kk && kk.indexOf('hl_selected_posts__u_') === 0 && kk !== 'hl_selected_posts__u_guest'){ var arr = JSON.parse(localStorage.getItem(kk) || '[]'); if(arr && arr[0] && MAPK[String(arr[0]).toLowerCase()]) mine = MAPK[String(arr[0]).toLowerCase()]; } }
           }catch(e){}
-          if(mine && !libInit && libState.exam === 'All' && !/[?&](section|exam|q)=/.test(location.search)){ libState.exam = mine; libState.shown = 30; libDraw(); }
           libInit = true;
-          var exs = []; LIB_EXAMS.forEach(function(x){ exs.push([x[0], SHORT[x[0]] || x[1], x[3]]); });
-          if(mine){ var mi = -1; exs.forEach(function(x, i2){ if(x[0] === mine) mi = i2; }); if(mi >= 0){ var m2 = exs.splice(mi, 1)[0]; m2[1] += ' \u2713'; exs.unshift(m2); } }
-          exs.splice(mine ? 1 : 0, 0, ['All', 'All', '#0F766E']);
+          /* order: All first, then PHO, HA, SN, AHW, ANM, BPH Licence, HA Licence. The student's own exam only gets a tick; nothing is chosen for the student, so no document is hidden. */
+          var ORDER = ['pho', 'ha', 'sn', 'ahw', 'anm', 'bph', 'hal'], exs = [['All', 'All', '#0F766E']], byKey = {};
+          LIB_EXAMS.forEach(function(x){ byKey[x[0]] = x; });
+          ORDER.concat(LIB_EXAMS.map(function(x){ return x[0]; }).filter(function(k){ return ORDER.indexOf(k) === -1; })).forEach(function(k){ var x = byKey[k]; if(x) exs.push([x[0], (SHORT[x[0]] || x[1]) + (mine === x[0] ? ' \u2713' : ''), x[3]]); });
           LIB_EXTRA.forEach(function(n, i){ exs.push(['x:' + n, n, LIB_XC[i % LIB_XC.length]]); }); if(have.oth) exs.push(['oth', 'Others', '#475569']);
           clear(exBox);
           exs.forEach(function(x){
@@ -896,7 +935,16 @@
       };
       buildExamChips({}); getPremCfg().then(buildExamChips, function(){});
       if(secs.length > 1) chipRow(libSecs, ['All'].concat(secs), 'sec'); else { libSecs.hidden = true; var sl = document.getElementById('libSecsL'); if(sl) sl.hidden = true; }
-      chipRow(libAz, ['All'].concat(letters), 'letter');
+      /* QUICK SEARCH: the most used words in the titles of this Library (not the exam names), one press searches it. ORDER: newest first, oldest first, or A to Z. */
+      try{
+        var qsBox = document.getElementById('libQs'), stop = { the: 1, and: 1, for: 1, of: 1, in: 1, to: 1, a: 1, an: 1, with: 1, on: 1, by: 1, from: 1, all: 1, new: 1, health: 1, loksewa: 1, pdf: 1, nepal: 1, exam: 1, assistant: 1, public: 1, officer: 1, nurse: 1, staff: 1, auxiliary: 1, worker: 1, midwife: 1, bph: 1, pho: 1, ha: 1, sn: 1, ahw: 1, anm: 1 }, cnt = Object.create(null);
+        docs.forEach(function(d){ var seenIn = Object.create(null); libHay(d)._t.split(' ').forEach(function(w){ if(w.length >= 4 && !stop[w] && !/^\d+$/.test(w) && !seenIn[w]){ seenIn[w] = 1; cnt[w] = (cnt[w] || 0) + 1; } }); });
+        var qw = Object.keys(cnt).filter(function(w){ return cnt[w] >= 1; }).sort(function(a, b){ return cnt[b] - cnt[a] || (a < b ? -1 : 1); }).slice(0, 8);
+        if(qsBox && qw.length){ clear(qsBox); qw.forEach(function(w){ var b = el('button', 'fchip', w); b.type = 'button'; b.addEventListener('click', function(){ libSearch.value = w; libState.q = w; libState.shown = 30; libDraw(); libSearch.focus(); }); qsBox.appendChild(b); }); }
+        else{ var ql = document.getElementById('libQsL'); if(ql) ql.hidden = true; if(qsBox) qsBox.hidden = true; }
+        var sBox = document.getElementById('libSort');
+        if(sBox){ clear(sBox); [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A to Z']].forEach(function(o){ var b = el('button', 'fchip', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', libState.sort === o[0] ? 'true' : 'false'); b.addEventListener('click', function(){ libState.sort = o[0]; libState.shown = 30; all('button', sBox).forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); libDraw(); }); sBox.appendChild(b); }); }
+      }catch(e){}
       try{ var lp = new URLSearchParams(location.search), ls = lp.get('section'), lq = lp.get('q'); if(ls && secs.indexOf(ls) !== -1){ libState.sec = ls; all('button', libSecs).forEach(function(x){ x.setAttribute('aria-pressed', x.textContent === ls ? 'true' : 'false'); }); } if(lq){ libState.q = txt(lq, 80); libSearch.value = libState.q; } }catch(e){}
       libTools.hidden = false; libDraw();
     });
@@ -1918,7 +1966,33 @@
     }
     if(stored){ var idle = window.requestIdleCallback || function(f){ setTimeout(f, 1500); }; idle(function(){ load().then(function(a){ a.init(); ownerCheck(a); }, function(){}); }); }
   })();
-  window.HLSite = { SITE: SITE, https: https, email: email, txt: txt, niceDate: niceDate, DEFAULT_LINKS: DEFAULT_LINKS, cleanNews: cleanNews, cleanLinks: cleanLinks, cleanDocs: cleanDocs, cleanQotd: cleanQotd, calc: CALC, netFail: netFail, u: { el: el, clear: clear, all: all, txt: txt, stripTags: stripTags, isoDate: isoDate, niceDate: niceDate, https: https, getJSON: getJSON, getNews: getNews, getDocs: getDocs, cleanNews: cleanNews, cleanDocs: cleanDocs } };
+  /* SMART SEARCH helpers (used by the Library and the Search page). The same cleaning is applied to the words typed and to the words searched, so
+     "Past Questions" finds "past question", "license" finds "licence", "PQ" finds "past question". All words must be present, in any order. */
+  function qStem(w){ return (w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w)) ? w.slice(0, -1) : w; }
+  function qNorm(t){
+    t = String(t == null ? '' : t).toLowerCase().replace(/licen[cs]e/g, 'licence').replace(/\bpqs?\b/g, 'past question').replace(/\bmcqs\b/g, 'mcq').replace(/[^a-z0-9\u0900-\u097f\s]+/g, ' ');
+    return t.split(/\s+/).filter(Boolean).map(qStem).join(' ');
+  }
+  function qTokens(q){ return qNorm(q).split(' ').filter(function(w){ return w.length >= 2; }).slice(0, 8); }
+  function qDist(a, b, max){
+    if(Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], cur = [], i, j; for(j = 0; j <= b.length; j++) prev[j] = j;
+    for(i = 1; i <= a.length; i++){ cur[0] = i; var best = i; for(j = 1; j <= b.length; j++){ cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); if(cur[j] < best) best = cur[j]; } if(best > max) return max + 1; var t = prev; prev = cur; cur = t; }
+    return prev[b.length];
+  }
+  /* a typing-mistake helper: for a word that is in none of the searched words, the closest searched word (1 letter wrong for 4 to 6 letters, 2 for longer words). vocab = array of normalised words. Returns the new list of words, or null. */
+  function qFuzzy(toks, vocab){
+    var seen = Object.create(null), list = [], changed = false; (vocab || []).forEach(function(w){ if(w.length >= 3 && !seen[w]){ seen[w] = 1; list.push(w); } });
+    var out = toks.map(function(t){
+      if(t.length < 4) return t;
+      for(var i = 0; i < list.length; i++){ if(list[i].indexOf(t) === 0) return t; }
+      var max = t.length >= 7 ? 2 : 1, best = null, bd = max + 1;
+      for(var k = 0; k < list.length; k++){ var d = qDist(t, list[k], max); if(d < bd){ bd = d; best = list[k]; } }
+      if(best){ changed = true; return best; } return t;
+    });
+    return changed ? out : null;
+  }
+  window.HLSite = { SITE: SITE, https: https, email: email, txt: txt, niceDate: niceDate, DEFAULT_LINKS: DEFAULT_LINKS, cleanNews: cleanNews, cleanLinks: cleanLinks, cleanDocs: cleanDocs, cleanQotd: cleanQotd, calc: CALC, netFail: netFail, u: { qNorm: qNorm, qTokens: qTokens, qFuzzy: qFuzzy, el: el, clear: clear, all: all, txt: txt, stripTags: stripTags, isoDate: isoDate, niceDate: niceDate, https: https, getJSON: getJSON, getNews: getNews, getDocs: getDocs, cleanNews: cleanNews, cleanDocs: cleanDocs } };
 })();
 
 
@@ -2332,5 +2406,31 @@
     }
     function start(){ if(window.HL_ADMIN_) setTimeout(run, 4500); }
     window.addEventListener('hl-admin', start); start();
+  }catch(e){}
+})();
+
+/* COLOUR BUTTON: Standard (navy top, light middle) or Dark (the middle is dark too). Saved on this device only (hl:theme = dark); lang.js applies it before the page is drawn. */
+(function(){
+  'use strict';
+  try{
+    var bar = document.querySelector('header.site .bar'); if(!bar || bar.querySelector('.themebtn') || /admin\.html$/.test(location.pathname)) return;
+    var NS = 'http://www.w3.org/2000/svg', LABEL = { light: 'Light', dark: 'Dark' };
+    function cur(){ var t = ''; try{ t = localStorage.getItem('hl:theme') || ''; }catch(e){} return t === 'dark' ? 'dark' : 'light'; }
+    function icon(kind){
+      var s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+      function p(tag, a){ var e = document.createElementNS(NS, tag); Object.keys(a).forEach(function(k){ e.setAttribute(k, a[k]); }); s.appendChild(e); return e; }
+      if(kind === 'dark') p('path', { d: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z' });
+      else { p('circle', { cx: 12, cy: 12, r: 4 }); ['M12 2v2', 'M12 20v2', 'M4.9 4.9l1.4 1.4', 'M17.7 17.7l1.4 1.4', 'M2 12h2', 'M20 12h2', 'M4.9 19.1l1.4-1.4', 'M17.7 6.3l1.4-1.4'].forEach(function(d){ p('path', { d: d }); }); }
+      return s;
+    }
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'themebtn';
+    function draw(){ var c = cur(), next = c === 'dark' ? 'light' : 'dark'; while(b.firstChild) b.removeChild(b.firstChild); b.appendChild(icon(next)); var t = document.createElement('span'); t.className = 'tb-t'; t.textContent = next === 'dark' ? 'Dark' : 'Light'; b.appendChild(t); b.setAttribute('aria-label', 'Now: ' + LABEL[c] + ' mode. Press for ' + LABEL[next] + ' mode.'); b.title = 'Switch to ' + LABEL[next] + ' mode'; }
+    b.addEventListener('click', function(){
+      var n = cur() === 'dark' ? 'light' : 'dark', root = document.documentElement;
+      try{ if(n === 'dark') localStorage.setItem('hl:theme', 'dark'); else localStorage.removeItem('hl:theme'); }catch(e){}
+      if(n === 'dark') root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+      draw();
+    });
+    draw(); bar.appendChild(b);
   }catch(e){}
 })();

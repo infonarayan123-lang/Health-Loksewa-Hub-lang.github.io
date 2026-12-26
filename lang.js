@@ -1,4 +1,5 @@
 /* English / Nepali switch. For English visitors this small file does nothing else. */
+(function(){ try{ var th = localStorage.getItem('hl:theme'); if(th === 'dark' && !/admin\.html$/.test(location.pathname)) document.documentElement.setAttribute('data-theme', th); }catch(e){} })();
 (function(){
   'use strict';
   var K = 'hl:lang', m = location.search.match(/[?&]lang=(ne|en)(?:&|$)/), ne = false, d = document, H = d.documentElement;

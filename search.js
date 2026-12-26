@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   var H = window.HLSite; if(!H || !H.u) return;
-  var u = H.u, el = u.el, clear = u.clear, txt = u.txt, stripTags = u.stripTags, isoDate = u.isoDate, niceDate = u.niceDate, https = u.https, getJSON = u.getJSON;
+  var u = H.u, qNorm = u.qNorm, qTokens = u.qTokens, qFuzzy = u.qFuzzy, el = u.el, clear = u.clear, txt = u.txt, stripTags = u.stripTags, isoDate = u.isoDate, niceDate = u.niceDate, https = u.https, getJSON = u.getJSON;
   var input = document.getElementById('sInput'); if(!input) return;
   var form = document.getElementById('sForm'), status = document.getElementById('sStatus'), hint = document.getElementById('sHint'), box = document.getElementById('sResults'), chips = document.getElementById('sChips');
 
@@ -49,7 +49,7 @@
 
   function item(title, text, meta, url, ext){
     title = stripTags(title, 140); if(!title) return null; text = stripTags(text, 400); meta = stripTags(meta, 120);
-    return { title: title, text: text, meta: meta, url: url, ext: !!ext, tl: title.toLowerCase(), xl: (text + ' ' + meta).toLowerCase() };
+    return { title: title, text: text, meta: meta, url: url, ext: !!ext, tl: qNorm(title), xl: qNorm(text + ' ' + meta) };
   }
   function pick(list, max, fn){ var out = []; (Array.isArray(list) ? list : []).slice(0, max).forEach(function(r){ if(!r || typeof r !== 'object') return; var it = fn(r); if(it) out.push(it); }); return out; }
   var LOAD = {
@@ -66,19 +66,22 @@
     var done = function(items){ data[g.id] = items || []; state[g.id] = (H.netFail && H.netFail[g.action]) ? 'fail' : 'ok'; paint(); };
     try{ LOAD[g.id]().then(done, function(){ done([]); }); }catch(e){ done([]); }
   }
-  data.pages = PAGES.map(function(p){ var it = item(p.t, '', 'Page', p.u, false); it.xl = (p.k + ' page').toLowerCase(); return it; });   /* the keywords help the matching but are not shown */
+  data.pages = PAGES.map(function(p){ var it = item(p.t, '', 'Page', p.u, false); it.xl = qNorm(p.k + ' page'); return it; });   /* the keywords help the matching but are not shown */
   state.pages = 'ok';
 
-  function tokens(q){ return q.toLowerCase().replace(/[^a-z0-9\u0900-\u097f\s]+/gi, ' ').split(/\s+/).filter(function(t){ return t.length >= 2; }).slice(0, 6); }
-  function score(it, toks){
-    var s = 0;
-    for(var i = 0; i < toks.length; i++){ var a = it.tl.indexOf(toks[i]), b = it.xl.indexOf(toks[i]); if(a === -1 && b === -1) return 0; s += (a === 0 ? 5 : (a > 0 ? 3 : 0)) + (b !== -1 ? 1 : 0); }
-    return s;
+  function tokens(q){ return qTokens(q); }
+  /* the words used to mark the text: the cleaned words and the words as typed */
+  function markWords(q, toks){ var raw = String(q).toLowerCase().replace(/[^a-z0-9\u0900-\u097f\s]+/gi, ' ').split(/\s+/).filter(function(t){ return t.length >= 2; }); var m = {}, out = []; raw.concat(toks).forEach(function(t){ if(!m[t]){ m[t] = 1; out.push(t); } }); return out.slice(0, 12); }
+  function score(it, toks, any){
+    var s = 0, hit = 0;
+    for(var i = 0; i < toks.length; i++){ var a = it.tl.indexOf(toks[i]), b = it.xl.indexOf(toks[i]); if(a === -1 && b === -1){ if(!any) return 0; continue; } hit++; s += (a === 0 ? 5 : (a > 0 ? 3 : 0)) + (b !== -1 ? 1 : 0) + 2; }
+    return hit ? s : 0;
   }
-  function search(list, toks){
-    var out = []; (list || []).forEach(function(it, i){ var s = score(it, toks); if(s) out.push({ it: it, s: s, i: i }); });
+  function search(list, toks, any){
+    var out = []; (list || []).forEach(function(it, i){ var s = score(it, toks, any); if(s) out.push({ it: it, s: s, i: i }); });
     out.sort(function(a, b){ return b.s - a.s || a.i - b.i; }); return out.map(function(x){ return x.it; });
   }
+  function vocab(){ var seen = Object.create(null), out = []; Object.keys(data).forEach(function(k){ (data[k] || []).forEach(function(it){ (it.tl + ' ' + it.xl).split(' ').forEach(function(w){ if(w && !seen[w]){ seen[w] = 1; out.push(w); } }); }); }); return out; }
   /* shows the text with the matching words marked (as real mark elements, never as HTML text) */
   function marked(parent, text, toks){
     if(window.HL_TR){ var z = null; try{ z = window.HL_TR(text); }catch(e){} if(z !== null && z !== undefined) text = z; }   /* Nepali: translate the WHOLE text first (a marked word would split it into pieces that cannot be translated) */
@@ -103,23 +106,38 @@
     return li;
   }
   var totalNow = 0;
+  function groupsFor(toks, any){
+    var parts = [], total = 0;
+    GROUPS.forEach(function(g){ if(state[g.id] === 'loading' || state[g.id] === 'fail') return; var res = search(data[g.id], toks, any); if(res.length){ parts.push({ g: g, res: res }); total += res.length; } });
+    return { parts: parts, total: total };
+  }
   function paint(){
-    var toks = tokens(lastQ); clear(box); totalNow = 0; var loading = 0, failed = 0, shown = 0;
+    var toks = tokens(lastQ); clear(box); totalNow = 0; var loading = 0, failed = 0;
     if(!toks.length){ status.textContent = ''; return; }
     GROUPS.forEach(function(g){
       var st = state[g.id];
       if(st === 'loading'){ loading++; box.appendChild(el('p', 'sstate', 'Searching ' + g.label.toLowerCase() + '...')); return; }
-      if(st === 'fail'){ failed++; var f = el('p', 'sstate', g.label + ' could not be loaded right now. '); var b = el('button', 'fchip', 'Try again'); b.type = 'button'; b.addEventListener('click', function(){ if(H.netFail) H.netFail[g.action] = false; state[g.id] = 'idle'; ensure(g); paint(); }); f.appendChild(b); box.appendChild(f); return; }
-      var res = search(data[g.id], toks); if(!res.length) return;
-      totalNow += res.length; shown++;
+      if(st === 'fail'){ failed++; var f = el('p', 'sstate', g.label + ' could not be loaded right now. '); var b = el('button', 'fchip', 'Try again'); b.type = 'button'; b.addEventListener('click', function(){ if(H.netFail) H.netFail[g.action] = false; state[g.id] = 'idle'; ensure(g); paint(); }); f.appendChild(b); box.appendChild(f); }
+    });
+    /* 1) every word must be found. 2) if nothing: a typing mistake is corrected. 3) if still nothing: results that have some of the words. */
+    var useToks = toks, any = false, note = '', r = groupsFor(toks, false);
+    if(!r.total && !loading){
+      var fz = qFuzzy(toks, vocab());
+      if(fz){ var r2 = groupsFor(fz, false); if(r2.total){ r = r2; useToks = fz; note = 'Showing results for \u201C' + fz.join(' ') + '\u201D.'; } }
+      if(!r.total && toks.length > 1){ var r3 = groupsFor(toks, true); if(r3.total){ r = r3; any = true; note = 'No result has all your words. Showing results that have some of them.'; } }
+    }
+    var marks = markWords(lastQ, useToks);
+    if(note){ var np = el('p', 'sstate', note); box.insertBefore(np, box.firstChild); }
+    r.parts.forEach(function(x){
+      var g = x.g, res = x.res; totalNow += res.length;
       var sec = el('div', 'sgrp'), h = el('h3', null, g.label); h.appendChild(el('span', 'n', res.length + (res.length === 1 ? ' result' : ' results'))); sec.appendChild(h);
-      var ul = el('ul', 'slist'), lim = expanded[g.id] ? 40 : 6; res.slice(0, lim).forEach(function(it){ ul.appendChild(row(it, toks)); }); sec.appendChild(ul);
+      var ul = el('ul', 'slist'), lim = expanded[g.id] ? 40 : 6; res.slice(0, lim).forEach(function(it){ ul.appendChild(row(it, marks)); }); sec.appendChild(ul);
       if(res.length > lim){ var more = el('button', 'btn btn-ghost', 'Show all ' + Math.min(res.length, 40)); more.type = 'button'; more.style.marginTop = '12px'; more.addEventListener('click', function(){ expanded[g.id] = true; paint(); }); sec.appendChild(more); }
       box.appendChild(sec);
     });
     if(loading){ status.textContent = 'Searching...'; return; }
     if(totalNow === 0){
-      var e = el('div', 'empty'); e.appendChild(document.createTextNode('No result for "' + lastQ + '". Try another word, '));
+      var e = el('div', 'empty'); e.appendChild(document.createTextNode('No result for "' + lastQ + '". Try fewer or different words (for example one word like "syllabus"), '));
       var a1 = el('a', null, 'ask a question'); a1.href = 'contact.html'; e.appendChild(a1); e.appendChild(document.createTextNode(', or '));
       var a2 = el('a', null, 'look in the dictionary'); a2.href = 'dictionary.html'; e.appendChild(a2); e.appendChild(document.createTextNode('.')); box.appendChild(e);
       status.textContent = failed ? 'Nothing found. Some lists could not be loaded.' : 'No results.';

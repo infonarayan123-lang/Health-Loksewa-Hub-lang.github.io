@@ -87,10 +87,11 @@
     <div id="libTools" hidden>
       <div class="toolbar">
         <label class="vh" for="libSearch">Search the documents</label>
-        <input class="search" id="libSearch" type="search" placeholder="Search by title, group or note" maxlength="80" autocomplete="off">
+        <input class="search" id="libSearch" type="search" placeholder="Search: title, exam, year, any words" maxlength="80" autocomplete="off">
       </div>
       <p class="flabel" id="libSecsL">Type of document</p><div class="toolbar" id="libSections" role="group" aria-label="Filter by section"></div>
-      <p class="flabel">First letter</p><div class="toolbar azbar" id="libAz" role="group" aria-label="Filter by first letter"></div>
+      <p class="flabel" id="libQsL">Quick search</p><div class="toolbar" id="libQs" role="group" aria-label="Quick search words"></div>
+      <p class="flabel">Order</p><div class="toolbar" id="libSort" role="group" aria-label="Order of the documents"></div>
     </div>
     <p class="count" id="libCount" aria-live="polite"></p>
     <ul class="doclist" id="libList"><!--HL-STATIC-START--><!--HL-STATIC-END--></ul>
