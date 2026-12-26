@@ -32707,7 +32707,7 @@ function hlRdrCss_(){
   st.textContent = '#hlRdr .rd-stage{position:relative}#hlRdr #rdInk{position:absolute;pointer-events:none;touch-action:auto}#hlRdr #rdInk.on{pointer-events:auto;touch-action:none;cursor:crosshair}#hlRdr #rdHl[aria-pressed=true]{background:#FACC15;color:#0A1424}' +
     '#hlRdr{position:fixed;inset:0;z-index:20000;display:none;flex-direction:column;background:#E9EEF4;color:#0A1424;font-family:inherit}#hlRdr.on{display:flex}' +
     '#hlRdr .rd-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#0A1424;color:#fff}' +
-    '#hlRdr .rd-top{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0}#hlRdr .rd-title{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#hlRdr #rdClose2{flex:0 0 auto;font-weight:800;padding:0 12px;white-space:nowrap}#hlRdr .rd-top{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0}#hlRdr .rd-title{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#hlRdr .rd-grp{display:flex;align-items:center;gap:4px;padding:3px;border:1.5px solid rgba(255,255,255,.28);border-radius:12px}' +
     '#hlRdr button{font:inherit;min-width:40px;min-height:40px;border:0;border-radius:9px;background:transparent;color:#fff;font-weight:800;font-size:16px;cursor:pointer}#hlRdr button:active{background:rgba(255,255,255,.2)}#hlRdr button[disabled]{opacity:.35}#hlRdr button.sel{background:#1D4ED8}' +
     '#hlRdr input{width:52px;min-height:36px;border-radius:8px;border:1.5px solid rgba(255,255,255,.4);background:#fff;color:#0A1424;font:inherit;font-weight:800;text-align:center}#hlRdr .rd-of{font-weight:700;font-size:14px;padding:0 6px 0 2px}#hlRdr .rd-zv{min-width:46px;text-align:center;font-weight:800;font-size:14px}' +
@@ -32721,18 +32721,18 @@ function hlRdrCss_(){
 function hlRdrBuild_(){
   if(HL_RDR_.built) return; HL_RDR_.built = true; hlRdrCss_();
   const d = document.createElement('div'); d.id = 'hlRdr'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'PDF reader');
-  d.innerHTML = '<div class="rd-bar"><div class="rd-top"><button type="button" id="rdClose" aria-label="Close the reader">←</button><div class="rd-title" id="rdTitle"></div><button type="button" id="rdFull" aria-label="Full screen">⛶</button></div>' +
+  d.innerHTML = '<div class="rd-bar"><div class="rd-top"><button type="button" id="rdClose" aria-label="Close the reader">←</button><div class="rd-title" id="rdTitle"></div><button type="button" id="rdFull" aria-label="Full screen">⛶</button><button type="button" id="rdClose2" aria-label="Close the reader">✕ Close</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdPrev" aria-label="Previous page">‹</button><input id="rdNum" type="text" inputmode="numeric" aria-label="Page number" value="1"><span class="rd-of" id="rdOf">/ 1</span><button type="button" id="rdNext" aria-label="Next page">›</button></div>' +
     '<div class="rd-grp" id="rdGf"><button type="button" id="rdSr" aria-label="Search in this PDF" aria-pressed="false">Search</button><button type="button" id="rdTx" aria-label="Text view" aria-pressed="false">Text</button><button type="button" id="rdBm" aria-label="Bookmark this page" aria-pressed="false">☆</button><button type="button" id="rdBl" aria-label="Show my bookmarks" aria-pressed="false">Marks</button></div>' +
     '<div class="rd-sr" id="rdBmRow"></div>' +
     '<div class="rd-grp"><button type="button" id="rdZo" aria-label="Zoom out">−</button><span class="rd-zv" id="rdZv">100%</span><button type="button" id="rdZi" aria-label="Zoom in">+</button></div>' +
-    '<div class="rd-grp"><button type="button" id="rdHl" aria-label="Highlighter" aria-pressed="false">✎</button><button type="button" id="rdHc" aria-label="Highlighter colour">●</button><button type="button" id="rdHu" aria-label="Undo last highlight">↶</button><button type="button" id="rdHx" aria-label="Clear highlights on this page">✕</button></div>' +
+    '<div class="rd-grp"><button type="button" id="rdHl" aria-label="Highlighter" aria-pressed="false">✎</button><button type="button" id="rdHc" aria-label="Highlighter colour">●</button><button type="button" id="rdHu" aria-label="Undo last highlight">↶</button><button type="button" id="rdHx" aria-label="Clear highlights on this page">Clear</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdTl" aria-label="Light colours">☀</button><button type="button" id="rdTs" aria-label="Soft colours">▣</button><button type="button" id="rdTd" aria-label="Dark colours">☾</button></div></div>' +
     '<div class="rd-sr" id="rdSrRow"><input id="rdQ" type="search" maxlength="80" placeholder="Find a word or phrase" aria-label="Find in this PDF"><button type="button" id="rdQg">Find</button><button type="button" id="rdQp" aria-label="Previous match">‹</button><button type="button" id="rdQn" aria-label="Next match">›</button><span id="rdQc" aria-live="polite"></span></div>' +
     '<div class="rd-stage" id="rdStage"><img id="rdPre" alt=""><canvas id="rdCanvas" class="rd-wait"></canvas><canvas id="rdSv"></canvas><canvas id="rdInk"></canvas><div class="rd-tx" id="rdTxBox"></div><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
   document.body.appendChild(d);
   const $ = id => document.getElementById(id);
-  $('rdClose').addEventListener('click', hlRdrClose_);
+  $('rdClose').addEventListener('click', hlRdrClose_); $('rdClose2').addEventListener('click', hlRdrClose_);
   $('rdPrev').addEventListener('click', () => hlRdrGo_(HL_RDR_.page - 1));
   $('rdNext').addEventListener('click', () => hlRdrGo_(HL_RDR_.page + 1));
   $('rdNum').addEventListener('keydown', e => { if(e.key === 'Enter'){ hlRdrGo_(parseInt($('rdNum').value, 10)); $('rdNum').blur(); } });
@@ -33061,8 +33061,9 @@ function hlLibChips_(){
   (HL_LIB_.docs || []).forEach(d => hlLibCats_(d).forEach(k => { have[k] = 1; }));
   const SHORT = { pho:'PHO', ha:'HA', sn:'SN', ahw:'AHW', anm:'ANM', hal:'HA Licence', bph:'BPH Licence' };
   const cs = []; HL_LIB_EXAMS_.forEach(x => cs.push([x[0], SHORT[x[0]] || x[1], x[3]]));
-  if(HL_LIB_.mine){ const i = cs.findIndex(c => c[0] === HL_LIB_.mine); if(i > 0){ const m = cs.splice(i, 1)[0]; m[1] = m[1] + ' \u2713'; cs.unshift(m); } else if(i === 0) cs[0][1] += ' \u2713'; }
-  cs.splice(HL_LIB_.mine ? 1 : 0, 0, ['All', 'All', '#0F766E']);
+  { const ib = cs.findIndex(c => c[0] === 'bph'), ih = cs.findIndex(c => c[0] === 'hal'); if(ib > ih && ih >= 0){ const bb = cs.splice(ib, 1)[0]; cs.splice(ih, 0, bb); } }
+  if(HL_LIB_.mine){ const i = cs.findIndex(c => c[0] === HL_LIB_.mine); if(i >= 0) cs[i][1] += ' \u2713'; }   // v802: the student's own exam only gets a tick; the order stays All, PHO, HA, SN, AHW, ANM, BPH Licence, HA Licence
+  cs.unshift(['All', 'All', '#0F766E']);
   HL_LIB_.extra.forEach((n, i) => cs.push(['x:' + n, n, HL_LIB_XC_[i % HL_LIB_XC_.length]])); if(have.oth) cs.push(['oth', 'Others', '#475569']);
   cs.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-chip'; b.textContent = x[1]; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', HL_LIB_.sel === x[0] ? 'true' : 'false'); b.addEventListener('click', () => { HL_LIB_.sel = x[0]; HL_LIB_.shown = 30; box.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === b ? 'true' : 'false')); hlLibDraw_(); }); box.appendChild(b); });
 }
@@ -33101,23 +33102,28 @@ function hlLibDraw_(){
   hlLibWarm_(res);
 }
 // v784: a picture on every document card: the cover picture you set in Admin (Image), otherwise the first page of the PDF (loaded one by one, only when the card is on screen)
+// v802: first-page pictures are kept on the device for 7 days (max 40), so the Library fills at once the next time
+const HL_THC_KEY_ = 'hl_thumbcache_v1';
+function hlThGet_(k){ try{ const m = JSON.parse(localStorage.getItem(HL_THC_KEY_) || '{}'), e = m[k]; if(e && e.u && Date.now() - e.t < 7 * 864e5) return e.u; }catch(e){} return ''; }
+function hlThSet_(k, u){ try{ if(!u || u.length > 70000) return; const m = JSON.parse(localStorage.getItem(HL_THC_KEY_) || '{}'); m[k] = { t: Date.now(), u }; const ks = Object.keys(m); if(ks.length > 40) ks.sort((a, b) => m[a].t - m[b].t).slice(0, ks.length - 40).forEach(x => { delete m[x]; }); localStorage.setItem(HL_THC_KEY_, JSON.stringify(m)); }catch(e){} }
 function hlLibThumb_(box, d){
   HL_LIB_.th = HL_LIB_.th || {}; HL_LIB_.thq = HL_LIB_.thq || []; HL_LIB_.thb = HL_LIB_.thb || 0;
   const put = src => { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.onload = () => { box.textContent = ''; box.appendChild(im); }; im.src = src; };
   if(d.image && /^https:\/\/lh3\.googleusercontent\.com\//.test(d.image)){ put(d.image); return; }
   const tkey = d.fid || (d.spKind ? d.spKind + ':' + d.spId : ''); if(!tkey) return;
   if(HL_LIB_.th[tkey]){ put(HL_LIB_.th[tkey]); return; }
+  { const cu = hlThGet_(tkey); if(cu){ HL_LIB_.th[tkey] = cu; put(cu); return; } }
   const run = () => { HL_LIB_.thq.push({ box, d, put }); hlLibThumbNext_(); };
   if(!('IntersectionObserver' in window)){ run(); return; }
   if(!HL_LIB_.io) HL_LIB_.io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ HL_LIB_.io.unobserve(e.target); e.target.__go && e.target.__go(); } }), { rootMargin: '150px' });
   box.__go = run; HL_LIB_.io.observe(box);
 }
 function hlLibThumbNext_(){
-  while(HL_LIB_.thb < 2 && HL_LIB_.thq.length){
+  while(HL_LIB_.thb < 4 && HL_LIB_.thq.length){
     const job = HL_LIB_.thq.shift(); HL_LIB_.thb++;
     const c = new AbortController(), tm = setTimeout(() => c.abort(), 25000);
     fetch(SHEET_API_URL + (job.d.spKind ? '?action=secondPaperThumb&kind=' + encodeURIComponent(job.d.spKind) + '&id=' + encodeURIComponent(job.d.spId) : '?action=siteDocThumb&fid=' + encodeURIComponent(job.d.fid)), { signal: c.signal }).then(r => r.json()).then(j => {
-      if(j && j.ok && /^image\/(png|jpeg)$/.test(j.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(j.data || '')){ const u = 'data:' + j.mime + ';base64,' + j.data; HL_LIB_.th[job.d.fid || (job.d.spKind + ':' + job.d.spId)] = u; job.put(u); }
+      if(j && j.ok && /^image\/(png|jpeg)$/.test(j.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(j.data || '')){ const u = 'data:' + j.mime + ';base64,' + j.data; HL_LIB_.th[job.d.fid || (job.d.spKind + ':' + job.d.spId)] = u; hlThSet_(job.d.fid || (job.d.spKind + ':' + job.d.spId), u); job.put(u); }
     }).catch(() => {}).finally(() => { clearTimeout(tm); HL_LIB_.thb--; hlLibThumbNext_(); });
   }
 }
@@ -34026,7 +34032,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v801'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v802'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
