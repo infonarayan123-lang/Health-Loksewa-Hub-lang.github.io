@@ -588,22 +588,28 @@
     var sc = el('input'); sc.type = 'text'; sc.maxLength = 120; sc.placeholder = 'Only for Second Paper notes: the section or topic'; var scw = field('lbSec', 'Section or topic (Second Paper only)', sc).parentNode; scw.hidden = true;
     var li = el('input'); li.type = 'text'; li.maxLength = 1000; li.placeholder = 'The file link appears here after you choose a file (or paste a link)'; var liw = field('lbLink', 'File link', li).parentNode;
     addUploadControls(liw, li, 'Link', 'Site Documents');
+    field('lbPaper', 'Which paper? (past papers only)', sel(['First Paper', 'Second Paper'])); var ppw = f.lbPaper.parentNode; ppw.hidden = true;
     field('lbAccess', '4. Free or Premium', sel(['Free', 'Premium']));
     var pr = el('input'); pr.type = 'text'; pr.maxLength = 12; pr.placeholder = 'Price in Rs, for example 199'; var prw = field('lbPrice', 'Price (Rs)', pr).parentNode; prw.hidden = true;
+    field('lbType', 'Is it included in Premium, or paid separately?', sel(['Included in Premium', 'Paid separately (extra payment, even for Premium students)'])); var tyw = f.lbType.parentNode; tyw.hidden = true;
+    var of = el('input'); of.type = 'text'; of.maxLength = 12; of.placeholder = 'Optional. Discount price, for example 150'; var ofw = field('lbOffer', 'Discount price (Rs, optional)', of).parentNode; ofw.hidden = true;
+    var oe = el('input'); oe.type = 'date'; var oew = field('lbOfferEnd', 'Discount ends on (optional)', oe).parentNode; oew.hidden = true;
+    var tyHelp = el('p', 'adm-help', 'Included in Premium: students with Premium open it. Paid separately: it shows in orange, and even Premium students pay for this one. After a student pays you, open the Google Sheet tab "Doc Unlocks" and add a row: the student\u2019s email and the exact document title (or ALL). The tab is created the first time a student taps an extra-fee document.'); tyHelp.hidden = true; tyw.appendChild(tyHelp);
     field('lbDl', 'Can students download it?', sel(['No', 'Yes']));
     var nt = el('input'); nt.type = 'text'; nt.maxLength = 300; nt.placeholder = 'One short line (optional)'; field('lbNote', 'Short note (optional)', nt);
     var msg = el('p', 'adm-msg bad'); msg.hidden = true; form.appendChild(msg);
     var go = el('button', 'btn btn-primary', 'Save to the Library'); go.type = 'submit'; form.appendChild(go);
-    f.lbShelf.addEventListener('change', function(){ scw.hidden = f.lbShelf.value.indexOf('Second Paper: notes') !== 0; });
-    f.lbAccess.addEventListener('change', function(){ prw.hidden = f.lbAccess.value !== 'Premium'; });
+    f.lbShelf.addEventListener('change', function(){ scw.hidden = f.lbShelf.value.indexOf('Second Paper: notes') !== 0; ppw.hidden = f.lbShelf.value !== 'Past papers'; });
+    f.lbAccess.addEventListener('change', function(){ var pp = f.lbAccess.value !== 'Premium'; prw.hidden = pp; tyw.hidden = pp; ofw.hidden = pp; oew.hidden = pp; tyHelp.hidden = pp; });
     form.addEventListener('submit', function(e){
       e.preventDefault(); msg.hidden = true;
       var shelf = LIB_SHELVES.filter(function(x){ return x[0] === f.lbShelf.value; })[0], exam = f.lbExam.value === '+ Create a new category' ? f.lbNewCat.value.trim().replace(/[,;]/g, ' ') : f.lbExam.value, isNewCat = f.lbExam.value === '+ Create a new category', title = f.lbTitle.value.trim(), link = f.lbLink.value.trim();
       if(isNewCat && exam.length < 3){ msg.textContent = 'Please type the name of the new category (at least 3 letters).'; msg.hidden = false; return; }
       if(!title || !/^https:\/\//.test(link)){ msg.textContent = 'Please type a title and choose a file (or paste a link that starts with https://).'; msg.hidden = false; return; }
       if(f.lbAccess.value === 'Premium' && !/^\d{1,6}$/.test(f.lbPrice.value.trim())){ msg.textContent = 'For Premium, type the price as a number, for example 199.'; msg.hidden = false; return; }
+      var offV = f.lbOffer.value.trim(); if(f.lbAccess.value === 'Premium' && offV && (!/^\d{1,6}$/.test(offV) || parseInt(offV, 10) >= parseInt(f.lbPrice.value, 10))){ msg.textContent = 'The discount price must be a number smaller than the price.'; msg.hidden = false; return; }
       go.disabled = true; go.textContent = 'Saving…';
-      var vals = { Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: f.lbNote.value.trim(), Order: '1', Visible: 'Yes', Access: f.lbAccess.value, Price: f.lbAccess.value === 'Premium' ? f.lbPrice.value.trim() : '', Download: f.lbDl.value, Exam: (exam === 'All exams (general)' ? 'All' : (LIB_EXAMS.indexOf(exam) !== -1 ? exam : '')), Post: exam, Topic: f.lbSec.value.trim() };
+      var vals = { Extra: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? 'Yes' : 'No'), OfferPrice: (f.lbAccess.value === 'Premium' ? offV : ''), OfferEnd: (f.lbAccess.value === 'Premium' ? f.lbOfferEnd.value : ''), Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: f.lbNote.value.trim(), Order: '1', Visible: 'Yes', Access: f.lbAccess.value, Price: f.lbAccess.value === 'Premium' ? f.lbPrice.value.trim() : '', Paper: (f.lbShelf.value === 'Past papers' ? f.lbPaper.value : ''), Download: f.lbDl.value, Exam: (exam === 'All exams (general)' ? 'All' : (LIB_EXAMS.indexOf(exam) !== -1 ? exam : '')), Post: exam, Topic: f.lbSec.value.trim() };
       if(shelf[1] !== 'Site Documents'){ vals.Section = f.lbSec.value.trim() || 'Second Paper'; vals.Group = ''; }
       api({ action: 'adminContentRead', tab: shelf[1] }).then(function(d){
         if(!d || !d.ok){ throw new Error(errorText(d)); }
@@ -740,11 +746,13 @@
     var exLab = el('label', null, 'Which exam is it for?'); exLab.setAttribute('for', 'admUpExam');
     var exSel = el('select'); exSel.id = 'admUpExam'; LIB_EXAMS.concat(['All exams (general)']).forEach(function(o){ var op = el('option', null, o); op.value = o; exSel.appendChild(op); }); exSel.value = 'All exams (general)';
     var autoWrap = el('label', 'adm-check'); var autoBox = el('input'); autoBox.type = 'checkbox'; autoBox.checked = true; autoBox.id = 'admUpAuto'; autoWrap.appendChild(autoBox); autoWrap.appendChild(document.createTextNode(' Also add it to the Library now, so students see it at once (recommended)'));
+    var ppLab = el('label', null, 'Which paper is it?'); var ppSel = el('select'); ppSel.id = 'admUpPaper'; ['First Paper', 'Second Paper'].forEach(function(o){ var op = el('option', null, o); op.value = o; ppSel.appendChild(op); });
     var accLab = el('label', null, 'Free or Premium?'); var accSel = el('select'); accSel.id = 'admUpAcc'; ['Free', 'Premium'].forEach(function(o){ var op = el('option', null, o); op.value = o; accSel.appendChild(op); });
     var prLab = el('label', null, 'Price in rupees (only for Premium, numbers only, for example 199)'); var prIn = el('input'); prIn.type = 'text'; prIn.inputMode = 'numeric'; prIn.id = 'admUpPrice'; prIn.placeholder = '199'; prLab.hidden = true; prIn.hidden = true;
-    accSel.addEventListener('change', function(){ var p = accSel.value === 'Premium'; prLab.hidden = !p; prIn.hidden = !p; });
-    var autoBlock = el('div'); autoBlock.appendChild(exLab); autoBlock.appendChild(exSel); autoBlock.appendChild(accLab); autoBlock.appendChild(accSel); autoBlock.appendChild(prLab); autoBlock.appendChild(prIn); autoBlock.appendChild(autoWrap);
-    function autoShow(){ autoBlock.hidden = !AUTO_SHELF[sel.value]; } sel.addEventListener('change', autoShow);
+    var tyLab = el('label', null, 'Included in Premium, or paid separately?'); var tySel = el('select'); tySel.id = 'admUpType'; ['Included in Premium', 'Paid separately (extra payment, even for Premium students)'].forEach(function(o){ var op = el('option', null, o); op.value = o; tySel.appendChild(op); }); tyLab.hidden = true; tySel.hidden = true;
+    accSel.addEventListener('change', function(){ var p = accSel.value === 'Premium'; prLab.hidden = !p; prIn.hidden = !p; tyLab.hidden = !p; tySel.hidden = !p; });
+    var autoBlock = el('div'); autoBlock.appendChild(exLab); autoBlock.appendChild(exSel); autoBlock.appendChild(ppLab); autoBlock.appendChild(ppSel); autoBlock.appendChild(accLab); autoBlock.appendChild(accSel); autoBlock.appendChild(prLab); autoBlock.appendChild(prIn); autoBlock.appendChild(tyLab); autoBlock.appendChild(tySel); autoBlock.appendChild(autoWrap);
+    function autoShow(){ autoBlock.hidden = !AUTO_SHELF[sel.value]; var isPq = sel.value === 'Past Questions List'; ppLab.hidden = !isPq; ppSel.hidden = !isPq; } sel.addEventListener('change', autoShow);
     box.appendChild(lab); box.appendChild(sel); box.appendChild(autoBlock); autoShow(); box.appendChild(el('p', 'adm-help', 'Every file is saved in your Google Drive, in the Health Loksewa folder, inside the folder for the place you chose. A file shows to students only after you press "Add this to the Library now" and Save. You can choose several files at once. Files up to 6 MB.')); box.appendChild(pick); box.appendChild(fi); box.appendChild(list);
     pick.addEventListener('click', function(){ fi.click(); });
     fi.addEventListener('change', function(){
@@ -757,7 +765,7 @@
           if(!FILE_EXT_RE.test(f.name || '')) job = Promise.reject(new Error('Use a PDF, Word, Excel, PowerPoint, text, CSV or picture file.'));
           else if(f.size > 6 * 1024 * 1024) job = Promise.reject(new Error('The file is bigger than 6 MB. Please choose a smaller file.'));
           else if(isImg) job = shrinkPicture(f, 1400, 560000).then(function(du){ return api({ action: 'adminUploadImage', dataUrl: du, name: String(f.name).slice(0, 60), tab: tab }); });
-          else job = readAsDataUrl(f).then(function(du){ return api({ action: 'adminUploadFile', dataUrl: du.replace(/^data:[^;,]*;base64,/, 'data:' + (FILE_MIME[ext.toLowerCase()] || 'application/octet-stream') + ';base64,'), name: String(f.name).slice(0, 80), tab: tab }); });
+          else job = readAsDataUrl(f).then(function(du){ return api({ action: 'adminUploadFile', dataUrl: du.replace(/^data:[^;,]*;base64,/, 'data:' + (FILE_MIME[ext.toLowerCase()] || 'application/octet-stream') + ';base64,'), name: String(f.name).slice(0, 80), tab: tab, paper: (tab === 'Past Questions List' ? ppSel.value : '') }); });
           return job.then(function(d){
             if(d && d.ok && /^https:\/\//.test(d.url || '')){
               st.textContent = 'Saved. Link: ' + d.url + ' ';
@@ -769,13 +777,13 @@
               if(auto){
                 var ast = el('p', 'adm-help', 'Adding it to the Library…'); m.appendChild(ast);
                 var shelfA = LIB_SHELVES.filter(function(x){ return x[0] === AUTO_SHELF[tab]; })[0], examA = exSel.value, titleA = String(f.name || '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Document';
-                var valsA = { Title: titleA, Link: d.url, Section: shelfA[2], Group: examA, Subgroup: shelfA[2], Date: new Date().toISOString().slice(0, 10), Note: '', Order: '1', Visible: 'Yes', Access: (accSel.value === 'Premium' && /^\d{1,6}$/.test(prIn.value.trim()) ? 'Premium' : 'Free'), Price: (accSel.value === 'Premium' && /^\d{1,6}$/.test(prIn.value.trim()) ? prIn.value.trim() : ''), Download: 'No', Exam: (examA === 'All exams (general)' ? 'All' : examA), Post: examA, Topic: '' };
+                var valsA = { Title: titleA, Link: d.url, Section: shelfA[2], Group: examA, Subgroup: shelfA[2], Date: new Date().toISOString().slice(0, 10), Note: '', Order: '1', Visible: 'Yes', Extra: (accSel.value === 'Premium' && tySel.value.indexOf('Paid') === 0 ? 'Yes' : 'No'), Paper: (tab === 'Past Questions List' ? ppSel.value : ''), Access: (accSel.value === 'Premium' && /^\d{1,6}$/.test(prIn.value.trim()) ? 'Premium' : 'Free'), Price: (accSel.value === 'Premium' && /^\d{1,6}$/.test(prIn.value.trim()) ? prIn.value.trim() : ''), Download: 'No', Exam: (examA === 'All exams (general)' ? 'All' : examA), Post: examA, Topic: '' };
                 api({ action: 'adminContentRead', tab: 'Site Documents' }).then(function(rd){
                   if(!rd || !rd.ok) throw new Error(errorText(rd));
                   var vv = {}; (rd.headers || []).forEach(function(h){ var k = Object.keys(valsA).filter(function(x){ return x.toLowerCase() === String(h).toLowerCase(); })[0]; vv[h] = k ? valsA[k] : ''; });
                   return api({ action: 'adminContentSave', tab: 'Site Documents', row: null, values: vv });
                 }).then(function(sv){
-                  if(sv && sv.ok){ ast.textContent = 'Added to the Library as "' + titleA + '" (' + shelfA[2] + ', ' + examA + '). Students see it in a few seconds. To change the title, exam or price, open Library, then "What is in the Library now".'; try{ for(var q3 = 0; q3 < TABS.length; q3++){ if(TABS[q3].tab === 'Site Documents') load(TABS[q3]); } libCounts(); }catch(e7){} }
+                  if(sv && sv.ok){ ast.textContent = 'Added to the Library as "' + titleA + '" (' + shelfA[2] + (tab === 'Past Questions List' ? ', ' + ppSel.value : '') + ', ' + examA + '). Students see it in a few seconds. To change the title, exam or price, open Library, then "What is in the Library now".'; try{ for(var q3 = 0; q3 < TABS.length; q3++){ if(TABS[q3].tab === 'Site Documents') load(TABS[q3]); } libCounts(); }catch(e7){} }
                   else { ast.textContent = 'The file is saved in Drive, but it could not be added to the Library: ' + errorText(sv) + ' Use the button below.'; auto = false; showAddBtn(); }
                 }).catch(function(er){ ast.textContent = 'The file is saved in Drive, but it could not be added to the Library (' + String(er && er.message || 'try again').slice(0, 100) + '). Use the button below.'; auto = false; showAddBtn(); });
               }
@@ -789,7 +797,7 @@
                 });
                 m.appendChild(al); }
               if(!auto) showAddBtn();
-              if(d.place){ var fl = el('p', 'adm-help', 'Stored in your Google Drive: Health Loksewa > ' + d.place + '. '); if(/^https:\/\//.test(d.folderUrl || '')){ var fa = el('a', null, 'Open the folder'); fa.href = d.folderUrl; fa.target = '_blank'; fa.rel = 'noopener'; fl.appendChild(fa); } m.appendChild(fl); }
+              if(d.place){ var fl = el('p', 'adm-help', 'Stored in your Google Drive: Health Loksewa > ' + d.place + (d.sub ? ' > ' + d.sub : '') + '. '); if(/^https:\/\//.test(d.folderUrl || '')){ var fa = el('a', null, 'Open the folder'); fa.href = d.folderUrl; fa.target = '_blank'; fa.rel = 'noopener'; fl.appendChild(fa); } m.appendChild(fl); }
             } else st.textContent = uploadErrorText(d);
           });
         }).catch(function(e){ st.textContent = String(e && e.message || 'The file could not be saved.').slice(0, 160); });

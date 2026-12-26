@@ -237,6 +237,7 @@
   }
   window.HLSite_ = window.HLSite_ || {};
   window.HLSite_.shareRow = shareRow;
+  window.HLSite_.docRow = function(d, w){ return docRow(d, w); };
 
   var CAT_TONE = { News: 't1', Vacancy: 't4', Notice: 't2', Exam: 't3' }, CAT_LABEL = { News: 'News', Vacancy: 'Vacancy', Notice: 'Notice', Exam: 'Exam calendar' };
   function newsCard(n, tone, showCat){
@@ -435,7 +436,7 @@
     (Array.isArray(list) ? list : []).slice(0, 1000).forEach(function(it){
       if(out.length >= 800 || !it || typeof it !== 'object') return;
       var title = txt(it.title, 160), link = https(it.link); if(!title || !link) return;
-      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
+      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', price: Math.max(0, Math.min(9999999, parseInt(it.price, 10) || 0)), offer: Math.max(0, Math.min(9999999, parseInt(it.offer, 10) || 0)), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes' ? 'Yes' : 'No', paper: (it.paper === 'First Paper' || it.paper === 'Second Paper') ? it.paper : '', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
     });
     return out;
   }
@@ -689,8 +690,9 @@
   }
   function showWall(d, info, code){
     var v = viewer, w = v.wall; clear(w); v.pages.hidden = true; v.tools.hidden = true; v.sr.hidden = true; v.tpanel.hidden = true; vMsg(''); w.hidden = false;
-    var box = el('div', 'dvw-wallbox'); box.appendChild(el('span', 'dvw-tag', 'Premium'));
+    var box = el('div', 'dvw-wallbox'); box.appendChild(el('span', 'dvw-tag', info && info.extra ? 'Paid separately' : 'Premium'));
     box.appendChild(el('h3', null, (info && info.title) || d.title));
+    if(info && info.extra) box.appendChild(el('p', 'dvw-note', 'This document is not part of Premium. It has its own fee. After you pay, we unlock it for your account.'));
     var price = info && info.price, offer = info && info.offer;
     if(price || offer){
       var pr = el('p', 'dvw-price');
@@ -813,7 +815,13 @@
       if(d.image && DRIVE_IMG_RE.test(d.image)) ti.src = d.image; else watchThumb(tb, ti, fid);
     }
     li.appendChild(a);
-    if(d.access === 'Premium') li.appendChild(el('span', 'xpill prempill', 'Premium'));
+    if(d.access === 'Premium'){
+      var xt = d.extra === 'Yes', now = d.offer && d.offer < d.price ? d.offer : d.price;
+      li.appendChild(el('span', 'xpill prempill', xt ? 'Paid separately' : 'Included in Premium'));
+      if(xt) li.classList.add('sepfee');
+      tb && tb.setAttribute('data-tag', (xt ? 'Paid separately' : 'Premium') + (now ? ' \u00B7 Rs ' + now : ''));
+      if(d.price){ var pl = el('p', 'dprice'); if(d.offer && d.offer < d.price){ pl.appendChild(el('s', null, 'Rs ' + d.price)); pl.appendChild(document.createTextNode(' ')); pl.appendChild(el('strong', null, 'Rs ' + d.offer)); if(d.offerEnd) pl.appendChild(el('span', 'dend', ' offer ends ' + d.offerEnd)); } else pl.appendChild(el('strong', null, 'Rs ' + d.price)); li.appendChild(pl); }
+    }
     if(isRecent(d.date)) li.appendChild(el('span', 'xpill newpill', 'New'));
     var bits = [];
     if(showWhere){ var where = [d.section, d.group, d.subgroup].filter(function(v, i, arr){ return v && arr.map(function(z){ return String(z || '').toLowerCase(); }).indexOf(String(v).toLowerCase()) === i; }).join(' \u203A '); if(where) bits.push(where); }

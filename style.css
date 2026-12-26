@@ -2313,7 +2313,7 @@ html,body{overflow-x:clip}
 /* Premium documents: a lock badge on the picture and an amber top edge; the Free / Premium buttons */
 .docitem.isprem{box-shadow:inset 0 3px 0 #B45309}
 .docitem.isprem .dthumb{position:relative}
-.docitem.isprem .dthumb::after{content:"\1F512  PREMIUM";position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:99px;background:#B45309;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.docitem.isprem .dthumb::after{content:attr(data-tag);max-width:calc(100% - 16px);position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:99px;background:#B45309;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .fchip.accprem[aria-pressed="true"]{background:#B45309;border-color:#B45309;color:#fff}
 
 /* Control Center: find box, one-press task tiles, attention list */
@@ -2332,3 +2332,21 @@ html,body{overflow-x:clip}
 .adm-todo-bad{border-left-color:#B91C1C}.adm-todo-warn{border-left-color:#B45309}.adm-todo-info{border-left-color:#1D4ED8}
 @media (max-width:640px){.adm-tiles{grid-template-columns:1fr 1fr}.adm-tile{padding:11px 12px}}
 @media (max-width:380px){.adm-tiles{grid-template-columns:1fr}}
+
+/* Past questions: First Paper / Second Paper buttons */
+.pq-papers{margin:6px 0 10px}
+.pq-admin{margin:0 0 10px;padding:8px 12px;border-left:4px solid #B45309;background:#FFF7ED;color:#7C2D12;border-radius:8px;font-size:.88rem}
+.dsection h4{margin:12px 0 6px;font-size:.92rem;color:#5A6B82;font-weight:700}
+
+/* v804: no clock or "time here" on phones and tablets (the date and Health day stay). Computers are unchanged. */
+@media (max-width:999px){.ts-noMob,.sm-time{display:none !important}.ts-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+
+/* v137: Premium documents show the price (and the offer) instead of a lock; "Extra fee" ones say so */
+.dprice{margin:4px 0 0;font-size:.92rem;color:var(--ink)}.dprice s{opacity:.6;margin-right:2px}.dprice strong{color:#B45309}.dprice .dend{font-size:.8rem;opacity:.75}
+.dxnote{margin:2px 0 0;font-size:.8rem;opacity:.8}
+
+/* v138: separate payment = orange; included in Premium = teal */
+.docitem.isprem{box-shadow:inset 0 3px 0 #0F766E}.docitem.isprem .dthumb::after{background:#0F766E}
+.docitem.sepfee{box-shadow:inset 0 3px 0 #EA580C}.docitem.sepfee .dthumb::after{background:#EA580C}
+.docitem.sepfee .prempill{background:#EA580C;color:#fff;border-color:#EA580C}.docitem.sepfee .dprice strong{color:#C2410C}
+.docitem.isprem:not(.sepfee) .prempill{background:#0F766E;color:#fff;border-color:#0F766E}.docitem.isprem:not(.sepfee) .dprice strong{color:#0F766E}
