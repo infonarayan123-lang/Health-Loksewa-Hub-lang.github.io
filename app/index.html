@@ -8444,6 +8444,9 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
       onMessage(messaging, (payload) => {
         const title = payload.notification && payload.notification.title || 'Health Loksewa';
         const body = payload.notification && payload.notification.body || '';
+        const dd = payload.data || {};
+        if(dd.show === 'list'){ try{ if(window.updateNotificationBadge) updateNotificationBadge(); }catch(e){} return; }   // v804: the admin chose "only in the Notifications list"
+        if(dd.show === 'screen' && window.hlPushCardShow_){ window.hlPushCardShow_(title, body, dd.btn); return; }
         if(window.showInAppNotificationBanner) window.showInAppNotificationBanner(title, body);
       });
     }catch(e){}
@@ -26930,6 +26933,7 @@ function paintNotifications(entries){
         <div class="ca-date">${hlEsc(n.Date || '')}</div>
         <h4>${hlRich_(stripEmojiText(n.Title))}</h4>
         <p>${hlRich_(stripEmojiText(n.Description))}</p>
+        ${/book/i.test(String(n.Button || '')) ? '<button type="button" class="notif-book-btn" style="width:auto;margin:8px 0 0;padding:8px 16px;font-size:13px;">Book now</button>' : ''}
       </div>
     `;
   };
@@ -26953,6 +26957,8 @@ function paintNotifications(entries){
     if(n && (n._type === 'qotd' || n._type === 'revision' || n.Link)){
       el.addEventListener('click', () => openNotificationEntry(n));
     }
+    const bb = el.querySelector('.notif-book-btn');
+    if(bb) bb.addEventListener('click', (ev) => { ev.stopPropagation(); premiumBackTarget = notificationsScreen; showScreen(upgradeScreen); });
   });
 }
 
@@ -27143,7 +27149,7 @@ function updateLiveClock(){
   const s = pad2(now.getSeconds());
 
   document.getElementById('liveClockLine').innerHTML =
-    `${dateStr} &nbsp;·&nbsp; ${h}:${m}:<span class="clock-seconds">${s}</span> ${ampm}`;
+    `${dateStr}`;   // v804: the time was removed at the admin's request, only the Nepali date stays
 }
 try{ updateLiveClock(); }catch(err){ if(window.showDebugError) showDebugError('Startup step failed: updateLiveClock();\n\n' + (err && err.message ? err.message : String(err))); }
 setInterval(() => { if(!document.hidden) updateLiveClock(); }, 1000); // v750: live every second while the app is on screen; paused (saves battery) while hidden, and refreshed at once when it comes back
@@ -29423,6 +29429,31 @@ function renderMockPosts(){
 // (a reasonable default landing spot; specific deep-linking per notification type is a natural
 // future refinement once real usage shows which destinations matter most) ----------
 let inAppNotifTimeout = null;
+// v804: the standard notification card (title, message, optional "Book now", always a Close button). Same look on every screen size.
+window.hlPushCardShow_ = function(title, body, btn){
+  try{
+    const old = document.getElementById('hlPushCard'); if(old) old.remove();
+    const bk = document.createElement('div'); bk.id = 'hlPushCard'; bk.setAttribute('role', 'dialog'); bk.setAttribute('aria-modal', 'true');
+    bk.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(11,31,58,.55);';
+    const box = document.createElement('div'); box.style.cssText = 'position:relative;width:100%;max-width:380px;max-height:86vh;overflow:auto;background:var(--panel-elevated);color:var(--ink-on-elevated);border-radius:18px;padding:20px 18px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);box-sizing:border-box;';
+    const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u00D7'; x.style.cssText = 'position:absolute;top:8px;right:8px;width:34px;height:34px;margin:0;padding:0;border-radius:50%;border:0;background:rgba(127,127,127,.2);color:inherit;font-size:20px;line-height:1;cursor:pointer;';
+    const tag = document.createElement('div'); tag.textContent = 'Health Loksewa'; tag.style.cssText = 'font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#14B8A6;margin:0 36px 6px 0;';
+    const t = document.createElement('div'); t.textContent = stripEmojiText(title) || 'Health Loksewa'; t.style.cssText = 'font-size:16px;font-weight:800;line-height:1.35;margin:0 36px 6px 0;overflow-wrap:anywhere;';
+    const m = document.createElement('div'); m.textContent = stripEmojiText(body); m.style.cssText = 'font-size:13.5px;line-height:1.55;opacity:.92;overflow-wrap:anywhere;';
+    box.appendChild(x); box.appendChild(tag); box.appendChild(t); box.appendChild(m);
+    const close = () => { bk.remove(); };
+    if(btn === 'book'){
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Book now'; b.style.cssText = 'width:100%;margin:14px 0 0;';
+      b.addEventListener('click', () => { close(); try{ premiumBackTarget = homeScreen; showScreen(upgradeScreen); }catch(e){} });
+      box.appendChild(b);
+    }
+    const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Close'; c.style.cssText = 'width:100%;margin:' + (btn === 'book' ? '8px' : '14px') + ' 0 0;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);';
+    box.appendChild(c); x.addEventListener('click', close); c.addEventListener('click', close);
+    bk.addEventListener('click', (e) => { if(e.target === bk) close(); });
+    bk.appendChild(box); document.body.appendChild(bk);
+    try{ if(window.updateNotificationBadge) updateNotificationBadge(); }catch(e){}
+  }catch(e){}
+};
 window.showInAppNotificationBanner = function(title, body){
   document.getElementById('inAppNotifTitle').textContent = stripEmojiText(title) || 'Health Loksewa';
   document.getElementById('inAppNotifBody').textContent = stripEmojiText(body);
@@ -29723,34 +29754,87 @@ function hlPreloadPastLists_(posts){
       const c = JSON.parse(localStorage.getItem(ck) || 'null'); if(Array.isArray(c) && c.length) PAST_QUESTIONS_BY_POST[p.key] = c;
       const res = await fetch(`${SHEET_API_URL}?action=subjects&list=pastquestions&post=${p.key}`);
       const fresh = await res.json();
-      if(Array.isArray(fresh)){ const names = fresh.map(r => r.name).filter(Boolean); if(names.length){ PAST_QUESTIONS_BY_POST[p.key] = names; try{ localStorage.setItem(ck, JSON.stringify(names)); }catch(e){} } }
+      if(Array.isArray(fresh)){ const names = fresh.map(r => r.name).filter(Boolean); if(names.length){ PAST_QUESTIONS_BY_POST[p.key] = names; try{ localStorage.setItem(ck, JSON.stringify(names)); }catch(e){} hlPqSavePapers_(p.key, fresh); } }
     }catch(e){}
   }, 300 + i * 700));
 }
 
 const PQ_COLS_ = [['#F59E0B','#B45309'],['#6366F1','#4338CA'],['#14B8A6','#0F766E'],['#EC4899','#BE185D'],['#0EA5E9','#0369A1'],['#22C55E','#15803D']];
+// v803: PAST QUESTIONS = First Paper / Second Paper. Each button lists the practice papers (from the exam's "Past Questions List" tab, column Paper) and the PDF past papers of the Library (Paper chosen in Admin).
+// A button with nothing under it is hidden for students; the admin sees it as a preview.
+const HL_PQ_PMAP_ = {};
+let HL_PQ_PAPER_ = 'First Paper';
+function hlPqSavePapers_(post, rows){
+  const m = {}; (rows || []).forEach(r => { if(r && r.name) m[r.name] = (r.paper === 'Second Paper' ? 'Second Paper' : 'First Paper'); });
+  HL_PQ_PMAP_[post] = m; try{ localStorage.setItem('hl_cache_pqpaper_' + post, JSON.stringify(m)); }catch(e){}
+}
+function hlPqMap_(post){
+  if(!HL_PQ_PMAP_[post]){ try{ const c = JSON.parse(localStorage.getItem('hl_cache_pqpaper_' + post) || 'null'); if(c && typeof c === 'object') HL_PQ_PMAP_[post] = c; }catch(e){} }
+  return HL_PQ_PMAP_[post] || {};
+}
+function hlPqDocPaper_(d){   // only past papers: the Past papers shelf, anything marked with a paper, and the Second Paper past question solutions
+  if(d.paper) return d.paper;
+  const sec = String(d.section || '').toLowerCase();
+  if(sec === 'past papers') return 'First Paper';
+  if(sec === 'second paper' && /past question/i.test(d.subgroup || '')) return 'Second Paper';
+  return '';
+}
+let hlPqDocsBusy_ = false;
+async function hlPqDocs_(){
+  if(!HL_LIB_.docs){ try{ const c = JSON.parse(localStorage.getItem('hl_cache_sitedocs') || 'null'); if(Array.isArray(c)) HL_LIB_.docs = hlLibClean_(c); }catch(e){} }
+  if(hlPqDocsBusy_) return; hlPqDocsBusy_ = true;
+  try{
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+    const sd = await fetch(SHEET_API_URL + '?action=siteDocuments', { signal: c.signal }).then(r => r.json()).finally(() => clearTimeout(t));
+    if(sd && Array.isArray(sd.docs)){ HL_LIB_.docs = hlLibClean_(sd.docs); try{ localStorage.setItem('hl_cache_sitedocs', JSON.stringify(sd.docs.slice(0, 300))); }catch(e){} if(document.getElementById('pastQuestionsYearScreen') && document.getElementById('pastQuestionsYearScreen').classList.contains('active')) renderPastQuestionsList(); }
+  }catch(e){}
+  hlPqDocsBusy_ = false;
+}
 function renderPastQuestionsList(){
-  const papers = PAST_QUESTIONS_BY_POST[currentMcqPost] || [];
-  if(papers.length === 0){
+  const key = currentMcqPost, papers = PAST_QUESTIONS_BY_POST[key] || [], map = hlPqMap_(key);
+  const libKey = { pho:'pho', ha:'ha', sn:'sn', ahw:'ahw', anm:'anm', ha_license:'hal', bph_license:'bph' }[key];
+  const adm = typeof hlAdminModeOn_ === 'function' && hlAdminModeOn_();
+  const pdfs = (HL_LIB_.docs || []).filter(d => libKey && hlPqDocPaper_(d) && hlLibCats_(d).indexOf(libKey) !== -1);
+  const box = document.getElementById('pastQuestionsYearList');
+  if(papers.length === 0 && pdfs.length === 0 && !adm){
     // v771: while the list is still being fetched, say "Loading", not "being added" (that line is only for a post whose list is really empty)
-    document.getElementById('pastQuestionsYearList').innerHTML = HL_PQ_LOADING_[currentMcqPost]
+    box.innerHTML = HL_PQ_LOADING_[key]
       ? `<p style="color:var(--ink-soft); font-size:13.5px;">Loading the papers… please wait a moment.</p>`
       : `<p style="color:var(--ink-soft); font-size:13.5px;">Past papers for this post are being added. Updating soon!</p>`;
     return;
   }
-  document.getElementById('pastQuestionsYearList').innerHTML = papers.map(paper => `
-    <a class="link-card" href="#" data-paper="${hlEsc(paper)}" style="--i:${papers.indexOf(paper)}; --sp-c1:${PQ_COLS_[papers.indexOf(paper) % PQ_COLS_.length][0]}; --sp-c2:${PQ_COLS_[papers.indexOf(paper) % PQ_COLS_.length][1]};">
+  const PP = ['First Paper', 'Second Paper'];
+  const namesOf = pp => papers.filter(n => (map[n] === 'Second Paper' ? 'Second Paper' : 'First Paper') === pp);
+  const pdfsOf = pp => pdfs.filter(d => hlPqDocPaper_(d) === pp);
+  const cnt = {}; PP.forEach(pp => { cnt[pp] = namesOf(pp).length + pdfsOf(pp).length; });
+  const opts = PP.filter(pp => cnt[pp] > 0 || adm);
+  if(opts.indexOf(HL_PQ_PAPER_) === -1) HL_PQ_PAPER_ = opts[0] || 'First Paper';
+  if(!document.getElementById('hlPqCss')){ const st = document.createElement('style'); st.id = 'hlPqCss'; st.textContent = '.pq-tabs{display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap}.pq-tab{flex:1 1 140px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(15,118,110,.35);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}.pq-tab[aria-pressed="true"]{background:#0F766E;border-color:#0F766E;color:#fff}.pq-adm{margin:0 0 10px;padding:8px 12px;border-left:4px solid #B45309;border-radius:8px;font-size:12.5px;background:rgba(180,83,9,.1)}'; document.head.appendChild(st); }
+  const cur = HL_PQ_PAPER_, curNames = namesOf(cur), curPdfs = pdfsOf(cur);
+  let html = `<div class="pq-tabs" role="group" aria-label="First Paper or Second Paper">` + opts.map(pp => `<button type="button" class="pq-tab" data-pp="${pp}" aria-pressed="${pp === cur ? 'true' : 'false'}">${pp}${cnt[pp] ? ' (' + cnt[pp] + ')' : ''}</button>`).join('') + `</div>`;
+  const emptyOnes = adm ? PP.filter(pp => !cnt[pp]) : [];
+  if(emptyOnes.length) html += `<div class="pq-adm">Only you can see this: ${emptyOnes.join(' and ')} ${emptyOnes.length === 1 ? 'has' : 'have'} no papers yet, so students do not see ${emptyOnes.length === 1 ? 'that button' : 'those buttons'}. Add papers in Admin and choose the paper.</div>`;
+  html += curNames.map((paper, i) => `
+    <a class="link-card" href="#" data-paper="${hlEsc(paper)}" style="--i:${i}; --sp-c1:${PQ_COLS_[i % PQ_COLS_.length][0]}; --sp-c2:${PQ_COLS_[i % PQ_COLS_.length][1]};">
       <div class="sp-badge" aria-hidden="true">📜</div>
       <div class="lc-text"><h4>${hlEsc(paper)}</h4><p>Real past exam questions</p><span class="sp-marks">Past paper</span></div>
       <div class="lc-arrow">→</div>
-    </a>
-  `).join('');
-  document.querySelectorAll('#pastQuestionsYearList .link-card').forEach(card => {
+    </a>`).join('');
+  html += curPdfs.map((d, i) => { const j = curNames.length + i; return `
+    <a class="link-card" href="#" data-pdf="${i}" style="--i:${j}; --sp-c1:${PQ_COLS_[j % PQ_COLS_.length][0]}; --sp-c2:${PQ_COLS_[j % PQ_COLS_.length][1]};">
+      <div class="sp-badge" aria-hidden="true">📄</div>
+      <div class="lc-text"><h4>${hlEsc(d.title)}</h4><p>${d.premium ? 'Premium document' : 'Read the paper (PDF)'}</p><span class="sp-marks">PDF</span></div>
+      <div class="lc-arrow">→</div>
+    </a>`; }).join('');
+  box.innerHTML = html;
+  box.querySelectorAll('.pq-tab').forEach(b => b.addEventListener('click', () => { HL_PQ_PAPER_ = b.dataset.pp; renderPastQuestionsList(); }));
+  box.querySelectorAll('a.link-card[data-paper]').forEach(card => {
     card.addEventListener('click', (e) => {
       e.preventDefault();
       startPastQuestionPaper(card.dataset.paper);
     });
   });
+  box.querySelectorAll('a.link-card[data-pdf]').forEach(card => card.addEventListener('click', (e) => { e.preventDefault(); const d = curPdfs[+card.dataset.pdf]; if(d) hlLibOpenDoc_(d, card); }));
 }
 
 const HL_PQ_LOADING_ = {};
@@ -29763,6 +29847,7 @@ async function loadPastQuestionsList(postKey){
     if(Array.isArray(cached) && cached.length > 0) PAST_QUESTIONS_BY_POST[postKey] = cached;
   }catch(e){}
   HL_PQ_LOADING_[postKey] = true;
+  hlPqDocs_();   // v803: the PDF past papers of the Library are fetched quietly too
   renderPastQuestionsList();
 
   // Quietly refresh in the background from that post's own "Past Questions List" Sheet tab
@@ -29774,6 +29859,7 @@ async function loadPastQuestionsList(postKey){
       if(names.length > 0){
         PAST_QUESTIONS_BY_POST[postKey] = names;
         try{ localStorage.setItem(cacheKey, JSON.stringify(names)); }catch(e){}
+        hlPqSavePapers_(postKey, fresh);
         renderPastQuestionsList();
       }
     }
@@ -33019,7 +33105,7 @@ function hlLibClean_(list){
   (Array.isArray(list) ? list : []).slice(0, 1000).forEach(it => {
     if(!it || typeof it !== 'object' || !it.title || !ok(it.link)) return;
     const m = String(it.link).match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d|open\?[^#]*\bid=|uc\?[^#]*\bid=)\/?([A-Za-z0-9_-]{15,80})/);
-    out.push({ title: String(it.title).slice(0, 160), link: String(it.link), fid: m ? m[1] : '', exam: String(it.exam || '').slice(0, 80), section: String(it.section || 'Library').slice(0, 40), group: String(it.group || '').slice(0, 60), subgroup: String(it.subgroup || '').slice(0, 60), note: String(it.note || '').slice(0, 200), premium: it.access === 'Premium', image: String(it.image || '') });
+    out.push({ title: String(it.title).slice(0, 160), link: String(it.link), fid: m ? m[1] : '', exam: String(it.exam || '').slice(0, 80), section: String(it.section || 'Library').slice(0, 40), group: String(it.group || '').slice(0, 60), subgroup: String(it.subgroup || '').slice(0, 60), note: String(it.note || '').slice(0, 200), premium: it.access === 'Premium', price: Math.max(0, parseInt(it.price, 10) || 0), offer: Math.max(0, parseInt(it.offer, 10) || 0), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes', paper: (it.paper === 'First Paper' || it.paper === 'Second Paper') ? it.paper : '', image: String(it.image || '') });
   });
   return out;
 }
@@ -33087,12 +33173,17 @@ function hlLibDraw_(){
   const q = HL_LIB_.q.toLowerCase();
   const res = HL_LIB_.docs.filter(d => (HL_LIB_.sel === 'All' || hlLibCats_(d).indexOf(HL_LIB_.sel) !== -1) && (HL_LIB_.acc === 'All' || (HL_LIB_.acc === 'Premium') === !!d.premium) && (!q || [d.title, d.section, d.group, d.subgroup, d.note].join(' ').toLowerCase().indexOf(q) !== -1));
   res.slice(0, HL_LIB_.shown).forEach(d => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-gcard' + (d.premium ? ' hl-prem' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-gcard' + (d.premium ? ' hl-prem' : '') + (d.premium && d.extra ? ' hl-sep' : '');
     const th = document.createElement('span'); th.className = 'hl-gth'; th.textContent = (String(d.section || d.title).trim().charAt(0) || 'D').toUpperCase(); b.appendChild(th);
     const tx = document.createElement('span'); tx.className = 'hl-gtx'; b.appendChild(tx);
     const t = document.createElement('b'); t.textContent = d.title; tx.appendChild(t);
     const m = document.createElement('span'); m.textContent = [d.section, d.group, d.subgroup].filter(Boolean).join(' › '); tx.appendChild(m);
-    if(d.premium){ const p = document.createElement('span'); p.className = 'hl-gprem'; p.textContent = 'Premium document'; tx.appendChild(p); }
+    if(d.premium){
+      const now = d.offer && d.offer < d.price ? d.offer : d.price;
+      th.setAttribute('data-tag', (d.extra ? 'Paid separately' : 'Premium') + (now ? ' \u00B7 Rs ' + now : ''));
+      const p = document.createElement('span'); p.className = 'hl-gprem'; p.textContent = d.extra ? 'Paid separately' : 'Included in Premium'; tx.appendChild(p);
+      if(d.price){ const pl = document.createElement('span'); pl.className = 'hl-gprice'; if(d.offer && d.offer < d.price){ const o = document.createElement('s'); o.textContent = 'Rs ' + d.price; pl.appendChild(o); pl.appendChild(document.createTextNode(' ')); const n = document.createElement('strong'); n.textContent = 'Rs ' + d.offer; pl.appendChild(n); if(d.offerEnd) pl.appendChild(document.createTextNode(' \u00B7 offer ends ' + d.offerEnd)); } else { const n = document.createElement('strong'); n.textContent = 'Rs ' + d.price; pl.appendChild(n); } tx.appendChild(pl); }
+    }
     hlLibThumb_(th, d);
     b.addEventListener('click', () => hlLibOpenDoc_(d, b));
     list.appendChild(b);
@@ -33159,7 +33250,7 @@ function hlLibRecent_(){
 }
 async function hlLibOpenDoc_(d, btn){
   if(!d.fid){ window.open(d.link, '_blank', 'noopener'); return; }
-  if(d.premium){
+  if(d.premium && !d.extra){
     let prem = false; try{ const a = window.getAccessStatus ? await window.getAccessStatus() : null; prem = !!(a && a.isPremium); }catch(e){}
     if(!prem){ try{ premiumBackTarget = document.getElementById('hlLibScreen') || homeScreen; showScreen(upgradeScreen); renderPremiumStatus(); }catch(e){ alert('This is a Premium document. Open Profile, then Premium, to read it.'); } return; }
   }
@@ -33167,7 +33258,7 @@ async function hlLibOpenDoc_(d, btn){
   const old = btn ? btn.style.opacity : ''; if(btn) btn.style.opacity = '.6';
   let ok = false; try{ ok = await hlRdrOpen_('siteDoc', { Id: d.fid, Access: d.premium ? 'Premium' : 'Free' }, d.title); }catch(e){}
   if(btn) btn.style.opacity = old;
-  if(!ok){ if(d.premium) alert('This Premium document could not be opened. Please check your Premium and try again.'); else window.open(d.link, '_blank', 'noopener'); }
+  if(!ok){ if(d.extra) alert('This document has its own fee' + (d.price ? ' (Rs ' + (d.offer && d.offer < d.price ? d.offer : d.price) + ')' : '') + ' and is not part of Premium. To get it, open Profile, then Premium, and send us a message. We will unlock it for your account after payment.'); else if(d.premium) alert('This Premium document could not be opened. Please check your Premium and try again.'); else window.open(d.link, '_blank', 'noopener'); }
 }
 // v796: Public holidays screen (same Public Holidays sheet tab as the website "Holidays by year" page, so one entry shows in both). The chip on Home shows only when the sheet has holidays (empty = hidden); the owner always sees it.
 const HL_HOL_ = { built: false, all: [], year: 0, upcoming: true, loaded: false };
@@ -33320,7 +33411,7 @@ function hlGridCss_(){
     '.hl-gth img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;background:#fff}' +
     '.hl-gtx{display:flex;flex-direction:column;gap:3px;padding:8px 10px 10px;min-width:0}.hl-gtx b{font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}' +
     '.hl-gtx span{font-size:11.5px;color:var(--ink-soft);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.hl-gtx .hl-gprem{color:#B45309;font-weight:800}' +
-    '.hl-gth{position:relative}.hl-prem .hl-gth::after{content:"\\1F512  PREMIUM";position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:99px;background:#B45309;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}.hl-prem{box-shadow:inset 0 3px 0 #B45309}';
+    '.hl-gth{position:relative}.hl-prem .hl-gth::after{content:attr(data-tag);max-width:calc(100% - 16px);position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:99px;background:#B45309;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}.hl-prem{box-shadow:inset 0 3px 0 #0F766E}.hl-prem .hl-gth::after{background:#0F766E}.hl-prem.hl-sep{box-shadow:inset 0 3px 0 #EA580C}.hl-prem.hl-sep .hl-gth::after{background:#EA580C}.hl-gtx .hl-gprem{color:#0F766E}.hl-prem:not(.hl-sep) .hl-gprice strong{color:#2DD4BF}.hl-sep .hl-gtx .hl-gprem,.hl-sep .hl-gprice strong{color:#EA580C}.hl-gtx .hl-gprice{color:var(--ink);font-size:12.5px;display:block}.hl-gprice s{opacity:.6}.hl-gprice strong{color:#B45309}';
   document.head.appendChild(st);
 }
 function hlGridCard_(o){   // o: { act, attrs, title, sub, letter, premium, spk, spi }  returns HTML
@@ -34032,7 +34123,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v802'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v806'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -34294,6 +34385,12 @@ function hlOpenAdminNotify_(){
     + '<input id="hlNfTitle" type="text" maxlength="60" placeholder="e.g. PHO exam form is open" style="' + F + ' margin:4px 0 10px;">'
     + '<label style="font-size:12px; font-weight:700;">Message <span id="hlNfMsgCount" style="font-weight:400; ' + S + '">0/180</span></label>'
     + '<textarea id="hlNfMsg" maxlength="180" rows="3" placeholder="Short and clear. One line, plain text." style="' + F + ' margin:4px 0 4px; resize:vertical;"></textarea>'
+    + '<label style="font-size:12px; font-weight:700;">Where will students see it?</label>'
+    + '<select id="hlNfShow" style="' + F + ' margin:4px 0 4px;"><option value="screen">A card on the screen, and in the Notifications list</option><option value="list">Only in the Notifications list (no card)</option></select>'
+    + '<div style="font-size:12px; line-height:1.5; margin:0 0 10px; ' + S + '">The card appears when a student has the app open. Students always can close it with the Close button.</div>'
+    + '<label style="font-size:12px; font-weight:700;">Button at the bottom</label>'
+    + '<select id="hlNfBtn" style="' + F + ' margin:4px 0 4px;"><option value="">No button</option><option value="book">Book now (opens the Premium page)</option></select>'
+    + '<div style="font-size:12px; line-height:1.5; margin:0 0 10px; ' + S + '">Choose "Book now" only when the message is about Premium. The price is shown after the student taps it.</div>'
     + '<div style="font-size:12px; font-weight:800; margin:6px 0 4px; ' + S + '">HOW IT WILL LOOK ON A PHONE</div>'
     + '<div id="hlNfPrev" style="border-radius:14px; padding:10px 12px; background:var(--panel); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.12);"></div>'
     + '<div style="font-size:12px; font-weight:800; margin:10px 0 4px; ' + S + '">YOUR SAVED MESSAGES</div><div id="hlNfTpl"></div>'
@@ -34311,7 +34408,7 @@ function hlOpenAdminNotify_(){
   const keyOf = (m) => m.category + '|' + m.title + '|' + m.message;
   const KEY = uk('hl_broadcast_run');
   const say = (t) => { $('hlNfInfo').textContent = t; };
-  const read = () => ({ category: $('hlNfKind').value, title: $('hlNfTitle').value.trim(), message: $('hlNfMsg').value.replace(/\s+/g, ' ').trim() });
+  const read = () => ({ category: $('hlNfKind').value, title: $('hlNfTitle').value.trim(), message: $('hlNfMsg').value.replace(/\s+/g, ' ').trim(), show: $('hlNfShow').value, button: $('hlNfBtn').value });
   const problem = (m) => (m.title.length < 1 || m.title.length > 60) ? 'Type a title (up to 60 letters).' : (m.message.length < 1 || m.message.length > 180) ? 'Type a message (up to 180 letters).' : '';
   const post = async (payload) => { const token = window.getAiAuthToken ? await window.getAiAuthToken() : ''; const res = await postJsonWithTimeout(Object.assign({ idToken: token }, payload)); return res.json(); };
   const errText = (d) => !d ? 'Something went wrong. Please try again.'
@@ -34330,7 +34427,7 @@ function hlOpenAdminNotify_(){
     $('hlNfTitleCount').textContent = m.title.length + '/60'; $('hlNfMsgCount').textContent = m.message.length + '/180';
     $('hlNfTitleCount').style.color = m.title.length >= 55 ? '#F59E0B' : ''; $('hlNfMsgCount').style.color = m.message.length >= 165 ? '#F59E0B' : '';
     const everyone = $('hlNfMethod').value === 'everyone';
-    const pv = $('hlNfPrev'); pv.textContent = ''; const pt = document.createElement('div'); pt.style.cssText = 'font-size:12.5px; font-weight:800;'; pt.textContent = m.title || 'Your title appears here'; const pm = document.createElement('div'); pm.style.cssText = 'font-size:12px; margin-top:2px; ' + (m.message ? '' : 'opacity:.6;'); pm.textContent = m.message || 'Your message appears here'; const pa = document.createElement('div'); pa.style.cssText = 'font-size:12px; margin-top:4px; opacity:.6;'; pa.textContent = 'Health Loksewa · now'; pv.appendChild(pt); pv.appendChild(pm); pv.appendChild(pa);
+    const pv = $('hlNfPrev'); pv.textContent = ''; const pt = document.createElement('div'); pt.style.cssText = 'font-size:12.5px; font-weight:800;'; pt.textContent = m.title || 'Your title appears here'; const pm = document.createElement('div'); pm.style.cssText = 'font-size:12px; margin-top:2px; ' + (m.message ? '' : 'opacity:.6;'); pm.textContent = m.message || 'Your message appears here'; const pa = document.createElement('div'); pa.style.cssText = 'font-size:12px; margin-top:4px; opacity:.6;'; pa.textContent = 'Health Loksewa · now'; pv.appendChild(pt); pv.appendChild(pm); pv.appendChild(pa); const sh = $('hlNfShow').value, bt = $('hlNfBtn').value; if(bt === 'book'){ const bb = document.createElement('div'); bb.textContent = 'Book now'; bb.style.cssText = 'margin-top:8px; text-align:center; padding:7px; border-radius:10px; background:#14B8A6; color:#fff; font-size:12.5px; font-weight:800;'; pv.appendChild(bb); } const ps = document.createElement('div'); ps.style.cssText = 'font-size:11.5px; margin-top:6px; font-weight:700; color:#14B8A6;'; ps.textContent = sh === 'list' ? 'Shown only in the Notifications list' : 'Shown as a card on the screen and in the list'; pv.appendChild(ps);
     const tested = st.testedKey === keyOf(m), checked = !!(st.preview && st.previewKind === m.category);
     const stp = (n, l, on) => '<div style="flex:1; text-align:center; padding:5px 2px; border-radius:10px; font-size:12px; font-weight:800; border:1.5px solid ' + (on ? '#14B8A6' : 'var(--line)') + '; color:' + (on ? '#14B8A6' : 'inherit') + ';">' + (on ? '✓ ' : n + '. ') + l + '</div>';
     $('hlNfSteps').innerHTML = (everyone ? '' : stp(1, 'Check', checked)) + stp(everyone ? 1 : 2, 'Test', tested) + stp(everyone ? 2 : 3, 'Send', false);
@@ -34343,7 +34440,7 @@ function hlOpenAdminNotify_(){
     $('hlNfSend').disabled = st.running || !!bad || (everyone ? st.topicTested !== keyOf(m) : !(st.preview && st.previewKind === m.category));
     $('hlNfMethod').disabled = st.running;
     $('hlNfStop').style.display = st.running ? 'block' : 'none';
-    ['hlNfKind', 'hlNfTitle', 'hlNfMsg'].forEach(id => { $(id).disabled = st.running; });
+    ['hlNfKind', 'hlNfTitle', 'hlNfMsg', 'hlNfShow', 'hlNfBtn'].forEach(id => { $(id).disabled = st.running; });
     $('hlNfClose').disabled = st.running;
   };
   const saved = () => { try{ const r = JSON.parse(localStorage.getItem(KEY) || 'null'); return (r && Date.now() - r.at < 30 * 60 * 1000) ? r : null; }catch(e){ return null; } };
@@ -34389,6 +34486,7 @@ function hlOpenAdminNotify_(){
     finally{ st.running = false; refresh(); }
   }
   ['hlNfKind', 'hlNfTitle', 'hlNfMsg'].forEach(id => $(id).addEventListener('input', () => { if(id === 'hlNfKind'){ st.preview = null; say(''); } refresh(); }));
+  ['hlNfShow', 'hlNfBtn'].forEach(id => $(id).addEventListener('change', refresh));
   $('hlNfMethod').addEventListener('change', () => { st.preview = null; st.topicTested = ''; say(''); refresh(); });
   $('hlNfCheck').onclick = async () => {
     const m = read(); say('Checking…');
