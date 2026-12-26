@@ -2303,3 +2303,15 @@ html,body{overflow-x:clip}
 .sm-k{font-size:.66rem !important;color:color-mix(in srgb,var(--cc) 40%,#fff) !important}
 :root[data-theme="dark"] main>section .btn-primary{background-image:linear-gradient(180deg,#43E3D0 0%,#2DD4BF 55%,#22B8A5 100%);color:#06101F;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 0 #168276,0 10px 16px rgba(0,0,0,.35)}
 :root[data-theme="dark"] #exams::before,:root[data-theme="dark"] main>.pagehero+section::before,:root[data-theme="dark"] #start::before{background:#0E1B2E}
+
+/* v-link: "Open in the app" under a Library document */
+.docitem .dapp{display:inline-block;margin-top:6px;font-size:.82rem;font-weight:750;color:#0F766E;text-decoration:underline;text-underline-offset:2px;min-height:28px;line-height:28px}
+.docitem .dapp:hover{color:#0B5F59}
+:root[data-theme="dark"] .docitem .dapp{color:#5EEAD4}
+:root[data-theme="dark"] .docitem .dapp:hover{color:#99F6E4}
+
+/* Premium documents: a lock badge on the picture and an amber top edge; the Free / Premium buttons */
+.docitem.isprem{box-shadow:inset 0 3px 0 #B45309}
+.docitem.isprem .dthumb{position:relative}
+.docitem.isprem .dthumb::after{content:"\1F512  PREMIUM";position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:99px;background:#B45309;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.fchip.accprem[aria-pressed="true"]{background:#B45309;border-color:#B45309;color:#fff}

@@ -486,7 +486,7 @@
   /* Start here: one list that says where each kind of content is added and where it shows (website / app). Honest: "Not linked" means the two places keep separate lists. */
   var START = [
     ['Book, notes, PDF or guideline for students', 'Library', 'library', '', 'Website Library and Home "Newest study materials"', 'App Library tab'],
-    ['Second Paper notes or past-paper solutions', 'Library', 'library', '', 'Not shown on the website yet', 'App Second Paper screen'],
+    ['Second Paper notes or past-paper solutions', 'Library', 'library', '', 'Website Library, section "Second Paper"', 'App Second Paper screen and the App Library (section "Second Paper")'],
     ['Extra Library category (for example "Nursing Council Rules")', 'Library', 'library', '', 'A new button in the Library', 'A new button in the Library'],
     ['Article you wrote', 'Website > Articles', 'website', 'Site Articles', 'Articles page, under its category in the Articles menu', 'Not in the app'],
     ['News item', 'Website > News', 'website', 'Site News', 'News page', 'Not linked (the app has its own news list)'],
@@ -559,7 +559,7 @@
     });
     box.appendChild(form);
     var ch = el('h4', null, 'Library categories (the buttons students see)'); ch.style.marginTop = '22px'; box.appendChild(ch);
-    box.appendChild(el('p', 'adm-help', 'Green = the 7 exams (always there). Orange = your own categories: add a name or press the cross to remove it. Students see the change in a few minutes, on the website and in the app.'));
+    box.appendChild(el('p', 'adm-help', 'Green = the 7 exams (always there). Orange = your own categories: add a name or press the cross to remove it. Students see the change in a few seconds, on the website and in the app.'));
     var cm = el('div'); cm.id = 'admCatMgr'; box.appendChild(cm); if(ROLE !== 'editor') drawCatManager(cm);
     var ck = el('h4', null, 'Check the Library'); ck.style.marginTop = '22px'; box.appendChild(ck);
     box.appendChild(el('p', 'adm-help', 'One press looks at every document and tells you what needs fixing: a missing link, a Premium document with no price, the same file added twice, a document with no exam. Nothing is changed by the check.'));
@@ -654,7 +654,7 @@
   }
 
   /* ---------- easy uploads page: one place to put any file ---------- */
-  var UP_PLACES = [['Study Notes', 'Study notes (PDF or picture for a note)'], ['Second Paper PDFs', 'Second Paper PDFs'], ['Site News', 'News and notices'], ['Site Articles', 'Articles (pictures)'], ['Site Documents', 'Website documents'], ['Pictures', 'Pictures (anything else)'], ['Other', 'Other files']];
+  var UP_PLACES = [['Study Notes', 'Study notes (PDF or picture for a note)'], ['Second Paper PDFs', 'Second Paper PDFs'], ['Site News', 'News and notices'], ['Site Articles', 'Articles (pictures)'], ['Site Documents', 'Website documents'], ['Past Questions List', 'Past questions'], ['Syllabus', 'Syllabus'], ['Dictionary PDFs', 'Dictionary'], ['Guidelines', 'Acts and guidelines'], ['Resources', 'Resources and videos'], ['Home Carousel', 'Home and promotions'], ['Pricing', 'Premium and pricing'], ['Pictures', 'Pictures (anything else)'], ['Other', 'Other files']];
   var upBuilt = false;
   function buildUploads(){
     if(upBuilt) return; upBuilt = true;
@@ -664,7 +664,17 @@
     var pick = el('button', 'btn btn-primary', 'Choose a file and upload'); pick.type = 'button'; pick.id = 'admUpPick';
     var fi = el('input'); fi.type = 'file'; fi.hidden = true; fi.multiple = true; fi.accept = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp';
     var list = el('div', 'adm-list'); list.id = 'admUpList'; list.setAttribute('aria-live', 'polite');
-    box.appendChild(lab); box.appendChild(sel); box.appendChild(el('p', 'adm-help', 'Every file is saved in your Google Drive, in the Health Loksewa folder, inside the folder for the place you chose. You can choose several files at once. Files up to 6 MB.')); box.appendChild(pick); box.appendChild(fi); box.appendChild(list);
+    /* AUTO-ADD: a document uploaded here gets its Library row at once, so it shows on the website and in the app without a second step */
+    var AUTO_SHELF = { 'Past Questions List': 'Past papers', 'Syllabus': 'Syllabus', 'Guidelines': 'Guidelines and policies', 'Study Notes': 'Notes (PDF)', 'Site Documents': 'Other' };
+    var exLab = el('label', null, 'Which exam is it for?'); exLab.setAttribute('for', 'admUpExam');
+    var exSel = el('select'); exSel.id = 'admUpExam'; LIB_EXAMS.concat(['All exams (general)']).forEach(function(o){ var op = el('option', null, o); op.value = o; exSel.appendChild(op); }); exSel.value = 'All exams (general)';
+    var autoWrap = el('label', 'adm-check'); var autoBox = el('input'); autoBox.type = 'checkbox'; autoBox.checked = true; autoBox.id = 'admUpAuto'; autoWrap.appendChild(autoBox); autoWrap.appendChild(document.createTextNode(' Also add it to the Library now, so students see it at once (recommended)'));
+    var accLab = el('label', null, 'Free or Premium?'); var accSel = el('select'); accSel.id = 'admUpAcc'; ['Free', 'Premium'].forEach(function(o){ var op = el('option', null, o); op.value = o; accSel.appendChild(op); });
+    var prLab = el('label', null, 'Price in rupees (only for Premium, numbers only, for example 199)'); var prIn = el('input'); prIn.type = 'text'; prIn.inputMode = 'numeric'; prIn.id = 'admUpPrice'; prIn.placeholder = '199'; prLab.hidden = true; prIn.hidden = true;
+    accSel.addEventListener('change', function(){ var p = accSel.value === 'Premium'; prLab.hidden = !p; prIn.hidden = !p; });
+    var autoBlock = el('div'); autoBlock.appendChild(exLab); autoBlock.appendChild(exSel); autoBlock.appendChild(accLab); autoBlock.appendChild(accSel); autoBlock.appendChild(prLab); autoBlock.appendChild(prIn); autoBlock.appendChild(autoWrap);
+    function autoShow(){ autoBlock.hidden = !AUTO_SHELF[sel.value]; } sel.addEventListener('change', autoShow);
+    box.appendChild(lab); box.appendChild(sel); box.appendChild(autoBlock); autoShow(); box.appendChild(el('p', 'adm-help', 'Every file is saved in your Google Drive, in the Health Loksewa folder, inside the folder for the place you chose. A file shows to students only after you press "Add this to the Library now" and Save. You can choose several files at once. Files up to 6 MB.')); box.appendChild(pick); box.appendChild(fi); box.appendChild(list);
     pick.addEventListener('click', function(){ fi.click(); });
     fi.addEventListener('change', function(){
       var files = Array.prototype.slice.call(fi.files || [], 0, 10); fi.value = ''; if(!files.length) return;
@@ -683,11 +693,61 @@
               var cp = el('button', 'btn btn-ghost btn-sm', 'Copy link'); cp.type = 'button';
               cp.addEventListener('click', function(){ try{ navigator.clipboard.writeText(d.url).then(function(){ cp.textContent = 'Copied'; }, function(){ cp.textContent = 'Select the link and copy it'; }); }catch(e){ cp.textContent = 'Select the link and copy it'; } });
               m.appendChild(cp);
+              var needPrice = accSel.value === 'Premium' && !/^\d{1,6}$/.test(prIn.value.trim()); if(!isImg && autoBlock.hidden === false && autoBox.checked && needPrice){ m.appendChild(el('p', 'adm-help', 'The file is saved in Drive, but it was NOT added to the Library, because Premium needs a price. Type the price above and upload again, or choose Free.')); }
+              var auto = !needPrice && !isImg && autoBlock.hidden === false && autoBox.checked && AUTO_SHELF[tab];
+              if(auto){
+                var ast = el('p', 'adm-help', 'Adding it to the Library…'); m.appendChild(ast);
+                var shelfA = LIB_SHELVES.filter(function(x){ return x[0] === AUTO_SHELF[tab]; })[0], examA = exSel.value, titleA = String(f.name || '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Document';
+                var valsA = { Title: titleA, Link: d.url, Section: shelfA[2], Group: examA, Subgroup: shelfA[2], Date: new Date().toISOString().slice(0, 10), Note: '', Order: '1', Visible: 'Yes', Access: (accSel.value === 'Premium' && /^\d{1,6}$/.test(prIn.value.trim()) ? 'Premium' : 'Free'), Price: (accSel.value === 'Premium' && /^\d{1,6}$/.test(prIn.value.trim()) ? prIn.value.trim() : ''), Download: 'No', Exam: (examA === 'All exams (general)' ? 'All' : examA), Post: examA, Topic: '' };
+                api({ action: 'adminContentRead', tab: 'Site Documents' }).then(function(rd){
+                  if(!rd || !rd.ok) throw new Error(errorText(rd));
+                  var vv = {}; (rd.headers || []).forEach(function(h){ var k = Object.keys(valsA).filter(function(x){ return x.toLowerCase() === String(h).toLowerCase(); })[0]; vv[h] = k ? valsA[k] : ''; });
+                  return api({ action: 'adminContentSave', tab: 'Site Documents', row: null, values: vv });
+                }).then(function(sv){
+                  if(sv && sv.ok){ ast.textContent = 'Added to the Library as "' + titleA + '" (' + shelfA[2] + ', ' + examA + '). Students see it in a few seconds. To change the title, exam or price, open Library, then "What is in the Library now".'; try{ for(var q3 = 0; q3 < TABS.length; q3++){ if(TABS[q3].tab === 'Site Documents') load(TABS[q3]); } libCounts(); }catch(e7){} }
+                  else { ast.textContent = 'The file is saved in Drive, but it could not be added to the Library: ' + errorText(sv) + ' Use the button below.'; auto = false; showAddBtn(); }
+                }).catch(function(er){ ast.textContent = 'The file is saved in Drive, but it could not be added to the Library (' + String(er && er.message || 'try again').slice(0, 100) + '). Use the button below.'; auto = false; showAddBtn(); });
+              }
+              function showAddBtn(){ if(isImg) return; var al = el('button', 'btn btn-primary btn-sm', 'Add this to the Library now'); al.type = 'button'; al.style.marginLeft = '8px';
+                al.addEventListener('click', function(){
+                  showSection('library'); buildLibrary();
+                  var ln = $('lbLink'), tt = $('lbTitle'), sh = $('lbShelf'); if(ln) ln.value = d.url;
+                  if(tt && !tt.value) tt.value = String(f.name || '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+                  if(sh){ var want = /past/i.test(tab) ? 'Past papers' : (/syllabus/i.test(tab) ? 'Syllabus' : (/guideline/i.test(tab) ? 'Guidelines and policies' : (/study notes/i.test(tab) ? 'Notes (PDF)' : ''))); if(want){ for(var oi = 0; oi < sh.options.length; oi++){ if(sh.options[oi].value === want){ sh.value = want; try{ sh.dispatchEvent(new Event('change')); }catch(e5){} } } } }
+                  if(tt){ try{ tt.scrollIntoView({ block: 'center' }); tt.focus(); }catch(e6){} }
+                });
+                m.appendChild(al); }
+              if(!auto) showAddBtn();
+              if(d.place){ var fl = el('p', 'adm-help', 'Stored in your Google Drive: Health Loksewa > ' + d.place + '. '); if(/^https:\/\//.test(d.folderUrl || '')){ var fa = el('a', null, 'Open the folder'); fa.href = d.folderUrl; fa.target = '_blank'; fa.rel = 'noopener'; fl.appendChild(fa); } m.appendChild(fl); }
             } else st.textContent = uploadErrorText(d);
           });
         }).catch(function(e){ st.textContent = String(e && e.message || 'The file could not be saved.').slice(0, 160); });
       });
     });
+    /* MY DRIVE FOLDERS (owner only): the folders, how many files each holds, and who they are shared with */
+    if(ROLE !== 'editor'){
+      var fh = el('h4', null, 'My Drive folders'); fh.style.marginTop = '22px'; box.appendChild(fh);
+      box.appendChild(el('p', 'adm-help', 'Shows where your uploaded files are kept in Google Drive, how many files each folder holds, and which Gmail addresses can also see the folders (your backup copy).'));
+      var fb = el('button', 'btn btn-ghost', 'Show my Drive folders'); fb.type = 'button'; box.appendChild(fb);
+      var fo = el('div', 'adm-list'); fo.id = 'admDriveFolders'; box.appendChild(fo);
+      fb.addEventListener('click', function(){
+        clear(fo); fo.appendChild(el('p', 'adm-empty', 'Loading…')); fb.disabled = true;
+        api({ action: 'adminDriveFolders' }).then(function(d){
+          clear(fo); fb.disabled = false;
+          if(!d || !d.ok){ fo.appendChild(el('p', 'adm-empty bad', errorText(d))); return; }
+          var top = el('article', 'adm-item'), tm = el('div', 'adm-main'); tm.appendChild(el('h4', null, d.master.name));
+          var ta = el('a', null, 'Open the main folder'); ta.href = d.master.url; ta.target = '_blank'; ta.rel = 'noopener'; tm.appendChild(ta);
+          var sh = d.sharedWith || [], want = d.wantShared || [], miss = want.filter(function(x){ return sh.map(function(y){ return String(y).toLowerCase(); }).indexOf(String(x).toLowerCase()) === -1; });
+          tm.appendChild(el('p', 'adm-help', sh.length ? 'Also visible to: ' + sh.join(', ') + '.' : 'Not shared with another Gmail yet.'));
+          if(miss.length) tm.appendChild(el('p', 'adm-help bad', 'Not shared yet with: ' + miss.join(', ') + '. It is shared automatically with the next upload, or run setupMasterFolders once.'));
+          top.appendChild(tm); fo.appendChild(top);
+          (d.places || []).forEach(function(p){
+            var it = el('article', 'adm-item'), m = el('div', 'adm-main'); m.appendChild(el('h4', null, p.name + ': ' + p.files + (p.more ? '+' : '') + (p.files === 1 ? ' file' : ' files')));
+            var a = el('a', null, 'Open the folder'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; m.appendChild(a); it.appendChild(m); fo.appendChild(it);
+          });
+        }, function(){ clear(fo); fb.disabled = false; fo.appendChild(el('p', 'adm-empty bad', 'Could not load. Please try again.')); });
+      });
+    }
   }
 
   function openForm(r, copy){

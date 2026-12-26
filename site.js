@@ -797,7 +797,7 @@
     }).catch(function(e){ if(e && e.message === 'stop') return; if(e && (e.message === 'auth' || e.message === 'limit') && tok === VS.token){ showWall(d, e.info, e.message); return; } fail(e && e.message); });
   }
   function docRow(d, showWhere){
-    var li = el('li', 'docitem'), a = el('a', 'dtitle', d.title); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    var li = el('li', 'docitem' + (d.access === 'Premium' ? ' isprem' : '')), a = el('a', 'dtitle', d.title); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
     var fid = driveIdOf(d.link);
     if(fid){   // a Drive document: first-page picture on top, and the title opens it in this page (if it is not a PDF, the link opens as before)
       li.classList.add('hasthumb');
@@ -816,11 +816,12 @@
     var nd = niceDate(d.date); if(nd) bits.push(nd);
     if(bits.length) li.appendChild(el('span', 'dmeta', bits.join(' \u00B7 ')));
     if(d.note) li.appendChild(el('span', 'dnote', d.note));
+    if(fid){ var ap = el('a', 'dapp', 'Open in the app'); ap.href = 'app/?go=library&doc=' + encodeURIComponent(fid); ap.setAttribute('aria-label', 'Open ' + d.title + ' in the app'); li.appendChild(ap); }
     return li;
   }
   var libList = document.getElementById('libList');
   if(libList){
-    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', shown: 30, sort: 'new', note: '' }, libAll = []; var libInit = false;
+    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', acc: 'All', shown: 30, sort: 'new', note: '' }, libAll = [], libDocOpened = false; var libInit = false;
     /* categories: the 7 exams are always there (full names); more (Books, Guidelines ...) come from the Admin: App Settings > library_categories, separated by commas */
     var LIB_EXAMS = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
     var LIB_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, LIB_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
@@ -850,7 +851,7 @@
       libState.note = '';
       var toks = qTokens(libState.q);
       if(!toks.length){
-        var base = libAll.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ var d = x.d; return (libState.sec === 'All' || d.section === libState.sec) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter); });
+        var base = libAll.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ var d = x.d; return (libState.sec === 'All' || d.section === libState.sec) && (libState.acc === 'All' || (libState.acc === 'Premium') === (d.access === 'Premium')) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter); });
         var so = libState.sort;
         base.sort(function(x, y){
           if(so === 'az') return String(x.d.title).toLowerCase() < String(y.d.title).toLowerCase() ? -1 : (String(x.d.title).toLowerCase() > String(y.d.title).toLowerCase() ? 1 : x.i - y.i);
@@ -887,6 +888,16 @@
       list.slice(0, libState.shown).forEach(function(d){ libList.appendChild(docRow(d, true)); });
       libCount.textContent = list.length ? 'Showing ' + Math.min(list.length, libState.shown) + ' of ' + list.length + (list.length === 1 ? ' document' : ' documents') + (libState.note ? '. ' + libState.note : '') : '';
       libEmpty.hidden = list.length > 0; libMore.hidden = list.length <= libState.shown;
+      /* nothing shown while buttons are chosen: say how many documents exist overall and offer one press to clear the buttons */
+      try{
+        var ex = document.getElementById('libEmptyMsg'); if(ex && ex.parentNode) ex.parentNode.removeChild(ex);
+        if(!list.length && libAll.length && (libState.sec !== 'All' || libState.exam !== 'All' || libState.letter !== 'All' || libState.q)){
+          var mp = el('p', null, 'Nothing here with the buttons you chose, but the Library has ' + libAll.length + (libAll.length === 1 ? ' document' : ' documents') + ' in total. '); mp.id = 'libEmptyMsg';
+          var cb = el('button', 'btn btn-primary btn-sm', 'Show all documents'); cb.type = 'button';
+          cb.addEventListener('click', function(){ libState.sec = 'All'; libState.exam = 'All'; libState.letter = 'All'; libState.q = ''; libSearch.value = ''; libState.shown = 30; try{ all('.fchip[aria-pressed]', document.getElementById('libTools')).forEach(function(b){ var t = b.textContent.replace(/\s*\u2713$/, ''); b.setAttribute('aria-pressed', t === 'All' || t === 'Newest first' ? 'true' : 'false'); }); }catch(e){} libDraw(); });
+          mp.appendChild(cb); libEmpty.appendChild(mp);
+        }
+      }catch(e){}
     };
     var chipRow = function(box, values, key){
       clear(box);
@@ -931,9 +942,18 @@
           });
           var ue = new URLSearchParams(location.search).get('exam'); if(ue){ exs.forEach(function(x){ if(x[0] === ue && x.btn) x.btn.click(); }); }
           libDraw();
+          /* a link from the app (or a shared link) with ?doc=<Drive file id> opens that document in the reader at once */
+          try{ var ud = new URLSearchParams(location.search).get('doc'); if(ud && !libDocOpened && /^[A-Za-z0-9_-]{15,80}$/.test(ud)){ for(var di = 0; di < libAll.length; di++){ if(driveIdOf(libAll[di].link) === ud){ libDocOpened = true; (function(dd){ setTimeout(function(){ openViewer(dd, ud, null); }, 300); })(libAll[di]); break; } } } }catch(e2){}
         }catch(e){}
       };
       buildExamChips({}); getPremCfg().then(buildExamChips, function(){});
+      /* FREE / PREMIUM buttons: only when the Library has both kinds */
+      try{
+        var accBox = document.getElementById('libAccess'), accL = document.getElementById('libAccL'), nP = 0; docs.forEach(function(d){ if(d.access === 'Premium') nP++; });
+        if(accBox && nP > 0 && nP < docs.length){ accBox.hidden = false; if(accL) accL.hidden = false; clear(accBox);
+          [['All', 'All documents'], ['Free', 'Free'], ['Premium', '\uD83D\uDD12 Premium']].forEach(function(x){ var b = el('button', 'fchip' + (x[0] === 'Premium' ? ' accprem' : ''), x[1]); b.type = 'button'; b.setAttribute('aria-pressed', libState.acc === x[0] ? 'true' : 'false');
+            b.addEventListener('click', function(){ libState.acc = x[0]; libState.shown = 30; all('button', accBox).forEach(function(y){ y.setAttribute('aria-pressed', y === b ? 'true' : 'false'); }); libDraw(); }); accBox.appendChild(b); }); }
+      }catch(e){}
       if(secs.length > 1) chipRow(libSecs, ['All'].concat(secs), 'sec'); else { libSecs.hidden = true; var sl = document.getElementById('libSecsL'); if(sl) sl.hidden = true; }
       /* QUICK SEARCH: the most used words in the titles of this Library (not the exam names), one press searches it. ORDER: newest first, oldest first, or A to Z. */
       try{
@@ -942,6 +962,20 @@
         var qw = Object.keys(cnt).filter(function(w){ return cnt[w] >= 1; }).sort(function(a, b){ return cnt[b] - cnt[a] || (a < b ? -1 : 1); }).slice(0, 8);
         if(qsBox && qw.length){ clear(qsBox); qw.forEach(function(w){ var b = el('button', 'fchip', w); b.type = 'button'; b.addEventListener('click', function(){ libSearch.value = w; libState.q = w; libState.shown = 30; libDraw(); libSearch.focus(); }); qsBox.appendChild(b); }); }
         else{ var ql = document.getElementById('libQsL'); if(ql) ql.hidden = true; if(qsBox) qsBox.hidden = true; }
+        /* Quick search words show only while the student is using the search box */
+        try{
+          var qlab = document.getElementById('libQsL'), hasQs = !!(qsBox && qsBox.children.length);
+          if(hasQs){
+            var qsShow = function(on){ qsBox.hidden = !on; if(qlab) qlab.hidden = !on; };
+            qsShow(false);
+            if(!libSearch._qsBound){ libSearch._qsBound = true;
+              libSearch.addEventListener('focus', function(){ qsShow(true); });
+              libSearch.addEventListener('click', function(){ qsShow(true); });
+              document.addEventListener('click', function(ev){ var t = ev.target; if(t === libSearch || (qsBox && qsBox.contains(t))) return; qsShow(false); });
+              libSearch.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') qsShow(false); });
+            }
+          }
+        }catch(e){}
         var sBox = document.getElementById('libSort');
         if(sBox){ clear(sBox); [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A to Z']].forEach(function(o){ var b = el('button', 'fchip', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', libState.sort === o[0] ? 'true' : 'false'); b.addEventListener('click', function(){ libState.sort = o[0]; libState.shown = 30; all('button', sBox).forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); libDraw(); }); sBox.appendChild(b); }); }
       }catch(e){}
