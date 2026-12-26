@@ -13,34 +13,47 @@
     { tab: 'Site Articles', page: 'news.html', name: 'Articles', help: 'Articles written by you. Title, Summary (shown on the News page), Body (plain text: a blank line starts a new paragraph, a line starting with ## is a heading), Date (like 2026-12-24), Author, Slug (the short web name, letters and hyphens, like how-to-prepare-pho; fill it in and never change it later, because shared links use it). Image (the picture file name, like article-images/how-to-prepare-pho.jpg), Category (choose one of the 7 from the list; the article then appears under it), Language (Nepali or English). Set Visible to No to hide.' },
     { tab: 'Recommended Topics', page: 'index.html', name: 'Recommended topics', help: 'The Recommended topics list under the top of the Home page, and at the top of the app. Page = a website page (for example news.html). App = an app screen (mock, past, exams, news, rapid, premium, pdftools, ai) - the app opens this one. Exam = only when App is exam (pho, ha, sn, ahw, anm, ha_license, bph_license). Up to 10 rows.' },
     { tab: 'Site Start Cards', page: 'index.html', name: 'Start here cards', help: 'The "What do you want to do today?" cards on the Home page. Page = a website page (for example news.html). App = an app screen (exams, mock, past, news, rapid, premium). Icon: check, timer, doc, bell, home, book, star, chat, tools or cap. Up to 8 cards.' },
-    { tab: 'Site FAQs', page: 'faqs.html', name: 'FAQs', help: 'Questions and answers shown on the website.' },
+    { tab: 'Site FAQs', page: 'faqs.html', name: 'FAQs', help: 'Questions and answers shown on the website. The FAQs of the app also show there, after these (switch off: App settings > website_faqs_from_app = No).' },
     { tab: 'Site Testimonials', page: 'index.html', name: 'Student words', help: 'Student words. A row is shown only when the Permission column says Yes.' },
     { tab: 'Site People', page: 'index.html', name: 'People cards', help: 'Photo cards. A row is shown only when the Permission column says Yes.' },
     { tab: 'Site Company', page: 'contact.html', name: 'Company details', help: 'Details shown on the Contact page.' },
     { tab: 'Public Holidays', page: 'public-holidays.html', name: 'Public holidays', help: 'Holidays shown on the Public holidays page.' },
-    { tab: 'Health Days', page: 'health-days.html', name: 'Health days', help: 'Health days shown on the Health days page.' }
+    { tab: 'Health Days', page: 'health-days.html', name: 'Health days', help: 'Health days shown on the Health days page and in the app (the same list).' }
   ];
 
   var APP_GROUPS = [
     { group: 'Announcements and home', items: [
-      ['Notifications', 'Notifications', 'Messages shown inside the app.'], ['Home Carousel', 'Home slides', 'Slides on the app home screen.'], ['Promotions', 'Promotions', 'Offers and promotions shown in the app.'],
+      ['App Settings', 'App settings', 'Links, contact email, the important message (rows starting notice_), Premium contact (premium_), reader_ rows and library_categories. Key = the name, Value = what you type.'], ['Notifications', 'Notifications', 'Messages shown inside the app.'], ['Home Carousel', 'Home slides', 'Slides on the app home screen.'], ['Promotions', 'Promotions', 'Offers and promotions shown in the app.'],
       ['Quotes', 'Quotes', 'Daily quotes.'], ['Exam Dates', 'Exam dates', 'Exam dates and countdowns.'], ['App Updates', 'App updates', 'What is new in each app update.'], ['New Updates', 'New updates', 'Short update notes.'], ['FAQs', 'App FAQs', 'Questions and answers inside the app.'] ] },
     { group: 'Live classes', items: [ ['Live Class', 'Live class', 'The live class details.'], ['Live Schedule', 'Live schedule', 'Times of live classes.'], ['Video Lessons', 'Video lessons', 'Recorded video lessons.'] ] },
     { group: 'Study material', items: [
       ['Syllabus', 'Syllabus', 'Syllabus lines.'], ['Study Notes', 'Study notes', 'Written study notes.'], ['Resources', 'Resources', 'Study resources and links.'], ['Quick References', 'Quick references', 'Short reference cards.'], ['Mnemonics', 'Mnemonics', 'Memory tricks.'],
-      ['Formulas', 'Formulas', 'Formulas.'], ['Health Guide', 'Health guide', 'Health guide pages.'], ['Inspiration Hub', 'Inspiration hub', 'Inspiration stories and lines.'], ['Immunization', 'Immunization', 'Immunization schedule.'],
+      ['Formulas', 'Formulas', 'Formulas.'], ['Inspiration Hub', 'Inspiration hub', 'Inspiration stories and lines.'], ['Immunization', 'Immunization', 'Immunization schedule.'],
       ['Second Paper Syllabus', 'Second Paper syllabus', 'Second Paper syllabus.'], ['Second Paper Notes', 'Second Paper notes', 'Second Paper notes.'], ['Second Paper Section Notes', 'Second Paper section notes', 'Second Paper section notes.'], ['Second Paper PDFs', 'Second Paper PDFs', 'Second Paper PDF files.'], ['Second Paper Solutions', 'Second Paper solutions', 'Second Paper solutions.'] ] },
     { group: 'Dictionaries (large lists)', items: [ ['Dictionary', 'Dictionary', 'Health dictionary. This list is large and can take time to open.'], ['English Nepali Dictionary', 'English-Nepali dictionary', 'English to Nepali words. This list is large and can take time to open.'], ['Dictionary PDFs', 'Dictionary PDFs', 'Dictionary PDF files.'] ] },
     { group: 'Laws and documents', items: [ ['Constitution Documents', 'Constitution', 'Constitution documents.'], ['Guidelines', 'Guidelines', 'Guidelines.'], ['Health Acts and Regulations', 'Health acts', 'Health acts and regulations.'], ['Other Acts and Regulations', 'Other acts', 'Other acts and regulations.'], ['Samsamayik Documents', 'Samsamayik documents', 'Current-affairs documents.'] ] },
     { group: 'Plans and prices', items: [ ['Premium Features', 'Premium features', 'Features listed for Premium.'], ['Pricing', 'Pricing', 'Plan prices shown in the app.'] ] },
     { group: 'Calculators and portals', items: [ ['WebPortalLinks', 'Portal links', 'Official portal links.'], ['NewsPortalSources', 'News sources', 'News sources used by the app.'], ['TaxSlabs', 'Tax slabs', 'Tax slabs.'], ['TaxDeductionLimits', 'Tax deduction limits', 'Tax deduction limits.'], ['SalaryScale', 'Salary scale', 'Salary scale.'], ['SalaryAllowances', 'Salary allowances', 'Salary allowances.'], ['PayrollRates', 'Payroll rates', 'Payroll rates.'] ] }
   ];
-  var SECTIONS = [['overview', 'Overview'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['log', 'Activity']];
+  var SECTIONS = [['start', 'Start here'], ['overview', 'Overview'], ['library', 'Library'], ['details', 'Contact details'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['log', 'Activity']];
   var TITLE_KEYS = ['Title', 'Name', 'Text', 'Question', 'Label', 'Key', 'Holiday', 'Day'];
   var META_KEYS = ['Date', 'Category', 'Section', 'Group', 'Start', 'End', 'Order', 'Price', 'Source'];
   var LONG_RE = /^(summary|body|note|answer|description|text|explanation|about|details|question|quote|story|content|message)$/i;
   var state = { section: 'overview', tab: null, headers: [], rows: [], q: '', filter: 'all', sort: 'sheet', select: false, picked: {}, limit: 100 };
   var token = '';
+  /* ROLE: "owner" sees everything. A helper with the role "editor" (added in the Sheet tab Admins) sees only the content tools below. The server checks this again on every action. */
+  var ROLE = 'owner';
+  var EDITOR_SECTIONS = ['start', 'library', 'website', 'app', 'uploads'];
+  var EDITOR_OK = ['study notes', 'dictionary', 'dictionary pdfs', 'english nepali dictionary', 'syllabus', 'resources', 'video lessons', 'health guide', 'mnemonics', 'quick references', 'formulas', 'health days', 'faqs', 'inspiration hub', 'quotes', 'exam dates', 'immunization', 'new updates',
+    'constitution documents', 'guidelines', 'health acts and regulations', 'other acts and regulations', 'samsamayik documents', 'second paper syllabus', 'second paper notes', 'second paper pdfs', 'second paper questions', 'second paper section notes', 'second paper solutions',
+    'site news', 'site links', 'site documents', 'public holidays', 'site highlights', 'site faqs', 'site testimonials', 'site people', 'site start cards', 'site articles', 'recommended topics', 'past questions list'];
+  function tabOk(t){ return ROLE !== 'editor' || EDITOR_OK.indexOf(String(t || '').trim().toLowerCase()) !== -1; }
+  function applyRole(){
+    if(ROLE !== 'editor') return;
+    TABS = TABS.filter(function(t){ return tabOk(t.tab); });
+    APP_GROUPS = APP_GROUPS.map(function(g){ return { group: g.group, items: g.items.filter(function(i){ return tabOk(i[0]); }) }; }).filter(function(g){ return g.items.length; });
+    SECTIONS = SECTIONS.filter(function(x){ return EDITOR_SECTIONS.indexOf(x[0]) !== -1; });
+  }
 
   function $(id){ return document.getElementById(id); }
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
@@ -50,6 +63,7 @@
   function errorText(d){
     var e = d && d.error;
     if(e === 'auth') return 'Your sign-in could not be checked. Please sign in again.';
+    if(e === 'notAdmin' && d.reason === 'ownerOnly') return 'This is only for the owner. Your role cannot do it.';
     if(e === 'notAdmin') return 'This Google account is not an owner account' + (d.email ? ' (' + d.email + ')' : '') + '.';
     if(e === 'unavailable') return 'The sign-in check is not available right now. Please try again in a minute.';
     if(e === 'changed') return 'This was changed in the Sheet meanwhile, so nothing was saved. The list has been reloaded. Please try again.';
@@ -146,8 +160,9 @@
       }
       $('admGate').hidden = true; $('admHero').hidden = false; $('admMain').hidden = false; document.title = 'Website admin | Health Loksewa';
       var who = ''; try{ who = (localStorage.getItem('hl:auth') || ''); }catch(e){}
-      $('admWho').textContent = who ? 'Signed in as ' + who : 'Signed in as the owner';
-      showSection('overview'); bumpIdle();
+      ROLE = (d.role === 'editor') ? 'editor' : 'owner'; applyRole();
+      $('admWho').textContent = (who ? 'Signed in as ' + who : (ROLE === 'editor' ? 'Signed in as a helper' : 'Signed in as the owner')) + (ROLE === 'editor' ? ' (Editor: content tools only)' : '');
+      showSection('start'); bumpIdle();
     });
   }
   function authLost(d){ if(d && d.error === 'auth'){ lockPage('Your sign-in is no longer accepted. Please sign in again.'); return true; } return false; }
@@ -162,9 +177,12 @@
   }
   function showSection(name, tabKey){
     state.section = name; buildSections(); bumpIdle();
-    $('admOverview').hidden = name !== 'overview'; $('admContent').hidden = !(name === 'website' || name === 'app'); $('admLog').hidden = name !== 'log'; $('admUploads').hidden = name !== 'uploads';
-    if(name === 'overview') loadOverview();
+    $('admStart').hidden = name !== 'start'; $('admOverview').hidden = name !== 'overview'; $('admContent').hidden = !(name === 'website' || name === 'app' || name === 'library'); $('admLog').hidden = name !== 'log'; $('admUploads').hidden = name !== 'uploads'; $('admLibrary').hidden = name !== 'library'; $('admDetails').hidden = name !== 'details';
+    if(name === 'start') buildStart();
+    else if(name === 'overview') loadOverview();
     else if(name === 'uploads') buildUploads();
+    else if(name === 'details') buildDetails();
+    else if(name === 'library'){ buildLibrary(); $('admTabs').hidden = true; $('admAppWrap').hidden = true; resetView(); var dt = null; for(var q = 0; q < TABS.length; q++){ if(TABS[q].tab === 'Site Documents') dt = TABS[q]; } if(dt) load(dt).then(function(){ $('admTabs').hidden = true; var tt = $('admTitle'); if(tt) tt.textContent = 'All documents: edit, hide, copy or delete'; var hh = $('admHelp'); if(hh) hh.textContent = 'Press a document to change its title, file, Free or Premium, price or Download. Use Hide to keep it from students without deleting it.'; }); }
     else if(name === 'log') loadLog();
     else {
       var web = name === 'website'; $('admTabs').hidden = !web; $('admAppWrap').hidden = web;
@@ -214,6 +232,21 @@
     });
     buildAppSelect(); if(state.tab && state.tab.app) $('admAppSel').value = state.tab.tab;
   }
+
+  /* a short "How to" box under every list heading: the same 4 actions everywhere, plus where this list shows */
+  function setHow(t){
+    var head = $('admTitle') && $('admTitle').parentNode && $('admTitle').parentNode.parentNode; if(!head) return;
+    var box = $('admHow'); if(!box){ box = el('details', 'adm-how'); box.id = 'admHow'; box.style.cssText = 'margin:8px 0 12px; padding:10px 14px; border:1px solid var(--line, #d7e0ea); border-radius:12px; background:rgba(15,118,110,.06);'; head.parentNode.insertBefore(box, head.nextSibling); }
+    clear(box); var sm = el('summary', null, 'How to use this page (4 easy steps)'); sm.style.cssText = 'cursor:pointer; font-weight:700;'; box.appendChild(sm);
+    var ul = el('ul'); ul.style.cssText = 'margin:8px 0 0; padding-left:18px; line-height:1.7;';
+    ['Add: press "Add new" (top right), fill the boxes, press Save.', 'Change: press Edit on the item, change it, press Save.', 'Hide or show: press the Shown / Hidden button. Hidden items stay in the list but students do not see them.', 'Delete: press Delete and confirm. Use Copy to make a new item from an old one.']
+      .forEach(function(x){ ul.appendChild(el('li', null, x)); });
+    var where = t && t.app ? 'Students see this inside the app.' : (t && t.page ? 'Students see this on the website page: ' + t.page + (t.tab === 'Site Documents' ? ' and in the app Library.' : '.') : '');
+    if(where) ul.appendChild(el('li', null, where));
+    ul.appendChild(el('li', null, 'Changes show to students within a few minutes. If a list is empty, students do not see that section; you still see it here.'));
+    box.appendChild(ul);
+  }
+
   function load(t){
     var list = $('admList'); clear(list); list.appendChild(el('p', 'adm-empty', 'Loading…')); $('admCount').textContent = '';
     return api({ action: 'adminContentRead', tab: t.tab }).then(function(d){
@@ -223,7 +256,7 @@
         state.tab = t; $('admTitle').textContent = t.name; $('admHelp').textContent = t.help; buildTabs(); return false;
       }
       state.tab = t; state.headers = d.headers || []; state.rows = d.rows || []; state.picked = {};
-      $('admTitle').textContent = t.name; $('admHelp').textContent = t.help;
+      $('admTitle').textContent = t.name; $('admHelp').textContent = t.help; setHow(t);
       var v = $('admView'); if(t.page){ v.href = t.page; v.hidden = false; } else v.hidden = true;
       var hasVis = state.headers.indexOf('Visible') !== -1; $('admFilter').parentNode && ($('admFilter').hidden = !hasVis);
       buildTabs(); render(); return true;
@@ -357,6 +390,234 @@
         else st.textContent = uploadErrorText(d);
       }).catch(function(e){ st.textContent = String(e && e.message || 'The file could not be saved.').slice(0, 160); })
         .then(function(){ btn.disabled = false; if(ok) ok.disabled = false; });
+    });
+  }
+
+
+  /* ---------- LIBRARY: one guided form. Choose the exam, choose the shelf, add the file, press Save. It shows in the website Library and the app Library by itself. ---------- */
+  var LIB_EXAMS = ['Public Health Officer (PHO)', 'Health Assistant (HA)', 'Staff Nurse (SN)', 'Auxiliary Health Worker (AHW)', 'Auxiliary Nurse Midwife (ANM)', 'Health Assistant Licence (NHPC)', 'BPH Licence (NHPC)'];
+  /* shelf: [label, tab to save in, shelf name] - everything goes to the shared Site Documents list (website + app) except the two Second Paper shelves, which the app's Second Paper screen reads */
+  var LIB_SHELVES = [
+    ['Syllabus', 'Site Documents', 'Syllabus'], ['Notes (PDF)', 'Site Documents', 'Notes'], ['Past papers', 'Site Documents', 'Past papers'],
+    ['Second Paper: notes by section (PDF)', 'Second Paper Section Notes', 'Second Paper'], ['Second Paper: past question solutions (PDF)', 'Second Paper Solutions', 'Second Paper'],
+    ['General Knowledge', 'Site Documents', 'General Knowledge'], ['Guidelines and policies', 'Site Documents', 'Guidelines'], ['E-books and books', 'Site Documents', 'Books'],
+    ['Reports and data', 'Site Documents', 'Reports'], ['Handbook and tools', 'Site Documents', 'Handbook'], ['Other', 'Site Documents', 'Other']
+  ];
+
+  /* a new category name is added to App Settings > library_categories, so a button for it appears in the website Library and the app Library */
+  function addLibCategory(name){
+    return api({ action: 'adminContentRead', tab: 'App Settings' }).then(function(d){
+      if(!d || !d.ok) return;
+      var row = null; (d.rows || []).forEach(function(r){ if(r.values && r.values.Key === 'library_categories') row = r; });
+      if(row){
+        var list = String(row.values.Value || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+        if(list.some(function(x){ return x.toLowerCase() === name.toLowerCase(); })) return;
+        list.push(name); var nv = {}; Object.keys(row.values).forEach(function(k){ nv[k] = row.values[k]; }); nv.Value = list.join(', ');
+        return api({ action: 'adminContentSave', tab: 'App Settings', row: row.row, original: row.values, values: nv });
+      }
+      return api({ action: 'adminContentSave', tab: 'App Settings', row: null, values: { Key: 'library_categories', Value: name, Note: 'Extra Library category buttons, separated by commas.' } });
+    });
+  }
+
+  /* the extra Library categories (after the 7 exams): add a name or remove one; the website and the app buttons follow by themselves */
+  function setLibCats(list){
+    return api({ action: 'adminContentRead', tab: 'App Settings' }).then(function(d){
+      if(!d || !d.ok) throw new Error(errorText(d));
+      var row = null; (d.rows || []).forEach(function(r){ if(r.values && r.values.Key === 'library_categories') row = r; });
+      if(row){ var nv = {}; Object.keys(row.values).forEach(function(k){ nv[k] = row.values[k]; }); nv.Value = list.join(', '); return api({ action: 'adminContentSave', tab: 'App Settings', row: row.row, original: row.values, values: nv }); }
+      return api({ action: 'adminContentSave', tab: 'App Settings', row: null, values: { Key: 'library_categories', Value: list.join(', '), Note: 'Extra Library category buttons, separated by commas.' } });
+    });
+  }
+  function drawCatManager(box){
+    clear(box); box.appendChild(el('p', 'adm-empty', 'Loading…'));
+    api({ action: 'adminContentRead', tab: 'App Settings' }).then(function(d){
+      clear(box); if(!d || !d.ok){ box.appendChild(el('p', 'adm-empty bad', errorText(d))); return; }
+      var list = []; (d.rows || []).forEach(function(r){ if(r.values && r.values.Key === 'library_categories') list = String(r.values.Value || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean); });
+      var wrap = el('div'); wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;';
+      LIB_EXAMS.forEach(function(n){ var c = el('span', null, n); c.style.cssText = 'padding:6px 12px;border-radius:99px;background:#e6f4f1;font-weight:700;font-size:.9rem;'; wrap.appendChild(c); });
+      list.forEach(function(n){ var c = el('span', null, n + '  '); c.style.cssText = 'padding:6px 6px 6px 12px;border-radius:99px;background:#fff3e0;font-weight:700;font-size:.9rem;'; var x = el('button', null, '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + n); x.style.cssText = 'border:0;background:#f5c99a;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:900;';
+        x.addEventListener('click', function(){ if(!window.confirm('Remove the category "' + n + '" from the Library buttons? Documents are not deleted.')) return; setLibCats(list.filter(function(y){ return y !== n; })).then(function(){ toast('Removed.'); drawCatManager(box); }, function(e){ toast(String(e && e.message || 'Could not save.'), true); }); });
+        c.appendChild(x); wrap.appendChild(c); });
+      box.appendChild(wrap);
+      var row = el('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;'; var inp = el('input'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'New category name'; inp.style.flex = '1 1 200px';
+      var add = el('button', 'btn btn-primary btn-sm', 'Add category'); add.type = 'button';
+      add.addEventListener('click', function(){ var n = inp.value.trim().replace(/[,;]/g, ' '); if(n.length < 3){ toast('Type a name with at least 3 letters.', true); return; } if(list.some(function(y){ return y.toLowerCase() === n.toLowerCase(); }) || LIB_EXAMS.indexOf(n) >= 0){ toast('That category already exists.', true); return; }
+        add.disabled = true; setLibCats(list.concat([n])).then(function(){ toast('Category added.'); drawCatManager(box); }, function(e){ add.disabled = false; toast(String(e && e.message || 'Could not save.'), true); }); });
+      row.appendChild(inp); row.appendChild(add); box.appendChild(row);
+    });
+  }
+
+  /* Contact details: name, short text, phone, PAN, address, email. Saved in App Settings; the website footer reads them. */
+  var DET = [
+    ['site_name', 'Website name', 'Health Loksewa Hub', 'The name shown first in the footer.'],
+    ['site_about', 'Short text about the app', 'Daily mock tests, past questions and notes for Nepal health Loksewa exams.', 'One or two lines. Empty = the standard text.'],
+    ['contact_phone', 'Contact phone number', '98XXXXXXXX', 'Empty = hidden.'],
+    ['contact_email', 'Gmail / email', 'yourname@gmail.com', 'Shown on the right side of the footer. Empty = hidden.'],
+    ['pan_number', 'PAN number', '123456789', 'We do not have one yet. Type it here when you get it. Empty = hidden.'],
+    ['site_address', 'Address', 'Kathmandu, Nepal', 'Empty = hidden.']
+  ];
+  var detBuilt = false;
+  function buildDetails(){
+    var box = $('admDetBox'); if(detBuilt) return; detBuilt = true; clear(box);
+    var how = el('ol', 'adm-help'); ['Type or change what you want in the boxes below.', 'Press Save.', 'Open the website footer and refresh the page: the new details are there.'].forEach(function(t){ how.appendChild(el('li', null, t)); }); box.appendChild(how);
+    var form = el('form', 'adm-form'), inputs = {}, msg = el('p', 'adm-help');
+    DET.forEach(function(d){ var w = el('div', 'adm-field'), l = el('label', null, d[1]); var i = el('input'); i.type = 'text'; i.maxLength = 300; i.placeholder = d[2]; i.id = 'det_' + d[0]; l.setAttribute('for', i.id); w.appendChild(l); w.appendChild(i); w.appendChild(el('small', 'adm-help', d[3])); form.appendChild(w); inputs[d[0]] = i; });
+    var btn = el('button', 'btn btn-primary', 'Save'); btn.type = 'submit'; form.appendChild(btn); form.appendChild(msg); box.appendChild(form);
+    var rows = {};
+    msg.textContent = 'Loading…';
+    api({ action: 'adminContentRead', tab: 'App Settings' }).then(function(d){
+      if(!d || !d.ok){ msg.textContent = errorText(d); return; }
+      (d.rows || []).forEach(function(r){ if(r.values && inputs[r.values.Key]){ rows[r.values.Key] = r; inputs[r.values.Key].value = r.values.Value || ''; } });
+      msg.textContent = '';
+    }, function(){ msg.textContent = 'Could not load. Check your internet and try again.'; });
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault(); btn.disabled = true; msg.textContent = 'Saving…';
+      var chain = Promise.resolve();
+      DET.forEach(function(d){ chain = chain.then(function(){
+        var v = inputs[d[0]].value.trim(), r = rows[d[0]];
+        if(r){ if(String(r.values.Value || '') === v) return; var nv = {}; Object.keys(r.values).forEach(function(k){ nv[k] = r.values[k]; }); nv.Value = v; return api({ action: 'adminContentSave', tab: 'App Settings', row: r.row, original: r.values, values: nv }).then(function(x){ if(!x || !x.ok) throw new Error(errorText(x)); r.values = nv; }); }
+        if(!v) return;
+        return api({ action: 'adminContentSave', tab: 'App Settings', row: null, values: { Key: d[0], Value: v, Note: d[1] + ' (website footer).' } }).then(function(x){ if(!x || !x.ok) throw new Error(errorText(x)); rows[d[0]] = { row: x.row, values: { Key: d[0], Value: v, Note: d[1] + ' (website footer).' } }; });
+      }); });
+      chain.then(function(){ msg.textContent = 'Saved. Refresh the website to see it.'; }, function(e){ msg.textContent = 'Not saved: ' + (e && e.message || 'try again'); }).then(function(){ btn.disabled = false; });
+    });
+  }
+
+  /* Start here: one list that says where each kind of content is added and where it shows (website / app). Honest: "Not linked" means the two places keep separate lists. */
+  var START = [
+    ['Book, notes, PDF or guideline for students', 'Library', 'library', '', 'Website Library and Home "Newest study materials"', 'App Library tab'],
+    ['Second Paper notes or past-paper solutions', 'Library', 'library', '', 'Not shown on the website yet', 'App Second Paper screen'],
+    ['Extra Library category (for example "Nursing Council Rules")', 'Library', 'library', '', 'A new button in the Library', 'A new button in the Library'],
+    ['Article you wrote', 'Website > Articles', 'website', 'Site Articles', 'Articles page, under its category in the Articles menu', 'Not in the app'],
+    ['News item', 'Website > News', 'website', 'Site News', 'News page', 'Not linked (the app has its own news list)'],
+    ['Health day', 'Website > Health days', 'website', 'Health Days', 'Health days page', 'Health days screen (the same list)'],
+    ['Question and answer (FAQ)', 'Website > FAQs', 'website', 'Site FAQs', 'FAQs page', 'App FAQs also show on the website; website FAQs stay on the website'],
+    ['Public holiday', 'Website > Public holidays', 'website', 'Public Holidays', 'Public holidays page', 'Not linked'],
+    ['Free and Premium list, prices', 'App > Plans and prices', 'app', 'Premium Features', 'Dashboard, after "Premium"', 'App Premium screen'],
+    ['Your name, phone, Gmail, PAN, address', 'Contact details', 'details', '', 'Footer and About page', 'Gmail only (Contact Us)'],
+    ['Important message for everyone', 'App > App settings (notice_ rows)', 'app', 'App Settings', 'Message bar at the top', 'Message bar in the app'],
+    ['Social links, Play Store link', 'App > App settings', 'app', 'App Settings', 'Contact area and buttons', 'Contact Us']
+  ];
+  function buildStart(){
+    var box = $('admStartBox'); if(box.firstChild) return;
+    START.forEach(function(r){
+      if(ROLE === 'editor' && (EDITOR_SECTIONS.indexOf(r[2]) === -1 || (r[3] && !tabOk(r[3])) || r[2] === 'app' && !r[3])) return;
+      var c = el('div', 'adm-start-item');
+      c.appendChild(el('strong', null, r[0]));
+      var a = el('div', 'adm-help'), b = el('div', 'adm-help'); a.textContent = 'On the website: ' + r[4]; b.textContent = 'In the app: ' + r[5];
+      c.appendChild(a); c.appendChild(b);
+      var btn = el('button', 'btn btn-primary btn-sm', 'Add it: ' + r[1]); btn.type = 'button'; btn.style.justifySelf = 'start';
+      btn.addEventListener('click', function(){ showSection(r[2], r[3] || undefined); window.scrollTo(0, 0); });
+      c.appendChild(btn); box.appendChild(c);
+    });
+  }
+  var libBuilt = false;
+  function buildLibrary(){
+    var box = $('admLibBox'); if(libBuilt){ libCounts(); return; } libBuilt = true; clear(box);
+    var steps = el('ol', 'adm-help'); ['Choose the exam (or "All exams" for a book or guideline for everybody).', 'Choose the shelf where it belongs.', 'Type the title and choose the file. It is saved in your Google Drive.', 'Choose Free or Premium. For Premium type the price (students see it only after they tap Premium).', 'Press Save. It appears in the website Library and the app Library by itself.'].forEach(function(t){ steps.appendChild(el('li', null, t)); }); box.appendChild(steps);
+    var form = el('form', 'adm-form'), f = {};
+    function field(id, label, node){ var w = el('div', 'adm-field'), l = el('label', null, label); l.setAttribute('for', id); node.id = id; w.appendChild(l); w.appendChild(node); form.appendChild(w); f[id] = node; return node; }
+    function sel(opts){ var s = el('select'); opts.forEach(function(o){ var op = el('option', null, Array.isArray(o) ? o[0] : o); op.value = Array.isArray(o) ? o[0] : o; s.appendChild(op); }); return s; }
+    var exSel = field('lbExam', '1. Category (exam)', sel(LIB_EXAMS.concat(['All exams (general)', '+ Create a new category'])));
+    var nc = el('input'); nc.type = 'text'; nc.maxLength = 60; nc.placeholder = 'Type the new category name, for example: Nursing Council Rules'; var ncw = field('lbNewCat', 'New category name', nc).parentNode; ncw.hidden = true;
+    exSel.addEventListener('change', function(){ ncw.hidden = exSel.value !== '+ Create a new category'; });
+    api({ action: 'adminContentRead', tab: 'App Settings' }).then(function(d){ if(!d || !d.ok) return; (d.rows || []).forEach(function(r){ if(r.values && r.values.Key === 'library_categories'){ String(r.values.Value || '').split(',').forEach(function(n){ n = n.trim(); if(n && LIB_EXAMS.indexOf(n) < 0){ var op = el('option', null, n); op.value = n; exSel.insertBefore(op, exSel.lastChild); } }); } }); });
+    field('lbShelf', '2. Shelf', sel(LIB_SHELVES.map(function(x){ return x[0]; })));
+    var ti = el('input'); ti.type = 'text'; ti.maxLength = 200; ti.placeholder = 'For example: PHO Model Question Bank 2083'; field('lbTitle', '3. Title', ti);
+    var sc = el('input'); sc.type = 'text'; sc.maxLength = 120; sc.placeholder = 'Only for Second Paper notes: the section or topic'; var scw = field('lbSec', 'Section or topic (Second Paper only)', sc).parentNode; scw.hidden = true;
+    var li = el('input'); li.type = 'text'; li.maxLength = 1000; li.placeholder = 'The file link appears here after you choose a file (or paste a link)'; var liw = field('lbLink', 'File link', li).parentNode;
+    addUploadControls(liw, li, 'Link', 'Site Documents');
+    field('lbAccess', '4. Free or Premium', sel(['Free', 'Premium']));
+    var pr = el('input'); pr.type = 'text'; pr.maxLength = 12; pr.placeholder = 'Price in Rs, for example 199'; var prw = field('lbPrice', 'Price (Rs)', pr).parentNode; prw.hidden = true;
+    field('lbDl', 'Can students download it?', sel(['No', 'Yes']));
+    var nt = el('input'); nt.type = 'text'; nt.maxLength = 300; nt.placeholder = 'One short line (optional)'; field('lbNote', 'Short note (optional)', nt);
+    var msg = el('p', 'adm-msg bad'); msg.hidden = true; form.appendChild(msg);
+    var go = el('button', 'btn btn-primary', 'Save to the Library'); go.type = 'submit'; form.appendChild(go);
+    f.lbShelf.addEventListener('change', function(){ scw.hidden = f.lbShelf.value.indexOf('Second Paper: notes') !== 0; });
+    f.lbAccess.addEventListener('change', function(){ prw.hidden = f.lbAccess.value !== 'Premium'; });
+    form.addEventListener('submit', function(e){
+      e.preventDefault(); msg.hidden = true;
+      var shelf = LIB_SHELVES.filter(function(x){ return x[0] === f.lbShelf.value; })[0], exam = f.lbExam.value === '+ Create a new category' ? f.lbNewCat.value.trim().replace(/[,;]/g, ' ') : f.lbExam.value, isNewCat = f.lbExam.value === '+ Create a new category', title = f.lbTitle.value.trim(), link = f.lbLink.value.trim();
+      if(isNewCat && exam.length < 3){ msg.textContent = 'Please type the name of the new category (at least 3 letters).'; msg.hidden = false; return; }
+      if(!title || !/^https:\/\//.test(link)){ msg.textContent = 'Please type a title and choose a file (or paste a link that starts with https://).'; msg.hidden = false; return; }
+      if(f.lbAccess.value === 'Premium' && !/^\d{1,6}$/.test(f.lbPrice.value.trim())){ msg.textContent = 'For Premium, type the price as a number, for example 199.'; msg.hidden = false; return; }
+      go.disabled = true; go.textContent = 'Saving…';
+      var vals = { Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: f.lbNote.value.trim(), Order: '1', Visible: 'Yes', Access: f.lbAccess.value, Price: f.lbAccess.value === 'Premium' ? f.lbPrice.value.trim() : '', Download: f.lbDl.value, Exam: (exam === 'All exams (general)' ? 'All' : (LIB_EXAMS.indexOf(exam) !== -1 ? exam : '')), Post: exam, Topic: f.lbSec.value.trim() };
+      if(shelf[1] !== 'Site Documents'){ vals.Section = f.lbSec.value.trim() || 'Second Paper'; vals.Group = ''; }
+      api({ action: 'adminContentRead', tab: shelf[1] }).then(function(d){
+        if(!d || !d.ok){ throw new Error(errorText(d)); }
+        var values = {}; (d.headers || []).forEach(function(h){ var k = Object.keys(vals).filter(function(x){ return x.toLowerCase() === String(h).toLowerCase(); })[0]; values[h] = k ? vals[k] : ''; });
+        if(shelf[1] !== 'Site Documents'){ (d.headers || []).forEach(function(h){ if(/^(pdf|file|url)$/i.test(h)) values[h] = link; }); }
+        return api({ action: 'adminContentSave', tab: shelf[1], row: null, values: values });
+      }).then(function(d){
+        if(d && d.ok && isNewCat){ return addLibCategory(exam).then(function(){ return d; }); } return d;
+      }).then(function(d){
+        if(d && d.ok){ toast('Saved to the Library.'); try{ if(shelf[1] === 'Site Documents'){ for(var q2 = 0; q2 < TABS.length; q2++){ if(TABS[q2].tab === 'Site Documents') load(TABS[q2]); } } }catch(e2){} f.lbTitle.value = ''; f.lbLink.value = ''; f.lbNote.value = ''; f.lbPrice.value = ''; libCounts(); var cmx = $('admCatMgr'); if(cmx) drawCatManager(cmx); }
+        else { msg.textContent = errorText(d); msg.hidden = false; }
+      }).catch(function(e){ msg.textContent = String(e && e.message || 'Could not save. Please try again.').slice(0, 200); msg.hidden = false; })
+        .then(function(){ go.disabled = false; go.textContent = 'Save to the Library'; });
+    });
+    box.appendChild(form);
+    var ch = el('h4', null, 'Library categories (the buttons students see)'); ch.style.marginTop = '22px'; box.appendChild(ch);
+    box.appendChild(el('p', 'adm-help', 'Green = the 7 exams (always there). Orange = your own categories: add a name or press the cross to remove it. Students see the change in a few minutes, on the website and in the app.'));
+    var cm = el('div'); cm.id = 'admCatMgr'; box.appendChild(cm); if(ROLE !== 'editor') drawCatManager(cm);
+    var ck = el('h4', null, 'Check the Library'); ck.style.marginTop = '22px'; box.appendChild(ck);
+    box.appendChild(el('p', 'adm-help', 'One press looks at every document and tells you what needs fixing: a missing link, a Premium document with no price, the same file added twice, a document with no exam. Nothing is changed by the check.'));
+    var ckBtn = el('button', 'btn btn-ghost', 'Check the Library now'); ckBtn.type = 'button'; box.appendChild(ckBtn);
+    var ckOut = el('div', 'adm-list'); ckOut.id = 'admLibCheck'; box.appendChild(ckOut);
+    ckBtn.addEventListener('click', function(){ libCheck(ckOut, ckBtn); });
+    var h = el('h4', null, 'What is in the Library now'); h.style.marginTop = '22px'; box.appendChild(h);
+    box.appendChild(el('p', 'adm-help', 'Students see only the exams that have documents. You see all of them, so you know what is still empty.'));
+    var cnt = el('div', 'adm-list'); cnt.id = 'admLibCounts'; box.appendChild(cnt);
+    box.appendChild(el('p', 'adm-help', 'Below the numbers is the list of every document. Press a document to edit it, hide it, copy it or delete it.'));
+    libCounts();
+  }
+  /* Library check: reads the Site Documents tab (the same read as the list below) and reports problems in plain words. It never changes anything. */
+  function libCheck(out, btn){
+    clear(out); out.appendChild(el('p', 'adm-empty', 'Checking…')); btn.disabled = true;
+    api({ action: 'adminContentRead', tab: 'Site Documents' }).then(function(d){
+      clear(out); btn.disabled = false;
+      if(!d || !d.ok){ out.appendChild(el('p', 'adm-empty bad', errorText(d))); return; }
+      var rows = d.rows || [], issues = [], hidden = 0, shown = 0, byLink = {}, byTitle = {};
+      var idOf = function(u){ var m = String(u || '').match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{15,80})/); return m ? m[1] : String(u || '').trim().toLowerCase(); };
+      rows.forEach(function(r){
+        var v = r.values || {}, n = r.row, t = String(v.Title || '').trim() || '(no title)', link = String(v.Link || '').trim();
+        var off = /^(no|false|0|hide|hidden)$/i.test(String(v.Visible || '').trim());
+        if(off){ hidden++; return; }
+        var add = function(level, text, fix){ issues.push({ level: level, row: n, title: t, text: text, fix: fix }); };
+        if(!String(v.Title || '').trim()) add('bad', 'No title.', 'Type a title in the list below.');
+        if(!/^https:\/\/[^\s"'<>\\]{4,300}$/i.test(link)) add('bad', 'The link is missing or does not start with https://. Students cannot see this document.', 'Choose the file again, or paste a full link.');
+        else { var k = idOf(link); if(byLink[k]) add('warn', 'The same file is already in row ' + byLink[k] + '.', 'Delete or hide one of them.'); else byLink[k] = n; }
+        var tk = (t + '|' + String(v.Group || '') + '|' + String(v.Section || '')).toLowerCase(); if(byTitle[tk] && byTitle[tk] !== n) add('warn', 'Same title, exam and shelf as row ' + byTitle[tk] + '.', 'Change one title, or delete the repeat.'); else byTitle[tk] = n;
+        if(!String(v.Section || '').trim()) add('warn', 'No shelf (Section). It will be listed under "Library".', 'Choose a shelf such as Syllabus, Notes or Past papers.');
+        if(!String(v.Group || '').trim() && !String(v.Exam || '').trim()) add('warn', 'No exam or category. It shows only under "Others".', 'Choose the exam, or "All exams (general)".');
+        if(/^(premium|paid)$/i.test(String(v.Access || '').trim()) && !/^\d{1,6}$/.test(String(v.Price || '').trim())) add('bad', 'Premium but no price. Students will not know what to pay.', 'Type the price in Rs, for example 199.');
+        if(!String(v.Date || '').trim()) add('info', 'No date. It will not appear in "Newest study materials".', 'Add the date (year-month-day).');
+        shown++;
+      });
+      var bad = issues.filter(function(x){ return x.level === 'bad'; }).length, warn = issues.filter(function(x){ return x.level === 'warn'; }).length, info = issues.filter(function(x){ return x.level === 'info'; }).length;
+      var sum = el('article', 'adm-item'), sm = el('div', 'adm-main');
+      sm.appendChild(el('h4', null, shown + ' visible documents, ' + hidden + ' hidden. ' + (issues.length ? bad + ' to fix, ' + warn + ' to improve, ' + info + ' notes.' : 'No problems found.')));
+      sum.appendChild(sm); out.appendChild(sum);
+      var order = { bad: 0, warn: 1, info: 2 }, label = { bad: 'Fix', warn: 'Improve', info: 'Note' };
+      issues.sort(function(a, b){ return order[a.level] - order[b.level] || (a.row || 0) - (b.row || 0); }).slice(0, 80).forEach(function(x){
+        var it = el('article', 'adm-item'), m = el('div', 'adm-main'); m.appendChild(el('h4', null, label[x.level] + ': ' + x.title.slice(0, 90) + (x.row ? '  (row ' + x.row + ')' : '')));
+        m.appendChild(el('p', 'adm-help', x.text + ' ' + x.fix)); it.appendChild(m); out.appendChild(it);
+      });
+      if(issues.length > 80) out.appendChild(el('p', 'adm-help', 'Showing the first 80. Fix these and check again.'));
+    }).catch(function(){ clear(out); btn.disabled = false; out.appendChild(el('p', 'adm-empty bad', 'Could not check. Please try again.')); });
+  }
+  function libCounts(){
+    var c = $('admLibCounts'); if(!c) return; clear(c); c.appendChild(el('p', 'adm-empty', 'Loading…'));
+    api({ action: 'adminContentRead', tab: 'Site Documents' }).then(function(d){
+      clear(c); if(!d || !d.ok){ c.appendChild(el('p', 'adm-empty bad', errorText(d))); return; }
+      var H = d.headers || [], gi = H.indexOf('Group'), vi = H.indexOf('Visible'), cnt = {};
+      (d.rows || []).forEach(function(r){ var v = r.values || {}; if(vi !== -1 && /^(no|false|0|hide|hidden)$/i.test(String(v.Visible || '').trim())) return; var g = String(v.Group || '').trim() || 'All exams (general)'; cnt[g] = (cnt[g] || 0) + 1; });
+      var names = LIB_EXAMS.concat(['All exams (general)']); Object.keys(cnt).forEach(function(k){ if(names.indexOf(k) < 0) names.push(k); });
+      names.forEach(function(n){
+        var it = el('article', 'adm-item'), m = el('div', 'adm-main'); m.appendChild(el('h4', null, n + ': ' + (cnt[n] || 0) + (cnt[n] === 1 ? ' document' : ' documents')));
+        if(!cnt[n]) m.appendChild(el('p', 'adm-help', 'Empty. Hidden from students (you can see it here).')); it.appendChild(m); c.appendChild(it);
+      });
     });
   }
 

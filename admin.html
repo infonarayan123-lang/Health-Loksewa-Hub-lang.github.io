@@ -43,7 +43,7 @@
         <li class="more"><a href="resources.html">Resources</a></li>
         <li class="more"><a href="about.html">About</a></li>
         <li class="more"><a href="faqs.html">FAQs</a></li>
-        <li class="more"><a href="contact.html">Contact</a></li>
+        <li class="more"><a href="about.html#contact">Contact</a></li>
         <li class="more"><a href="subject-practice.html">Subject practice</a></li>
         <li class="more"><a href="study-guide.html">Study guide</a></li>
         <li class="more"><a href="pdf-tools.html">PDF tools</a></li>
@@ -82,8 +82,13 @@
       </div>
       <div class="adm-tabs" id="admSections" role="tablist" aria-label="Admin sections"></div>
 
+      <div id="admStart" class="adm-panel" hidden>
+        <div class="adm-head"><div><h3>Start here</h3><p class="adm-help">Not sure where something goes? Find it in the list, press the button, and add it. The two lines under each name tell you where it will show.</p></div></div>
+        <div id="admStartBox"></div>
+      </div>
       <div id="admOverview" class="adm-panel" hidden>
         <div class="adm-head"><div><h3>Overview</h3><p class="adm-help">How the app is doing right now, and quick ways to get to the things you change most.</p></div><button class="btn btn-ghost btn-sm" id="admOvRefresh" type="button">Refresh</button></div>
+        <details class="adm-how adm-how-static" style="margin:8px 0 12px;padding:10px 14px;border:1px solid var(--line,#d7e0ea);border-radius:12px;background:rgba(15,118,110,.06)"><summary style="cursor:pointer;font-weight:700">How to use this page (3 easy steps)</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.7"><li>Look at the numbers at the top to see how the app is doing now. Press Refresh to update them.</li><li>Use "Quick actions" to jump to the things you change most.</li><li>"Last changes" shows what was changed lately. Open Activity to undo one.</li></ul></details>
         <div id="admStats" class="adm-stats" aria-live="polite"></div>
         <h4 class="adm-sub">Quick actions</h4>
         <div id="admQuick" class="adm-quick"></div>
@@ -94,6 +99,16 @@
         <p><a class="btn btn-ghost btn-sm" href="https://healthloksewa.com/app/" target="_blank" rel="noopener">Open the app</a></p>
       </div>
 
+      <div id="admDetails" class="adm-panel" hidden>
+        <div class="adm-head"><div><h3>Contact details</h3><p class="adm-help">These show in the footer of every website page. Leave a box empty and that line is hidden.</p></div></div>
+        <div id="admDetBox"></div>
+        <h4 class="adm-sub">Change any other word on the website</h4>
+        <ol class="adm-help"><li>Open the app and sign in with your Admin Google account.</li><li>Open Profile, then Admin Control Center.</li><li>Press <b>Website words</b>, choose the page, tap the line you want, type the new words and press Save.</li><li>Refresh the website after a few minutes. The new words show on that page.</li></ol>
+      </div>
+      <div id="admLibrary" class="adm-panel" hidden>
+        <div class="adm-head"><div><h3>Library</h3><p class="adm-help">Add a document, book or note in one go. Follow the 5 short steps below.</p></div></div>
+        <div id="admLibBox"></div>
+      </div>
       <div id="admContent" class="adm-panel" hidden>
         <div class="adm-tabs" id="admTabs" role="tablist" aria-label="Website content"></div>
         <div class="adm-appsel" id="admAppWrap" hidden><label for="admAppSel">Choose what to manage</label><select id="admAppSel"></select></div>
@@ -123,11 +138,13 @@
 
       <div id="admUploads" class="adm-panel" hidden>
         <div class="adm-head"><div><h3>Uploads</h3><p class="adm-help">Upload a PDF, Word, Excel, PowerPoint or picture file. You get a link to paste into any box (for example the PDF box of a study note).</p></div></div>
+        <details class="adm-how adm-how-static" style="margin:8px 0 12px;padding:10px 14px;border:1px solid var(--line,#d7e0ea);border-radius:12px;background:rgba(15,118,110,.06)"><summary style="cursor:pointer;font-weight:700">How to use this page (4 easy steps)</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.7"><li>Press "Upload file" and pick a PDF, Word, Excel, PowerPoint or picture.</li><li>Wait until you see the link.</li><li>Press Copy link.</li><li>Paste the link in the box of the item you are adding. For books and notes, the Library tab does the upload for you.</li></ul></details>
         <div id="admUploadsBox" class="adm-form"></div>
       </div>
 
       <div id="admLog" class="adm-panel" hidden>
         <div class="adm-head"><div><h3>Activity and undo</h3><p class="adm-help">Every change made from the app or this page. Press Undo to put a change back. Undo only works when it is safe: it never overwrites a newer change.</p></div><button class="btn btn-ghost btn-sm" id="admLogReload" type="button">Refresh</button></div>
+        <details class="adm-how adm-how-static" style="margin:8px 0 12px;padding:10px 14px;border:1px solid var(--line,#d7e0ea);border-radius:12px;background:rgba(15,118,110,.06)"><summary style="cursor:pointer;font-weight:700">How to use this page (3 easy steps)</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.7"><li>Every change made in the app or on this page is listed here, newest first.</li><li>Press Undo on a change to put it back. Undo works only when it is safe; the page tells you if it cannot.</li><li>Tick "Only website items" to hide the app changes.</li></ul></details>
         <div class="adm-tools"><label class="adm-check"><input type="checkbox" id="admLogSite"> Only website items</label><span id="admLogCount" class="adm-count"></span></div>
         <div id="admLogList" class="adm-list" aria-live="polite"></div>
       </div>
@@ -149,7 +166,7 @@
   <div class="wrap">
     <div class="fcols">
       <div><strong style="color:var(--ink)">Health Loksewa</strong><br>Study smarter for Nepal's health Loksewa exams.</div>
-      <div><h2>Explore</h2><ul class="col"><li><a href="loksewa.html">Loksewa</a></li><li><a href="license.html">Licence</a></li><li><a href="library.html">Library</a></li><li><a href="products.html">Study packs</a></li><li><a href="news.html">News</a></li><li><a href="resources.html">Resources</a></li><li><a href="tools.html">Tools</a></li><li><a href="about.html">About</a></li><li><a href="faqs.html">FAQs</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+      <div><h2>Explore</h2><ul class="col"><li><a href="loksewa.html">Loksewa</a></li><li><a href="license.html">Licence</a></li><li><a href="library.html">Library</a></li><li><a href="products.html">Study packs</a></li><li><a href="news.html">News</a></li><li><a href="resources.html">Resources</a></li><li><a href="tools.html">Tools</a></li><li><a href="about.html">About</a></li><li><a href="faqs.html">FAQs</a></li><li><a href="about.html#contact">Contact</a></li></ul></div>
       <div><h2>Study helpers</h2><ul class="col"><li><a href="question-of-the-day.html">Question of the day</a></li><li><a href="dictionary.html">Dictionary</a></li><li><a href="health-days.html">Health days</a></li><li><a href="public-holidays.html">Public holidays</a></li><li><a href="planner.html">Study planner</a></li><li><a href="search.html">Search</a></li></ul></div>
       <div><h2>Exams</h2><ul class="col"><li><a href="exam-pho.html">PHO</a></li><li><a href="exam-ha.html">HA</a></li><li><a href="exam-sn.html">Staff Nurse</a></li><li><a href="exam-ahw.html">AHW</a></li><li><a href="exam-anm.html">ANM</a></li><li><a href="exam-ha-licence.html">HA Licence</a></li><li><a href="exam-bph-licence.html">BPH Licence</a></li></ul></div>
       <div><h2>Legal</h2><ul class="col">

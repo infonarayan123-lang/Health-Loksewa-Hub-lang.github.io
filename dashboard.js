@@ -6,15 +6,15 @@
     ['practice', "Subject-wise MCQs", "Timed MCQs · negative marking"],
     ['mock', "Mock Test", "Simulates the real exam experience"],
     ['past', "Past Questions", "Real papers from previous years"],
-    ['home', "Syllabus", "Units & downloadable PDFs"],
+    ['library', "Library", "Notes, books and PDFs for your exam"],
+    ['syllabus', "Syllabus", "Units & downloadable PDFs"],
     ['second', "Second Paper", "Syllabus, notes & PDFs"],
-    ['home', "Smart Tools", "BMI, health indicators & epidemiology calculators"],
+    ['smart', "Smart Tools", "BMI, health indicators & epidemiology calculators"],
     ['ai', "AI Assistant", "Ask about syllabus, subjects, study tips & more"],
-    ['home', "Health Guide", "Basic health education articles"],
-    ['home', "Weekly Tournament", "Same questions for everyone — compete this week!"],
-    ['home', "New Update", "Official reports · view in-app"],
+    ['tournament', "Weekly Tournament", "Same questions for everyone — compete this week!"],
+    ['update', "New Update", "Official reports · view in-app"],
     ['rapid', "Rapid Fire", "Fast-paced practice, 5 modes"],
-    ['home', "Handbook", "Formulas, Quick References & more"],
+    ['handbook', "Handbook", "Formulas, Quick References & more"],
     ['whatsnew', "What's New", "App updates & features"],
     ['home', "Question of the Day", "One free question, updated every day"],
     ['flash', "Flash Cards", "Make and review your own flash cards"],
@@ -42,7 +42,7 @@
   }
   var GROUPS = [
     ['Home', ['Question of the Day', "What's New", 'New Update']],
-    ['Learn', ['Syllabus', 'Second Paper', 'Smart Tools', 'Handbook', 'Health Guide', 'AI Assistant']],
+    ['Library', ['Library', 'Syllabus', 'Second Paper', 'Smart Tools', 'Handbook', 'AI Assistant']],
     ['Practice', ['Subject-wise MCQs', 'Mock Test', 'Past Questions', 'Rapid Fire', 'Flash Cards', 'Weekly Tournament']],
     ['Progress', ['My progress', 'Leaderboard']]
   ];
@@ -51,6 +51,7 @@
     'Question of the Day': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
     "What's New": '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
     'New Update': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>',
+    'Library': '<path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.5-1 3 14.5-3.5 1z"/>',
     'Syllabus': '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
     'Second Paper': '<path d="M4 5h5a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-5a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h6z"/>',
     'Smart Tools': '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>',

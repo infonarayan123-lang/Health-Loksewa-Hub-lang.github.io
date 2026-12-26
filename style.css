@@ -2116,3 +2116,137 @@ nav.quick a::after{display:none !important}
 .hl-nt-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(11,31,58,.12);color:#0B1F3A;font-size:1.3rem;line-height:1;cursor:pointer;transition:background-color .16s ease}
 .hl-nt-x:hover{background:rgba(11,31,58,.24)}
 @media (max-width:600px){.hl-nt-in{flex-wrap:wrap;padding:8px 12px}.hl-nt-text{flex-basis:calc(100% - 60px)}}
+
+/* ONE HOVER RULE for the whole header and every list under it: the whole item fills with its own colour (no thin underline anywhere) */
+nav.quick a::after,.sub-links a::after,nav.quick .mdrop a::after{display:none !important}
+nav.quick li:not(.q-glow)>a{--q:var(--pc,#2DD4BF) !important}
+nav.quick a[href*="admin"]{--q:#F472B6 !important}
+@media (min-width:1000px){
+  nav.quick li>a:hover,nav.quick li>a:focus-visible,nav.quick li.open>a,nav.quick li>a[aria-current]{background:var(--q) !important;color:#0B1F3A !important}
+  nav.quick li>a:hover svg,nav.quick li>a:focus-visible svg,nav.quick li.open>a svg,nav.quick li>a[aria-current] svg{color:#0B1F3A !important}
+  .sub-links a{border-radius:10px;padding:0 12px;transition:background-color var(--mo-fast) ease,color var(--mo-fast) ease !important}
+  .sub-links a:hover,.sub-links a:focus-visible,.sub-links a[aria-current]{background:var(--lc,#2DD4BF) !important;color:#0B1F3A !important}
+  .sub-links a:hover::before,.sub-links a:focus-visible::before,.sub-links a[aria-current]::before{background:#0B1F3A}
+}
+.mdrow:hover,.mdrow:focus-visible,nav.quick .mdrow:hover,nav.quick .mdrow:focus-visible,nav.main .mdrow:hover,nav.main .mdrow:focus-visible{background:var(--c) !important;color:#fff !important;border-color:var(--c) !important}
+.mdrow:hover .mdtile,.mdrow:focus-visible .mdtile{background:#fff !important;color:var(--c) !important}
+.mditem:hover,.mditem:focus-visible,nav.quick .mditem:hover,nav.quick .mditem:focus-visible,nav.main .mditem:hover,nav.main .mditem:focus-visible{background:var(--c) !important;color:#fff !important}
+.sub-links a[href*="news.html"]{--lc:#FBBF24 !important}.sub-links a[href*="health-days"]{--lc:#FB923C !important}.sub-links a[href*="subject-practice"]{--lc:#2DD4BF !important}.sub-links a[href*="about.html"]{--lc:#60A5FA !important}
+/* second bar now holds News too: on mid-size screens show fewer chips so nothing overlaps; the top bar uses tighter pills */
+@media (min-width:1000px) and (max-width:1499px){ .sm-here,.sm-hd{display:none !important} }
+@media (min-width:1000px) and (max-width:1279px){ .sub-mid{display:none !important} }
+@media (min-width:1000px) and (max-width:1439px){
+  nav.quick a{padding:0 6px !important;gap:5px !important;font-size:.88rem !important}
+  .mdtg{width:18px !important}
+}
+@media (min-width:1000px) and (max-width:1359px){ nav.quick a svg{display:none !important} nav.quick a{padding:0 8px !important} html.hl-q nav.quick:not([hidden]){margin:0 4px !important} }
+@media (min-width:1000px) and (max-width:1279px){ .sub-mid{display:none !important} }
+@media (min-width:1280px) and (max-width:1359px){ .sm-time{display:none !important} }
+
+/* Library categories: ONE row that scrolls sideways (short names), instead of many stacked buttons */
+.libexams{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto;gap:8px;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.libexams::-webkit-scrollbar{display:none}
+.libexams .fchip{flex:none;white-space:nowrap}
+/* the four cards under the Home hero are dark on phones: their titles must be white (they were dark on dark) */
+@media (max-width:999px){.strip .stat div b{color:#FFFFFF !important}.strip .stat div span{color:#B4C2D6 !important}}
+
+/* Footer: Time here beside the text size */
+.textsize .ts-time{margin-left:auto;font-weight:600;color:var(--ink2)}
+.textsize .ts-time b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* PHONE Menu: one clear list, same row look, a thin divider between the groups */
+@media (max-width:999px){
+  .sub-m{display:flex;flex:1 1 100%;gap:8px;align-items:center;padding:2px 0 8px}
+  .sub-m .btn{min-height:38px;border-radius:12px;padding:0 14px;font-weight:700}
+  nav.main li.mn-more-first{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18)}
+  nav.main li>a{border-radius:12px}
+  nav.main li:not(.has-drop)>a:hover,nav.main li>a:active,nav.main li>a:focus-visible{background:rgba(255,255,255,.1)}
+}
+@media (min-width:1000px){.sub-m{display:none}}
+@media (max-width:999px){.subwrap{flex-wrap:wrap !important}}
+
+/* ===== Menu panel (wide screens), same family as the drop-downs ===== */
+@media (min-width:1000px){
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open{background:#fff !important;color:#0B1F3A;border-top:4px solid #14B8A6;border-bottom:0;box-shadow:0 22px 44px rgba(0,0,0,.38);padding:14px 20px 22px !important;animation:hlMpIn var(--mo,.24s) ease both}
+  @keyframes hlMpIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  nav.main .mp-head{display:none}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open .mp-head{display:flex;align-items:baseline;gap:12px;max-width:1120px;margin:0 auto 10px;padding-left:10px;border-left:4px solid #14B8A6;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:#0B1F3A}
+  nav.main .mp-head small{font-size:.8rem;letter-spacing:0;text-transform:none;font-weight:600;color:#475569}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a{position:relative;display:flex !important;align-items:center;gap:12px;min-height:54px;padding:6px 12px !important;border:1px solid #E2E8F0 !important;border-left:1px solid #E2E8F0 !important;border-radius:10px !important;background:#fff !important;color:#0B1F3A !important;font-weight:700;text-decoration:none}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a[data-t]::before{content:attr(data-t);flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;background:var(--c,#0F766E);color:#fff;font-weight:900;font-size:.9rem}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a:hover,html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a:focus-visible{background:var(--c,#0F766E) !important;border-color:var(--c,#0F766E) !important;color:#fff !important}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a:hover::before,html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a:focus-visible::before{background:#fff;color:var(--c,#0F766E)}
+  html.hl-q.hl-si:not(.hl-narrow) nav.main.open ul>li>a[aria-current]{border-color:var(--c,#0F766E) !important;box-shadow:inset 4px 0 0 var(--c,#0F766E)}
+}
+
+/* second-bar drop-downs */
+.sub-links .sl{position:relative;display:inline-flex;align-items:center}
+.sub-links .sl .mdtg{display:none}
+.sub-links .sl.has-drop.open>.mdrop{display:block}
+.sub-links .sl .mdrop{top:100%;border-top-color:var(--lc,#2DD4BF)}
+.sub-links .sl.open>a{background:var(--lc,#2DD4BF) !important;color:#0B1F3A !important}
+.sub-links .sl.open>a::before{background:#0B1F3A}
+
+/* Home: cover picture on each featured / newest study material (cover from Admin, else the first page of the PDF) */
+.fs-card .fs-pic{display:block;width:100%;aspect-ratio:3/4;max-height:230px;overflow:hidden;border-radius:10px;background:linear-gradient(160deg,#0F766E,#0B1F3A);margin-bottom:10px}
+.fs-card .fs-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;background:#fff}
+.fs-card .fs-pic img:not([src]){visibility:hidden}
+.fs-card .fs-pic.nothumb{display:none}
+.sub-links .sl .mdrop{width:max-content;min-width:260px;max-width:min(340px,92vw);overflow:hidden}
+.sub-links .sl .mdcols,.sub-links .sl .mdgrp{width:100%;max-width:100%;min-width:0}
+.sub-links .sl:nth-last-child(-n+2) .mdrop{left:auto;right:0}
+/* footer details */
+footer .fbrand .fb-name{color:var(--ink);font-size:1.15rem;font-weight:800}
+footer .fbrand .fb-about{margin:.35rem 0 .8rem;color:var(--ink2);max-width:34ch}
+footer .fb-list{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+footer .fb-list li{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}
+footer .fb-k{min-width:4.6rem;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+footer .fb-list b,footer .fb-list a{color:var(--ink);font-weight:600}
+.textsize{flex-wrap:wrap}
+.textsize .ts-mail{margin-left:1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap;letter-spacing:.01em}
+.textsize .ts-mail:hover{text-decoration:underline}
+@media(max-width:700px){.textsize .ts-time{margin-left:0}.textsize .ts-mail{margin-left:0}}
+
+.ab-details{margin:0 0 1.2rem}
+.ab-details .fb-k{color:var(--muted)}
+section#contact .fb-list b,section#contact .fb-list a{color:var(--ink)}
+.ab-details{list-style:none;padding:0;display:grid;gap:.45rem}
+.ab-details li{display:flex;gap:.8rem;align-items:baseline;flex-wrap:wrap}
+.ab-details .fb-k{min-width:5rem;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ab-details b,.ab-details a{font-weight:700}
+.adm-start-item{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line,#dbe4ef);border-radius:14px;margin:0 0 10px;background:var(--panel,#fff)}
+.adm-start-item strong{font-size:1.02rem}
+/* My dashboard button in the header corner (signed-in students) */
+.si-bar .si-dash{white-space:nowrap}
+.si-bar .si-dash[aria-current="page"]{background:var(--panel2);}
+@media(max-width:999px){.si-bar .si-dash{display:none}}
+@media(min-width:1000px) and (max-width:1599px){.si-bar{gap:.4rem}.si-bar .btn{padding-left:.75rem;padding-right:.75rem;font-size:.92rem}}
+/* second bar: never let the date/time chips run over the Menu button */
+@media(min-width:1000px) and (max-width:1599px){.sub-mid{flex:0 0 auto}.sub-r{min-width:0}.sub-search{flex:0 1 250px;min-width:190px}}
+/* a hidden drop-down must never create a sideways scroll bar */
+html,body{overflow-x:clip}
+/* Admin preview of an empty section (owner only) */
+.adm-pv-tag{margin:0 0 14px;padding:10px 14px;border:2px dashed var(--accent,#14B8A6);border-radius:12px;background:rgba(20,184,166,.08);color:var(--ink);font-size:.92rem;line-height:1.5}
+.adm-pv-tag a{font-weight:700;text-decoration:underline}
+.adm-pv{opacity:.96}
+.lib-fresh{margin:0 0 12px;padding:10px 14px;border:1.5px solid var(--accent,#14B8A6);border-radius:12px;background:rgba(20,184,166,.08);display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:600}
+
+/* Coloured top line on the remaining plain cards, same six colours and order as the document cards. Colour only: no size, text or position changes. */
+.ncard,.artcard,.authorcard,.newscard{--a:var(--c-teal);box-shadow:inset 0 4px 0 var(--a)}
+:is(.ncard,.artcard,.newscard):nth-child(6n+2){--a:var(--c-violet)}
+:is(.ncard,.artcard,.newscard):nth-child(6n+3){--a:var(--c-amber)}
+:is(.ncard,.artcard,.newscard):nth-child(6n+4){--a:var(--c-rose)}
+:is(.ncard,.artcard,.newscard):nth-child(6n+5){--a:var(--c-sky)}
+:is(.ncard,.artcard,.newscard):nth-child(6n+6){--a:var(--c-green)}
+
+/* Library (Dec 2026): small captions above the three filter rows; the exam row wraps on wide screens; on phones a document with a picture is a compact row (picture left) so the list is shorter to scroll. */
+.flabel{margin:0 0 6px;font-size:.76rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+#libSections,#libAz,#libExams{margin-bottom:14px}
+@media (min-width:800px){.libexams{flex-wrap:wrap !important;overflow-x:visible !important}}
+@media (max-width:599px){
+  .doclist>.docitem.hasthumb{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:14px;row-gap:4px;align-items:start;padding:12px}
+  .doclist>.docitem.hasthumb>*{grid-column:2;justify-self:start;min-width:0}
+  .doclist>.docitem.hasthumb>.dthumb{grid-column:1;grid-row:1 / span 6;width:84px;max-width:84px;min-height:108px;margin:0}
+  .doclist>.docitem.hasthumb>.dthumb.nothumb{display:none}
+  .doclist>.docitem.hasthumb>.dthumb img:not([src]){height:108px}
+  .doclist>.docitem.hasthumb:has(.dthumb.nothumb){display:flex;flex-direction:column}
+}

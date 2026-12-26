@@ -47,15 +47,17 @@
       }catch(e){ resolve(null); }
     });
   }
-  function getJSON(action, ms){
+  function getJSON(action, ms, fresh){
     var per = Math.min(ms || 7000, 9000), cached = cacheGet(action);
     return new Promise(function(resolve){
       var done = false, finish = function(d){ if(done) return; done = true; resolve(d); };
       fetchOnce(action, per).then(function(d){ return d || fetchOnce(action, per); }).then(function(d){
         if(d) cachePut(action, d); else if(!done) netFail[action] = true;
+        /* instant mode (only when the page gave a "fresh" callback): the remembered answer was shown at once; if the new answer is different, the page is told */
+        if(done && fresh && d){ try{ if(!cached || JSON.stringify(d) !== JSON.stringify(cached.d)) fresh(d); }catch(e){} }
         finish(d);
       });
-      if(cached) setTimeout(function(){ finish(cached.d); }, 2500);
+      if(cached) setTimeout(function(){ finish(cached.d); }, fresh ? 0 : 2500);
     });
   }
   function failNote(box, actions){
@@ -433,12 +435,22 @@
     (Array.isArray(list) ? list : []).slice(0, 1000).forEach(function(it){
       if(out.length >= 800 || !it || typeof it !== 'object') return;
       var title = txt(it.title, 160), link = https(it.link); if(!title || !link) return;
-      out.push({ title: title, link: link, section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
+      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
     });
     return out;
   }
   var docsP = null;
-  function getDocs(){ if(!docsP) docsP = getJSON('siteDocuments', 8000).then(function(d){ return cleanDocs(d && d.docs); }); return docsP; }
+  /* Library: the remembered list shows at once; when a newer list arrives a line offers to show it (the page is not rebuilt under the reader's fingers) */
+  function docsFresh(d){
+    try{
+      var host = document.getElementById('libLoading'); if(!host) return; host = host.parentNode; if(!host || document.getElementById('libFresh')) return;
+      var bar = el('div', 'lib-fresh'); bar.id = 'libFresh'; bar.setAttribute('role', 'status');
+      bar.appendChild(document.createTextNode('New documents are available. '));
+      var b = el('button', 'btn btn-ghost btn-sm', 'Show them'); b.type = 'button'; b.addEventListener('click', function(){ location.reload(); }); bar.appendChild(b);
+      host.insertBefore(bar, host.firstChild);
+    }catch(e){}
+  }
+  function getDocs(){ if(!docsP) docsP = getJSON('siteDocuments', 8000, docsFresh).then(function(d){ return cleanDocs(d && d.docs); }); return docsP; }
   /* ---------- Library PDF viewer: a Drive PDF opens IN the page (no download button), and its card shows the first page ---------- */
   var DRIVE_ID_RE = /drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d|open\?[^#]*\bid=|uc\?[^#]*\bid=)\/?([A-Za-z0-9_-]{15,80})/;
   function driveIdOf(link){ var m = String(link || '').match(DRIVE_ID_RE); return m ? m[1] : ''; }
@@ -705,7 +717,7 @@
   }
   /* SPEED: the first part of a free document is fetched as soon as a student points at / touches its card, pdf.js is loaded in idle time, and a fetched part is kept in memory, so opening is usually instant. Premium parts are never cached (they need the student's sign-in). */
   var PC = {}, PCK = [], DOCS_CACHE = 'hl-docs-v1', DOC_TTL = 6 * 3600e3, DOC_MAXB = 9e6;
-  function cacheGet(ck){
+  function docCacheGet_(ck){
     try{
       if(!('caches' in window)) return Promise.resolve(null);
       return caches.open(DOCS_CACHE).then(function(c){ return c.match('/hl-doc/' + ck); }).then(function(r){
@@ -715,7 +727,7 @@
       }).catch(function(){ return null; });
     }catch(e){ return Promise.resolve(null); }
   }
-  function cachePut(ck, r){
+  function docCachePut_(ck, r){
     try{
       if(!('caches' in window) || !r || !r.ok || !r.data || r.data.length > DOC_MAXB) return;
       caches.open(DOCS_CACHE).then(function(c){
@@ -727,9 +739,9 @@
   function fetchPart(d, fid, i, idTok){
     var free = d.access !== 'Premium', ck = fid + ':' + i;
     if(free && PC[ck]) return PC[ck];
-    var req = (free ? cacheGet(ck) : Promise.resolve(null)).then(function(hit){
+    var req = (free ? docCacheGet_(ck) : Promise.resolve(null)).then(function(hit){
       if(hit) return hit;
-      return rawPost({ action: 'siteDocPdf', fid: fid, part: i, idToken: idTok || '' }, 60000).then(function(r){ if(free) cachePut(ck, r); return r; });
+      return rawPost({ action: 'siteDocPdf', fid: fid, part: i, idToken: idTok || '' }, 60000).then(function(r){ if(free) docCachePut_(ck, r); return r; });
     });
     if(free){
       PC[ck] = req; PCK.push(ck); while(PCK.length > 6){ delete PC[PCK.shift()]; }
@@ -795,7 +807,7 @@
     if(d.access === 'Premium') li.appendChild(el('span', 'xpill prempill', 'Premium'));
     if(isRecent(d.date)) li.appendChild(el('span', 'xpill newpill', 'New'));
     var bits = [];
-    if(showWhere){ var where = [d.section, d.group, d.subgroup].filter(Boolean).join(' \u203A '); if(where) bits.push(where); }
+    if(showWhere){ var where = [d.section, d.group, d.subgroup].filter(function(v, i, arr){ return v && arr.map(function(z){ return String(z || '').toLowerCase(); }).indexOf(String(v).toLowerCase()) === i; }).join(' \u203A '); if(where) bits.push(where); }
     var nd = niceDate(d.date); if(nd) bits.push(nd);
     if(bits.length) li.appendChild(el('span', 'dmeta', bits.join(' \u00B7 ')));
     if(d.note) li.appendChild(el('span', 'dnote', d.note));
@@ -803,16 +815,24 @@
   }
   var libList = document.getElementById('libList');
   if(libList){
-    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', shown: 30 }, libAll = [];
+    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', shown: 30 }, libAll = []; var libInit = false;
     /* categories: the 7 exams are always there (full names); more (Books, Guidelines ...) come from the Admin: App Settings > library_categories, separated by commas */
     var LIB_EXAMS = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
     var LIB_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, LIB_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
     var LIB_EXTRA = [], LIB_XC = ['#B45309','#9333EA','#BE123C','#0891B2','#4D7C0F','#C2410C'];
-    var libCats = function(d){
-      if(d._cs) return d._cs;
-      var t = d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup, r = [], lh = LIB_HAL.test(t), lb = LIB_BPH.test(t), tl = t.toLowerCase();
+    var examKeys = function(t){
+      var r = [], lh = LIB_HAL.test(t), lb = LIB_BPH.test(t);
       if(lh) r.push('hal'); if(lb) r.push('bph');
       if(!lh && !lb) LIB_EXAMS.forEach(function(x){ if(x[2] && x[2].test(t)) r.push(x[0]); });
+      return r;
+    };
+    var libCats = function(d){
+      if(d._cs) return d._cs;
+      var t = d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup, tl = t.toLowerCase(), r = [];
+      /* an Exam typed in the sheet decides the exam (All = every exam); if it names no known exam the older reading of the title, section and group is used */
+      if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) LIB_EXAMS.forEach(function(x){ r.push(x[0]); });
+      else if(d.exam) r = examKeys(d.exam);
+      if(!r.length) r = examKeys(t);
       LIB_EXTRA.forEach(function(n){ if(tl.indexOf(n.toLowerCase()) !== -1) r.push('x:' + n); });
       if(!r.length) r.push('oth');
       return (d._cs = r);
@@ -852,8 +872,17 @@
           LIB_EXTRA = ex; libAll.forEach(function(d){ d._cs = null; });
           var have = {}; libAll.forEach(function(d){ libCats(d).forEach(function(k){ have[k] = 1; }); });
           var exBox = document.getElementById('libExams');
-          if(!exBox){ exBox = el('div', 'toolbar libexams'); exBox.id = 'libExams'; exBox.setAttribute('role', 'group'); exBox.setAttribute('aria-label', 'Category'); libSecs.parentNode.insertBefore(exBox, libSecs); }
-          var exs = [['All', 'All', '#0F766E']]; LIB_EXAMS.forEach(function(x){ exs.push([x[0], x[1], x[3]]); });
+          if(!exBox){ exBox = el('div', 'toolbar libexams'); exBox.id = 'libExams'; exBox.setAttribute('role', 'group'); exBox.setAttribute('aria-label', 'Category'); var exL = el('p', 'flabel', 'Exam or category'); libSecs.parentNode.insertBefore(exL, document.getElementById('libSecsL') || libSecs); libSecs.parentNode.insertBefore(exBox, document.getElementById('libSecsL') || libSecs); }
+          var SHORT = { pho: 'PHO', ha: 'HA', sn: 'SN', ahw: 'AHW', anm: 'ANM', hal: 'HA Licence', bph: 'BPH Licence' }, mine = '';
+          try{ /* the exam the student chose in the app ("Which exam are you preparing for?"): same website address, so the website can read it */
+            var MAPK = { pho: 'pho', ha: 'ha', sn: 'sn', ahw: 'ahw', anm: 'anm', ha_license: 'hal', bph_license: 'bph' };
+            for(var qi = 0; qi < localStorage.length && !mine; qi++){ var kk = localStorage.key(qi); if(kk && kk.indexOf('hl_selected_posts__u_') === 0 && kk !== 'hl_selected_posts__u_guest'){ var arr = JSON.parse(localStorage.getItem(kk) || '[]'); if(arr && arr[0] && MAPK[String(arr[0]).toLowerCase()]) mine = MAPK[String(arr[0]).toLowerCase()]; } }
+          }catch(e){}
+          if(mine && !libInit && libState.exam === 'All' && !/[?&](section|exam|q)=/.test(location.search)){ libState.exam = mine; libState.shown = 30; libDraw(); }
+          libInit = true;
+          var exs = []; LIB_EXAMS.forEach(function(x){ exs.push([x[0], SHORT[x[0]] || x[1], x[3]]); });
+          if(mine){ var mi = -1; exs.forEach(function(x, i2){ if(x[0] === mine) mi = i2; }); if(mi >= 0){ var m2 = exs.splice(mi, 1)[0]; m2[1] += ' \u2713'; exs.unshift(m2); } }
+          exs.splice(mine ? 1 : 0, 0, ['All', 'All', '#0F766E']);
           LIB_EXTRA.forEach(function(n, i){ exs.push(['x:' + n, n, LIB_XC[i % LIB_XC.length]]); }); if(have.oth) exs.push(['oth', 'Others', '#475569']);
           clear(exBox);
           exs.forEach(function(x){
@@ -866,7 +895,7 @@
         }catch(e){}
       };
       buildExamChips({}); getPremCfg().then(buildExamChips, function(){});
-      if(secs.length > 1) chipRow(libSecs, ['All'].concat(secs), 'sec'); else libSecs.hidden = true;
+      if(secs.length > 1) chipRow(libSecs, ['All'].concat(secs), 'sec'); else { libSecs.hidden = true; var sl = document.getElementById('libSecsL'); if(sl) sl.hidden = true; }
       chipRow(libAz, ['All'].concat(letters), 'letter');
       try{ var lp = new URLSearchParams(location.search), ls = lp.get('section'), lq = lp.get('q'); if(ls && secs.indexOf(ls) !== -1){ libState.sec = ls; all('button', libSecs).forEach(function(x){ x.setAttribute('aria-pressed', x.textContent === ls ? 'true' : 'false'); }); } if(lq){ libState.q = txt(lq, 80); libSearch.value = libState.q; } }catch(e){}
       libTools.hidden = false; libDraw();
@@ -1160,6 +1189,9 @@
       list.forEach(function(d){
         var li = el('li', 'fs-item'), a = el('a', 'fs-card'); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
         var tag = [d.group, d.subgroup].filter(Boolean).join(' \u203A ') || (isFeat ? 'Featured' : d.section);
+        var fid = driveIdOf(d.link), pic = el('span', 'fs-pic'), im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; pic.appendChild(im); a.appendChild(pic);
+        if(d.image && DRIVE_IMG_RE.test(d.image)) im.src = d.image; else if(fid) watchThumb(pic, im, fid); else pic.classList.add('nothumb');
+        if(fid){ a.addEventListener('click', function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); }); }
         a.appendChild(el('span', 'fs-tag', tag)); a.appendChild(el('span', 'fs-t', d.title));
         if(d.note) a.appendChild(el('span', 'fs-n', d.note));
         var nd = niceDate(d.date); if(nd) a.appendChild(el('span', 'fs-d', nd));
@@ -1812,6 +1844,8 @@
       });
       box.appendChild(b);
     });
+    /* "Time here" lives beside the text size (it used to be a box in the second bar) */
+    var tm = el('span', 'ts-time'); tm.appendChild(document.createTextNode('Time here: ')); var tb = el('b', null, ''); tb.id = 'tsSpent3'; tm.appendChild(tb); box.appendChild(tm);
     var disc = foot.querySelector('.disc'); if(disc) foot.insertBefore(box, disc); else foot.appendChild(box);
   })();
 
@@ -1844,6 +1878,10 @@
     if(bar && tg){
       var sb = document.createElement('div'); sb.className = 'si-bar'; var app = ul.querySelector('a[data-app]');
       if(app){ var oa = app.cloneNode(true); oa.className += ' si-open'; sb.appendChild(oa); }
+      var dl = document.createElement('a'); dl.className = 'btn btn-ghost btn-sm si-dash'; dl.href = 'dashboard.html'; dl.textContent = 'Dashboard'; dl.hidden = !/^Hi, /.test(b.textContent);
+      if(location.pathname.replace(/^.*\//, '') === 'dashboard.html') dl.setAttribute('aria-current', 'page');
+      sb.appendChild(dl);
+      try{ new MutationObserver(function(){ dl.hidden = !/^Hi, /.test(b.textContent); }).observe(b, { childList: true, characterData: true, subtree: true }); }catch(e){}
       var t2 = document.createElement('button'); t2.type = 'button'; t2.id = 'siTop'; t2.className = 'btn btn-ghost btn-sm si-top'; t2.setAttribute('aria-haspopup', 'dialog'); t2.textContent = b.textContent; sb.appendChild(t2); bar.insertBefore(sb, tg);
       t2.addEventListener('click', function(){ t2.disabled = true; load().then(function(a){ t2.disabled = false; a.open(t2); }, function(){ t2.disabled = false; siFail(t2); }); });
       var root = document.documentElement, ft = null;
@@ -1857,6 +1895,7 @@
     }
     /* An "Admin" link appears in the menu ONLY for a signed-in owner account (the server says who is an owner). Everyone else never sees it. The admin page checks the owner again on the server, so this link is only a shortcut. */
     function addAdmin(){
+      window.HL_ADMIN_ = true; try{ window.dispatchEvent(new Event('hl-admin')); }catch(e){}
       if(document.getElementById('admLi')) return;
       var more = ul.querySelectorAll('li.more'), x = document.createElement('li'); x.className = 'more'; x.id = 'admLi';
       var l = document.createElement('a'); l.href = 'admin.html'; l.textContent = 'Admin'; x.appendChild(l);
@@ -1925,7 +1964,7 @@
       art:'<path d="M4 4h10l6 6v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M14 4v6h6M8 14h8M8 18h5"/>',
       admin:'<path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
     };
-    var WANT = [['mock','mock-tests.html'],['past','past-questions.html'],['pdf','pdf-tools.html'],['news','news.html'],['art','news.html#articles'],['lib','library.html'],['tools','tools.html']];
+    var WANT = [['mock','mock-tests.html'],['past','past-questions.html'],['pdf','pdf-tools.html'],['lib','library.html'],['art','news.html#articles']];
     var nav = document.createElement('nav'); nav.className = 'quick'; nav.id = 'hlQuick'; nav.setAttribute('aria-label', 'Quick links');
     var ul = document.createElement('ul'), glow = document.createElement('li'); glow.className = 'q-glow'; glow.setAttribute('aria-hidden', 'true'); ul.appendChild(glow);
     function pill(key, a, extra){
@@ -1963,7 +2002,8 @@
       if(!window.matchMedia || !window.matchMedia('(min-width:1000px)').matches){ rest(); return; }
       function over(){
         var w = 0, k; for(k = 1; k < li.length; k++){ if(!li[k].hidden) w += li[k].getBoundingClientRect().width + 2; }
-        return w > nav.clientWidth - 8 || bar.scrollWidth > bar.clientWidth + 1 || bar.getBoundingClientRect().height > 84;
+        var sb = bar.querySelector('.si-bar'), lastR = 0, q; for(q = li.length - 1; q >= 1; q--){ if(!li[q].hidden){ lastR = li[q].getBoundingClientRect().right; break; } }
+        return w > nav.clientWidth - 8 || (sb && lastR > sb.getBoundingClientRect().left - 6) || bar.getBoundingClientRect().height > 84;
       }
       var guard = 12; while(over() && guard-- > 0){
         var hid = false; for(i = li.length - 1; i >= 1; i--){ if(!li[i].hidden && !li[i].classList.contains('q-admin')){ li[i].hidden = true; hid = true; break; } }
@@ -2058,6 +2098,7 @@
     document.addEventListener('click', function(e){ if(openLi && !openLi.contains(e.target)) setOpen(openLi, false); });
     Array.prototype.forEach.call(document.querySelectorAll('nav.quick ul > li'), function(li){ var a = li.querySelector('a'); var s = a && specOf(a); if(s) attach(li, s, true); });
     Array.prototype.forEach.call(document.querySelectorAll('nav.main ul > li'), function(li){ var a = li.querySelector('a:not(.btn)'); var s = a && specOf(a); if(s) attach(li, s, false); });
+    window.HLMega_ = { SPECS: SPECS, attach: attach, PAL: PAL, EX: EX, APP: APP };
   }catch(e){}
 })();
 
@@ -2070,7 +2111,7 @@
     var left = document.createElement('div'); left.className = 'sub-l'; left.appendChild(tg);
     var right = document.createElement('div'); right.className = 'sub-r';
     var ln = document.createElement('nav'); ln.className = 'sub-links'; ln.setAttribute('aria-label', 'More');
-    [['Health days', 'health-days.html'], ['Subject-wise MCQs', 'subject-practice.html'], ['About', 'about.html']].forEach(function(x){ var a = document.createElement('a'); a.href = x[1]; a.textContent = x[0]; if(location.pathname.slice(-x[1].length) === x[1]) a.setAttribute('aria-current', 'page'); ln.appendChild(a); });
+    [['News', 'news.html'], ['Health days', 'health-days.html'], ['Subject-wise MCQs', 'subject-practice.html'], ['About', 'about.html']].forEach(function(x){ var a = document.createElement('a'); a.href = x[1]; a.textContent = x[0]; if(location.pathname.slice(-x[1].length) === x[1]) a.setAttribute('aria-current', 'page'); ln.appendChild(a); });
     var f = document.createElement('form'); f.className = 'sub-search'; f.setAttribute('role', 'search'); f.action = 'search.html'; f.method = 'get';
     var i = document.createElement('input'); i.type = 'search'; i.name = 'q'; i.maxLength = 80; i.placeholder = 'Search\u2026'; i.setAttribute('aria-label', 'Search the site'); i.autocomplete = 'off';
     var b = document.createElement('button'); b.type = 'submit'; b.textContent = 'Search';
@@ -2101,6 +2142,7 @@
     function sync(){
       var vis = {};
       Array.prototype.forEach.call(document.querySelectorAll('nav.quick ul > li:not(.q-glow)'), function(li){ var a = li.querySelector('a'); if(a && !li.hidden && li.offsetParent !== null) vis[(a.getAttribute('href') || '').split('#')[0]] = true; });
+      Array.prototype.forEach.call(document.querySelectorAll('.sub-links a'), function(a){ if(a.offsetParent !== null) vis[(a.getAttribute('href') || '').split('#')[0]] = true; });
       Array.prototype.forEach.call(document.querySelectorAll('nav.main ul > li'), function(li){
         var a = li.querySelector('a'); if(!a) return;
         var h = (a.getAttribute('href') || '').split('#')[0];
@@ -2155,5 +2197,140 @@
     function closeIt(){ clearTimeout(tOpen); clearTimeout(tClose); tClose = setTimeout(function(){ if(isOpen() && wide()) tg.click(); }, 260); }
     tg.addEventListener('mouseenter', openIt); nav.addEventListener('mouseenter', function(){ clearTimeout(tClose); });
     tg.addEventListener('mouseleave', closeIt); nav.addEventListener('mouseleave', closeIt);
+  }catch(e){}
+})();
+
+/* run the header fit again once fonts and the page are fully loaded (pill widths change after the font arrives), so every pill that has room is shown */
+(function(){ try{ var go = function(){ try{ window.dispatchEvent(new Event('hl-fit')); }catch(e){} }; window.addEventListener('load', function(){ setTimeout(go, 150); setTimeout(go, 900); }); if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ setTimeout(go, 100); }); }catch(e){} })();
+
+
+/* PHONE: the Menu list is in one clear order (the top-bar pages, then the second-bar pages, then the rest), and the language button sits in a small row under the search bar */
+(function(){
+  'use strict';
+  try{
+    var mq = window.matchMedia && window.matchMedia('(max-width:999px)'); if(!mq || !mq.matches) return;
+    function go(){
+      var ul = document.querySelector('nav.main ul'), sb = document.getElementById('subBar'); if(!ul || !sb || ul.getAttribute('data-ordered')) return;
+      var ORDER = ['mock-tests.html', 'past-questions.html', 'pdf-tools.html', 'library.html', 'news.html#articles', 'news.html', 'health-days.html', 'subject-practice.html', 'about.html'];
+      if(!Array.prototype.some.call(ul.children, function(c){ var q = c.querySelector(':scope > a'); return q && q.getAttribute('href') === 'news.html#articles'; })){ var al = document.createElement('li'), aa = document.createElement('a'); aa.href = 'news.html#articles'; aa.textContent = 'Articles'; al.appendChild(aa); ul.appendChild(al); }
+      var items = Array.prototype.slice.call(ul.children), used = {}, out = [];
+      function key(li){ var a = li.querySelector('a'); return a ? (a.getAttribute('href') || '') : ''; }
+      ORDER.forEach(function(k){ items.forEach(function(li){ if(!used[items.indexOf(li)] && key(li) === k){ used[items.indexOf(li)] = 1; out.push(li); } }); });
+      var rest = items.filter(function(li, i){ return !used[i] && !li.classList.contains('lang-li'); });
+      var home = rest.filter(function(li){ return /^index\.html$/.test(key(li)); }); rest = rest.filter(function(li){ return home.indexOf(li) < 0; });
+      var all = home.concat(out, rest); all.forEach(function(li){ li.classList.remove('mn-dup'); ul.appendChild(li); });
+      if(out.length){ out[0].classList.add('mn-first'); }
+      if(rest.length){ rest[0].classList.add('mn-more-first'); }
+      ul.setAttribute('data-ordered', '1');
+    }
+    function lang(){
+      var b = document.getElementById('langBtn'), sb = document.getElementById('subBar'); if(!b || !sb) return false;
+      var row = document.getElementById('subM'); if(!row){ row = document.createElement('div'); row.id = 'subM'; row.className = 'sub-m'; sb.querySelector('.subwrap').appendChild(row); }
+      if(b.parentNode !== row) row.appendChild(b); var li = document.querySelector('nav.main li.lang-li'); if(li) li.hidden = true; return true;
+    }
+    [300, 900, 2000].forEach(function(ms){ setTimeout(function(){ go(); lang(); }, ms); });
+  }catch(e){}
+})();
+
+
+/* MENU PANEL (wide screens): the same look as the drop-downs: white panel, a colour tile on each row, the whole row fills with its colour when you point at it */
+(function(){
+  'use strict';
+  try{
+    var PAL = ['#0F766E', '#1D4ED8', '#4338CA', '#0369A1', '#6D28D9', '#15803D', '#0E7490', '#B45309'];
+    function paint(){
+      var nav = document.getElementById('menu'); if(!nav) return; var ul = nav.querySelector('ul'); if(!ul) return;
+      if(!nav.querySelector('.mp-head')){ var h = document.createElement('div'); h.className = 'mp-head'; var s1 = document.createElement('span'); s1.textContent = 'Menu'; var s2 = document.createElement('small'); s2.textContent = 'All the other pages'; h.appendChild(s1); h.appendChild(s2); nav.insertBefore(h, ul); }
+      var i = 0; Array.prototype.forEach.call(ul.children, function(li){
+        var a = li.querySelector(':scope > a'); if(!a || li.classList.contains('mn-dup') || li.classList.contains('lang-li')) return;
+        a.setAttribute('data-t', (a.textContent.trim().charAt(0) || '•').toUpperCase()); a.style.setProperty('--c', PAL[i % PAL.length]); i++;
+      });
+    }
+    [200, 900, 2000].forEach(function(ms){ setTimeout(paint, ms); }); window.addEventListener('hl-fit', function(){ setTimeout(paint, 200); });
+  }catch(e){}
+})();
+
+
+/* SECOND-BAR drop-downs: News, Health days, Subject-wise MCQs and About open their own list when you point at them (same look as the top bar) */
+(function(){
+  'use strict';
+  try{
+    var M = window.HLMega_; if(!M || !window.matchMedia || !window.matchMedia('(min-width:761px)').matches) return;
+    var KEYS = { pho: 'pho', ha: 'ha', sn: 'sn', ahw: 'ahw', anm: 'anm', hal: 'ha_license', bph: 'bph_license' };
+    var S = {
+      'news.html': M.SPECS['news.html'],
+      'health-days.html': { title: 'Health days', all: 'health-days.html', load: function(){ return { kind: 'groups', groups: [{ name: 'Health days', items: [{ t: 'All health days', href: 'health-days.html' }, { t: 'Public holidays', href: 'public-holidays.html' }, { t: 'Question of the day', href: 'question-of-the-day.html' }, { t: 'Health dictionary', href: 'dictionary.html' }] }] }; } },
+      'subject-practice.html': { title: 'Subject-wise MCQs', all: 'subject-practice.html', load: function(){ return { kind: 'tiles', items: M.EX.map(function(x, i){ return { t: x[2], tile: x[1], href: M.APP + '?go=exam&exam=' + (KEYS[x[0]] || x[0]), c: M.PAL[i % M.PAL.length] }; }) }; } },
+      'about.html': { title: 'About', all: 'about.html', load: function(){ return { kind: 'groups', groups: [{ name: 'About Health Loksewa', items: [{ t: 'What Health Loksewa is', href: 'about.html' }, { t: 'Features', href: 'about.html#abf-h' }, { t: 'Try 20 sample questions', href: 'about.html#sample' }, { t: 'Study packs', href: 'products.html' }, { t: 'FAQs', href: 'faqs.html' }, { t: 'Contact', href: 'about.html#contact' }] }] }; } }
+    };
+    function go(){
+      Array.prototype.forEach.call(document.querySelectorAll('.sub-links > a'), function(a){
+        if(a.parentNode.classList.contains('sl')) return; var h = (a.getAttribute('href') || '').split('#')[0], sp = S[h]; if(!sp) return;
+        var w = document.createElement('div'); w.className = 'sl'; a.parentNode.insertBefore(w, a); w.appendChild(a); M.attach(w, sp, true);
+      });
+    }
+    go(); setTimeout(go, 600);
+  }catch(e){}
+})();
+
+/* Footer details: name, short text, phone, PAN, address (left block) and Gmail (right side of the text-size row). All set in Admin > Contact details. */
+(function(){
+  try{
+    var foot = document.querySelector('footer'); if(!foot || !window.HLSite || !window.HLSite.SITE || !window.HLSite.SITE.api) return;
+    var brand = foot.querySelector('.fcols > div:first-child'), box = foot.querySelector('.textsize');
+    function mk(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
+    function draw(s){
+      s = s || {};
+      var okMail = function(v){ v = String(v || '').trim(); return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(v) ? v : ''; };
+      if(brand){
+        var nm = (typeof s.site_name === 'string') ? s.site_name.trim() : 'Health Loksewa Hub';
+        var ab = String(s.site_about || '').trim().slice(0, 300) || "Study smarter for Nepal's health Loksewa exams.";
+        while(brand.firstChild) brand.removeChild(brand.firstChild);
+        brand.classList.add('fbrand');
+        if(nm){ var st = mk('strong', 'fb-name', nm); brand.appendChild(st); }
+        brand.appendChild(mk('p', 'fb-about', ab));
+        var ul = mk('ul', 'fb-list');
+        function row(k, v, href){ v = String(v || '').trim().slice(0, 200); if(!v) return; var li = mk('li'); li.appendChild(mk('span', 'fb-k', k)); if(href){ var a = mk('a', null, v); a.href = href; li.appendChild(a); } else li.appendChild(mk('b', null, v)); ul.appendChild(li); }
+        row('Website', 'healthloksewa.com', 'https://healthloksewa.com');
+        var ph = String(s.contact_phone || '').trim(); row('Contact', ph, /^[0-9+\-\s()]{5,20}$/.test(ph) ? 'tel:' + ph.replace(/[^0-9+]/g, '') : '');
+        var mail0 = okMail(s.contact_email); if(mail0) row('Email', mail0, 'mailto:' + mail0);
+        row('PAN', s.pan_number); row('Address', s.site_address);
+        brand.appendChild(ul);
+      }
+      var mail = okMail(s.contact_email);
+      var ad = document.getElementById('aboutDetails');
+      if(ad){
+        while(ad.firstChild) ad.removeChild(ad.firstChild);
+        [['Email', mail, mail ? 'mailto:' + mail : ''], ['Contact', String(s.contact_phone || '').trim(), /^[0-9+\-\s()]{5,20}$/.test(String(s.contact_phone || '').trim()) ? 'tel:' + String(s.contact_phone).replace(/[^0-9+]/g, '') : ''], ['PAN', String(s.pan_number || '').trim(), ''], ['Address', String(s.site_address || '').trim(), '']].forEach(function(r){
+          if(!r[1]) return; var li = mk('li'); li.appendChild(mk('span', 'fb-k', r[0])); if(r[2]){ var a = mk('a', null, r[1].slice(0, 200)); a.href = r[2]; li.appendChild(a); } else li.appendChild(mk('b', null, r[1].slice(0, 200))); ad.appendChild(li);
+        });
+      }
+      var old = foot.querySelector('.ts-mail'); if(old) old.parentNode.removeChild(old);
+      if(box && mail){ var a2 = mk('a', 'ts-mail', mail); a2.href = 'mailto:' + mail; a2.setAttribute('aria-label', 'Email us: ' + mail); box.appendChild(a2); }
+    }
+    draw(null);
+    fetch(window.HLSite.SITE.api + '?action=appSettings').then(function(r){ return r.json(); }).then(function(d){ if(d && d.settings) draw(d.settings); }).catch(function(){});
+  }catch(e){}
+})();
+
+/* Admin preview: a section that students do not see because it is empty is shown to the signed-in owner, with a tag, so the owner always sees the whole page. Students never see it. */
+(function(){
+  try{
+    var MAP = [['featured', 'Study materials', 'Add a document in Admin > Library.'], ['latest', 'Latest documents', 'Add a document in Admin > Library.'], ['news', 'News', 'Add news in Admin > Website > News.'], ['testimonials', 'Student words', 'Add a row in Admin > Website > Student words (Permission = Yes).'], ['people', 'People cards', 'Add a row in Admin > Website > People cards (Permission = Yes).'], ['abGallery', 'Gallery', 'Add pictures in Admin > Website.']];
+    var done = false;
+    function run(){
+      if(done) return; done = true;
+      MAP.forEach(function(m){
+        var sec = document.getElementById(m[0]); if(!sec || !sec.hidden || sec.getAttribute('data-pv')) return;
+        sec.hidden = false; sec.setAttribute('data-pv', '1'); sec.classList.add('adm-pv');
+        var tag = document.createElement('div'); tag.className = 'adm-pv-tag'; tag.setAttribute('role', 'note');
+        var b = document.createElement('b'); b.textContent = 'Admin preview: ' + m[1] + ' is empty'; tag.appendChild(b);
+        tag.appendChild(document.createTextNode('. Students do not see this section. ' + m[2] + ' '));
+        var a = document.createElement('a'); a.href = 'admin.html'; a.textContent = 'Open Admin'; tag.appendChild(a);
+        var host = sec.querySelector('.wrap') || sec; host.insertBefore(tag, host.firstChild);
+      });
+    }
+    function start(){ if(window.HL_ADMIN_) setTimeout(run, 4500); }
+    window.addEventListener('hl-admin', start); start();
   }catch(e){}
 })();

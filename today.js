@@ -53,7 +53,7 @@
   var $ = function(id){ return document.getElementById(id); };
   /* each value is written to the Home boxes AND to the chips in the second header bar (wide screens), whichever exist */
   function Multi(ids){ var o = {}; Object.defineProperty(o, 'textContent', { set: function(v){ ids.forEach(function(i){ var e = $(i); if(e) e.textContent = v; }); } }); Object.defineProperty(o, 'title', { set: function(v){ ids.forEach(function(i){ var e = $(i); if(e) e.title = v; }); } }); return o; }
-  var elNe = Multi(['tsNe', 'tsNe2']), elAd = { _v: '', set textContent(v){ this._v = v; Multi(['tsAd', 'tsAd2']).textContent = v; }, get textContent(){ return this._v; } }, elClock = Multi(['tsClock', 'tsClock2']), elHdT = Multi(['tsHdTitle', 'tsHdTitle2']), elHdS = Multi(['tsHdSub', 'tsHdSub2']), elSpent = Multi(['tsSpent', 'tsSpent2']), elVisit = Multi(['tsVisit', 'tsVisit2']);
+  var elNe = Multi(['tsNe', 'tsNe2']), elAd = { _v: '', set textContent(v){ this._v = v; Multi(['tsAd', 'tsAd2']).textContent = v; }, get textContent(){ return this._v; } }, elClock = Multi(['tsClock', 'tsClock2']), elHdT = Multi(['tsHdTitle', 'tsHdTitle2']), elHdS = Multi(['tsHdSub', 'tsHdSub2']), elSpent = Multi(['tsSpent', 'tsSpent2', 'tsSpent3']), elVisit = Multi(['tsVisit', 'tsVisit2']);
   /* chips in the second header bar */
   (function mount(tries){
     var bar = document.getElementById('subBar');
@@ -71,7 +71,6 @@
     mid.appendChild(chip('div', 'sm-date', 'd', 'Today', 'tsNe2', 'tsAd2'));
     mid.appendChild(chip('div', 'sm-time', 'c', 'Nepal time', 'tsClock2'));
     mid.appendChild(chip('a', 'sm-hd', 'h', 'Health day', 'tsHdTitle2', 'tsHdSub2', 'health-days.html'));
-    mid.appendChild(chip('div', 'sm-here', 't', 'Time here', 'tsSpent2'));
     var wrap = bar.querySelector('.subwrap') || bar, r = wrap.querySelector('.sub-r');
     wrap.insertBefore(mid, r || null);
     document.getElementById('tsNe2').lang = 'ne'; document.getElementById('tsHdTitle2').textContent = 'Calendar'; document.getElementById('tsHdSub2').textContent = 'All health days';
