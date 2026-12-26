@@ -594,13 +594,15 @@
     field('lbType', 'Is it included in Premium, or paid separately?', sel(['Included in Premium', 'Paid separately (extra payment, even for Premium students)'])); var tyw = f.lbType.parentNode; tyw.hidden = true;
     var of = el('input'); of.type = 'text'; of.maxLength = 12; of.placeholder = 'Optional. Discount price, for example 150'; var ofw = field('lbOffer', 'Discount price (Rs, optional)', of).parentNode; ofw.hidden = true;
     var oe = el('input'); oe.type = 'date'; var oew = field('lbOfferEnd', 'Discount ends on (optional)', oe).parentNode; oew.hidden = true;
+    field('lbDays', 'How long can a student use it after paying?', sel(['For life', '30 days', '3 months (90 days)', '6 months (180 days)', '1 year (365 days)'])); var daw = f.lbDays.parentNode; daw.hidden = true;
     var tyHelp = el('p', 'adm-help', 'Included in Premium: students with Premium open it. Paid separately: it shows in orange, and even Premium students pay for this one. After a student pays you, open the Google Sheet tab "Doc Unlocks" and add a row: the student\u2019s email and the exact document title (or ALL). The tab is created the first time a student taps an extra-fee document.'); tyHelp.hidden = true; tyw.appendChild(tyHelp);
     field('lbDl', 'Can students download it?', sel(['No', 'Yes']));
     var nt = el('input'); nt.type = 'text'; nt.maxLength = 300; nt.placeholder = 'One short line (optional)'; field('lbNote', 'Short note (optional)', nt);
     var msg = el('p', 'adm-msg bad'); msg.hidden = true; form.appendChild(msg);
     var go = el('button', 'btn btn-primary', 'Save to the Library'); go.type = 'submit'; form.appendChild(go);
     f.lbShelf.addEventListener('change', function(){ scw.hidden = f.lbShelf.value.indexOf('Second Paper: notes') !== 0; ppw.hidden = f.lbShelf.value !== 'Past papers'; });
-    f.lbAccess.addEventListener('change', function(){ var pp = f.lbAccess.value !== 'Premium'; prw.hidden = pp; tyw.hidden = pp; ofw.hidden = pp; oew.hidden = pp; tyHelp.hidden = pp; });
+    var syncType = function(){ var pp = f.lbAccess.value !== 'Premium', sep = !pp && f.lbType.value.indexOf('Paid') === 0; prw.hidden = pp; tyw.hidden = pp; ofw.hidden = pp; oew.hidden = pp; tyHelp.hidden = pp; daw.hidden = !sep; };
+    f.lbAccess.addEventListener('change', syncType); f.lbType.addEventListener('change', syncType);
     form.addEventListener('submit', function(e){
       e.preventDefault(); msg.hidden = true;
       var shelf = LIB_SHELVES.filter(function(x){ return x[0] === f.lbShelf.value; })[0], exam = f.lbExam.value === '+ Create a new category' ? f.lbNewCat.value.trim().replace(/[,;]/g, ' ') : f.lbExam.value, isNewCat = f.lbExam.value === '+ Create a new category', title = f.lbTitle.value.trim(), link = f.lbLink.value.trim();
@@ -609,7 +611,7 @@
       if(f.lbAccess.value === 'Premium' && !/^\d{1,6}$/.test(f.lbPrice.value.trim())){ msg.textContent = 'For Premium, type the price as a number, for example 199.'; msg.hidden = false; return; }
       var offV = f.lbOffer.value.trim(); if(f.lbAccess.value === 'Premium' && offV && (!/^\d{1,6}$/.test(offV) || parseInt(offV, 10) >= parseInt(f.lbPrice.value, 10))){ msg.textContent = 'The discount price must be a number smaller than the price.'; msg.hidden = false; return; }
       go.disabled = true; go.textContent = 'Saving…';
-      var vals = { Extra: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? 'Yes' : 'No'), OfferPrice: (f.lbAccess.value === 'Premium' ? offV : ''), OfferEnd: (f.lbAccess.value === 'Premium' ? f.lbOfferEnd.value : ''), Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: f.lbNote.value.trim(), Order: '1', Visible: 'Yes', Access: f.lbAccess.value, Price: f.lbAccess.value === 'Premium' ? f.lbPrice.value.trim() : '', Paper: (f.lbShelf.value === 'Past papers' ? f.lbPaper.value : ''), Download: f.lbDl.value, Exam: (exam === 'All exams (general)' ? 'All' : (LIB_EXAMS.indexOf(exam) !== -1 ? exam : '')), Post: exam, Topic: f.lbSec.value.trim() };
+      var vals = { AccessDays: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? (String(f.lbDays.value).match(/\((\d+) days\)/) || String(f.lbDays.value).match(/^(\d+) days/) || [0, ''])[1] : ''), Extra: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? 'Yes' : 'No'), OfferPrice: (f.lbAccess.value === 'Premium' ? offV : ''), OfferEnd: (f.lbAccess.value === 'Premium' ? f.lbOfferEnd.value : ''), Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: f.lbNote.value.trim(), Order: '1', Visible: 'Yes', Access: f.lbAccess.value, Price: f.lbAccess.value === 'Premium' ? f.lbPrice.value.trim() : '', Paper: (f.lbShelf.value === 'Past papers' ? f.lbPaper.value : ''), Download: f.lbDl.value, Exam: (exam === 'All exams (general)' ? 'All' : (LIB_EXAMS.indexOf(exam) !== -1 ? exam : '')), Post: exam, Topic: f.lbSec.value.trim() };
       if(shelf[1] !== 'Site Documents'){ vals.Section = f.lbSec.value.trim() || 'Second Paper'; vals.Group = ''; }
       api({ action: 'adminContentRead', tab: shelf[1] }).then(function(d){
         if(!d || !d.ok){ throw new Error(errorText(d)); }
@@ -625,6 +627,7 @@
         .then(function(){ go.disabled = false; go.textContent = 'Save to the Library'; });
     });
     box.appendChild(form);
+    if(ROLE !== 'editor') buildGrant(box);
     var ch = el('h4', null, 'Library categories (the buttons students see)'); ch.style.marginTop = '22px'; box.appendChild(ch);
     box.appendChild(el('p', 'adm-help', 'Green = the 7 exams (always there). Orange = your own categories: add a name or press the cross to remove it. Students see the change in a few seconds, on the website and in the app.'));
     var cm = el('div'); cm.id = 'admCatMgr'; box.appendChild(cm); if(ROLE !== 'editor') drawCatManager(cm);
@@ -650,7 +653,7 @@
     api({ action: 'adminContentRead', tab: 'Site Documents' }).then(function(d){
       clear(out); btn.disabled = false;
       if(!d || !d.ok){ out.appendChild(el('p', 'adm-empty bad', errorText(d))); return; }
-      var rows = d.rows || [], issues = [], hidden = 0, shown = 0, byLink = {}, byTitle = {};
+      var rows = d.rows || [], issues = [], hidden = 0, shown = 0, byLink = {}, byTitle = {}, sepTitles = {};
       var idOf = function(u){ var m = String(u || '').match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{15,80})/); return m ? m[1] : String(u || '').trim().toLowerCase(); };
       rows.forEach(function(r){
         var v = r.values || {}, n = r.row, t = String(v.Title || '').trim() || '(no title)', link = String(v.Link || '').trim();
@@ -663,7 +666,15 @@
         var tk = (t + '|' + String(v.Group || '') + '|' + String(v.Section || '')).toLowerCase(); if(byTitle[tk] && byTitle[tk] !== n) add('warn', 'Same title, exam and shelf as row ' + byTitle[tk] + '.', 'Change one title, or delete the repeat.'); else byTitle[tk] = n;
         if(!String(v.Section || '').trim()) add('warn', 'No shelf (Section). It will be listed under "Library".', 'Choose a shelf such as Syllabus, Notes or Past papers.');
         if(!String(v.Group || '').trim() && !String(v.Exam || '').trim()) add('warn', 'No exam or category. It shows only under "Others".', 'Choose the exam, or "All exams (general)".');
-        if(/^(premium|paid)$/i.test(String(v.Access || '').trim()) && !/^\d{1,6}$/.test(String(v.Price || '').trim())) add('bad', 'Premium but no price. Students will not know what to pay.', 'Type the price in Rs, for example 199.');
+        if(/^(premium|paid)$/i.test(String(v.Access || '').trim()) && !/^(yes|y|true|1)$/i.test(String(v.Extra || '').trim()) && !/^\d{1,6}$/.test(String(v.Price || '').trim())) add('bad', 'Premium but no price. Students will not know what to pay.', 'Type the price in Rs, for example 199.');
+        var isPrem = /^(premium|paid)$/i.test(String(v.Access || '').trim()), isSep = /^(yes|y|true|1)$/i.test(String(v.Extra || '').trim());
+        var pn = parseFloat(String(v.Price || '').replace(/[^\d.]/g, '')), on = parseFloat(String(v.OfferPrice || '').replace(/[^\d.]/g, ''));
+        if(isSep && !isPrem) add('bad', 'Marked "Paid separately" but the access is not Premium.', 'Open it and choose Premium, or set it to "Included in Premium".');
+        if(isSep && !(pn > 0)) add('bad', 'Paid separately but no price. Nobody can be asked to pay.', 'Type the price in Rs.');
+        if(isPrem && on > 0 && !(on < pn)) add('bad', 'The offer price is not smaller than the price.', 'Make the offer price smaller, or clear it.');
+        if(on > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(v.OfferEnd || '').trim()) && String(v.OfferEnd).trim() < new Date(Date.now() + 5.75 * 3600e3).toISOString().slice(0, 10)) add('info', 'The offer has ended (' + String(v.OfferEnd).trim() + '). Students see the full price.', 'Clear the offer, or set a new end date.');
+        if(on > 0 && !String(v.OfferEnd || '').trim()) add('info', 'The offer has no end date, so it never stops.', 'Add an end date if the offer is only for some days.');
+        if(isSep) sepTitles[t.toLowerCase()] = 1;
         if(!String(v.Date || '').trim()) add('info', 'No date. It will not appear in "Newest study materials".', 'Add the date (year-month-day).');
         shown++;
       });
@@ -677,7 +688,28 @@
         m.appendChild(el('p', 'adm-help', x.text + ' ' + x.fix)); it.appendChild(m); out.appendChild(it);
       });
       if(issues.length > 80) out.appendChild(el('p', 'adm-help', 'Showing the first 80. Fix these and check again.'));
+      if(ROLE !== 'editor') unlockCheck(out, rows);
     }).catch(function(){ clear(out); btn.disabled = false; out.appendChild(el('p', 'adm-empty bad', 'Could not check. Please try again.')); });
+  }
+  /* Student access check (owner only): looks at "Give a student access" and tells you which entries point to a document that is gone, or have ended. Read only. */
+  function unlockCheck(out, docRows){
+    api({ action: 'adminContentRead', tab: 'Doc Unlocks' }).then(function(d){
+      if(!d || !d.ok) return;
+      var today = new Date(Date.now() + 5.75 * 3600e3).toISOString().slice(0, 10), list = d.rows || [], titles = {}, fids = {};
+      docRows.forEach(function(r){ var v = r.values || {}; titles[String(v.Title || '').trim().toLowerCase()] = 1; var m = String(v.Link || '').match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{15,80})/); if(m) fids[m[1]] = 1; });
+      var gone = [], ended = 0, active = 0;
+      list.forEach(function(r){
+        var v = r.values || {}, doc = String(v.Document || '').trim(), ex = String(v.Expires || '').trim();
+        if(ex && ex < today){ ended++; return; }
+        active++;
+        if(doc && doc.toUpperCase() !== 'ALL' && !titles[doc.toLowerCase()] && !(v.FileId && fids[String(v.FileId).trim()])) gone.push({ row: r.row, email: String(v.Email || ''), doc: doc });
+      });
+      var it = el('article', 'adm-item'), m = el('div', 'adm-main');
+      m.appendChild(el('h4', null, 'Student access: ' + active + ' active, ' + ended + ' ended' + (gone.length ? ', ' + gone.length + ' to fix' : '') + '.'));
+      if(!gone.length) m.appendChild(el('p', 'adm-help', 'Good. Every active access points to a document that is in the Library.'));
+      gone.slice(0, 40).forEach(function(g){ m.appendChild(el('p', 'adm-help', 'Fix: ' + g.email + ' has access to \u201c' + g.doc.slice(0, 70) + '\u201d, but no document has this title now. Remove it and give access again.')); });
+      it.appendChild(m); out.appendChild(it);
+    }, function(){});
   }
   /* Drive sharing check: asks the server (25 documents at a time) whether each Google Drive link can be opened by students. Read only. */
   function driveCheck(out, btn){
@@ -861,6 +893,58 @@
         return true;
       });
     });
+  }
+  /* v138: "Give a student access" (paid separately) with a time limit, and the list of who has access, with Remove */
+  function today10(){ return new Date().toISOString().slice(0, 10); }
+  function addDays10(n){ var d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+  function buildGrant(box){
+    var g = el('div', 'adm-grant'); g.style.marginTop = '22px'; g.appendChild(el('h4', null, 'Give a student access (paid separately)'));
+    g.appendChild(el('p', 'adm-help', 'When a student paid you for a "Paid separately" document, type the email the student uses in the app, choose the document and for how long. Access stops by itself on the last day. To take it back, press Remove in the list below.'));
+    var form = el('div', 'adm-form'), mk = function(label, node){ var w = el('label', null, label); w.appendChild(node); form.appendChild(w); return node; };
+    var em = el('input'); em.type = 'email'; em.maxLength = 120; em.placeholder = 'student@gmail.com'; mk('Student email', em);
+    var ds = el('select'); mk('Which document?', ds);
+    var pd = el('select'); [['doc', 'The time set for that document'], ['30', '30 days'], ['90', '3 months (90 days)'], ['180', '6 months (180 days)'], ['365', '1 year (365 days)'], ['0', 'For life']].forEach(function(o){ var op = el('option', null, o[1]); op.value = o[0]; pd.appendChild(op); }); mk('For how long?', pd);
+    var nt = el('input'); nt.type = 'text'; nt.maxLength = 120; nt.placeholder = 'Optional, for example: paid by eSewa on 26 Dec'; mk('Note (optional)', nt);
+    var msg = el('p', 'adm-msg bad'); msg.hidden = true; var go = el('button', 'btn btn-primary', 'Give access'); go.type = 'button';
+    g.appendChild(form); g.appendChild(msg); g.appendChild(go);
+    var listBox = el('div'); listBox.style.marginTop = '12px'; g.appendChild(listBox); box.appendChild(g);
+    var days = {}, fids = {};
+    function fillDocs(){
+      api({ action: 'adminContentRead', tab: 'Site Documents' }).then(function(d){
+        clear(ds); var o0 = el('option', null, 'All paid-separately documents'); o0.value = 'ALL'; ds.appendChild(o0);
+        ((d && d.rows) || []).forEach(function(r){ var v = r.values || {}; if(/^(yes|true|1)$/i.test(String(v.Extra || '')) && /premium/i.test(String(v.Access || ''))){ var op = el('option', null, String(v.Title || '').slice(0, 90)); op.value = String(v.Title || ''); ds.appendChild(op); days[String(v.Title || '')] = parseInt(v.AccessDays, 10) || 0; var fm = String(v.Link || '').match(/\/d\/([A-Za-z0-9_-]{15,80})|[?&]id=([A-Za-z0-9_-]{15,80})/); fids[String(v.Title || '')] = fm ? (fm[1] || fm[2]) : ''; } });
+      });
+    }
+    function drawList(){
+      api({ action: 'adminContentRead', tab: 'Doc Unlocks' }).then(function(d){
+        clear(listBox); var rows = (d && d.rows) || []; listBox.appendChild(el('h4', null, 'Students who have access (' + rows.length + ')'));
+        if(!rows.length){ listBox.appendChild(el('p', 'adm-help', 'No one yet.')); return; }
+        var t = today10();
+        rows.slice().reverse().slice(0, 60).forEach(function(r){
+          var v = r.values || {}, ex = String(v.Expires || '').slice(0, 10), done = ex && ex < t, it = el('article', 'adm-item'), m = el('div', 'adm-main');
+          m.appendChild(el('h4', null, String(v.Email || '')));
+          m.appendChild(el('p', 'adm-help', (String(v.Document || '') === 'ALL' ? 'All paid-separately documents' : String(v.Document || '')) + ' \u00B7 ' + (ex ? (done ? 'ended ' + ex : 'until ' + ex) : 'for life') + (v.Note ? ' \u00B7 ' + v.Note : '')));
+          it.appendChild(m); var side = el('div', 'adm-side'), rm = el('button', 'btn btn-ghost btn-sm adm-del', 'Remove'); rm.type = 'button';
+          rm.addEventListener('click', function(){ if(!window.confirm('Remove this access? The student can no longer open the document.')) return; rm.disabled = true; api({ action: 'adminContentDelete', tab: 'Doc Unlocks', row: r.row, original: r.values }).then(function(x){ if(x && x.ok){ toast('Removed.'); drawList(); } else { toast(errorText(x), true); rm.disabled = false; } }); });
+          side.appendChild(rm); it.appendChild(side); listBox.appendChild(it);
+        });
+      });
+    }
+    go.addEventListener('click', function(){
+      msg.hidden = true; var email = em.value.trim().toLowerCase();
+      if(!/^[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,190}\.[a-z]{2,}$/.test(email)){ msg.textContent = 'Please type the student\u2019s email correctly.'; msg.hidden = false; return; }
+      var n = pd.value === 'doc' ? (days[ds.value] || 0) : parseInt(pd.value, 10) || 0;
+      go.disabled = true; go.textContent = 'Saving…';
+      api({ action: 'adminContentRead', tab: 'Doc Unlocks' }).then(function(d){
+        if(!d || !d.ok) throw new Error(errorText(d));
+        var vals = { Email: email, Document: ds.value, Starts: today10(), Expires: n ? addDays10(n) : '', Note: nt.value.trim(), FileId: (ds.value === 'ALL' ? '' : (fids[ds.value] || '')) }, values = {};
+        (d.headers || []).forEach(function(h){ var k = Object.keys(vals).filter(function(x){ return x.toLowerCase() === String(h).toLowerCase(); })[0]; values[h] = k ? vals[k] : ''; });
+        return api({ action: 'adminContentSave', tab: 'Doc Unlocks', row: null, values: values });
+      }).then(function(d){ if(d && d.ok){ toast('Access given.'); em.value = ''; nt.value = ''; drawList(); } else { msg.textContent = errorText(d); msg.hidden = false; } })
+        .catch(function(e){ msg.textContent = String(e && e.message || 'Could not save. Please try again.').slice(0, 200); msg.hidden = false; })
+        .then(function(){ go.disabled = false; go.textContent = 'Give access'; });
+    });
+    fillDocs(); drawList();
   }
   function askDelete(r, title){
     var body = el('div'); body.appendChild(el('p', null, 'Delete this item? It is removed from the Sheet and from the website.'));

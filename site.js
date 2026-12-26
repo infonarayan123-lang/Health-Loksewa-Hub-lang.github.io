@@ -235,7 +235,27 @@
     });
     box.appendChild(btn); return box;
   }
+  /* v138: a "Copy link" button that copies a direct link to this exact page (or document). Same look everywhere. */
+  function copyText(text, done){
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallbackCopy(text)); }); return; }
+    }catch(e){}
+    done(fallbackCopy(text));
+  }
+  function fallbackCopy(text){ try{ var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta); return !!ok; }catch(e){ return false; } }
+  function docLink(fid){ try{ return new URL('library.html?doc=' + encodeURIComponent(fid), location.href).toString(); }catch(e){ return location.origin + '/library.html?doc=' + encodeURIComponent(fid); } }
+  function copyBtn(getUrl, cls, label){
+    var b = el('button', cls || 'copylink'); b.type = 'button'; b.appendChild(svgIcon(SH_LINK)); var t = el('span', null, label || 'Copy link'); b.appendChild(t); b.setAttribute('aria-label', 'Copy a direct link');
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var u = getUrl(); copyText(u, function(ok){ t.textContent = ok ? 'Link copied' : 'Press and hold the address bar to copy'; setTimeout(function(){ t.textContent = label || 'Copy link'; }, 2500); }); });
+    return b;
+  }
+  function pageUrl(){ try{ if(window.HLPageUrl) return window.HLPageUrl(); var u = new URL(location.href); u.hash = ''; ['signin', 'go'].forEach(function(k){ u.searchParams.delete(k); }); return u.toString(); }catch(e){ return location.href; } }
+  (function(){
+    var h = document.getElementById('h1'); if(!h || /admin|dashboard|404/.test(location.pathname)) return; if(document.querySelector('.pagecopy')) return;
+    var w = el('div', 'pagecopy'); w.appendChild(copyBtn(pageUrl, 'copylink', 'Copy link to this page')); h.parentNode.insertBefore(w, h.nextSibling);
+  })();
   window.HLSite_ = window.HLSite_ || {};
+  window.HLSite_.copyBtn = copyBtn; window.HLSite_.docLink = docLink;
   window.HLSite_.shareRow = shareRow;
   window.HLSite_.docRow = function(d, w){ return docRow(d, w); };
 
@@ -505,7 +525,7 @@
   function buildViewer(){
     if(viewer) return viewer;
     var root = el('div', 'dvw'); root.id = 'hlDocView'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Document viewer');
-    var bar = el('div', 'dvw-bar'), title = el('div', 'dvw-title', ''), close = el('button', 'dvw-x', 'Close'); close.type = 'button'; bar.appendChild(title); bar.appendChild(close);
+    var bar = el('div', 'dvw-bar'), title = el('div', 'dvw-title', ''), close = el('button', 'dvw-x', 'Close'); close.type = 'button'; bar.appendChild(title); var vcp = copyBtn(function(){ return docLink(VS.fid); }, 'dvw-x dvw-copy', 'Copy link'); bar.appendChild(vcp); bar.appendChild(close);
     var mk = function(label, cls, aria){ var b = el('button', 'dvw-b' + (cls ? ' ' + cls : ''), label); b.type = 'button'; if(aria) b.setAttribute('aria-label', aria); return b; };
     var tools = el('div', 'dvw-tools'); tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Reader features');
     var bSearch = mk('Search'), bText = mk('Text view'), zo = mk('\u2212', 'dvw-ic', 'Zoom out'), zv = el('span', 'dvw-zv', '100%'), zi = mk('+', 'dvw-ic', 'Zoom in'), bFit = mk('Fit width');
@@ -829,6 +849,7 @@
     if(bits.length) li.appendChild(el('span', 'dmeta', bits.join(' \u00B7 ')));
     if(d.note) li.appendChild(el('span', 'dnote', d.note));
     if(fid){ var ap = el('a', 'dapp', 'Open in the app'); ap.href = 'app/?go=library&doc=' + encodeURIComponent(fid); ap.setAttribute('aria-label', 'Open ' + d.title + ' in the app'); li.appendChild(ap); }
+    if(fid){ var cb = copyBtn(function(){ return docLink(fid); }, 'copylink copylink-sm', 'Copy link'); li.appendChild(cb); }
     return li;
   }
   var libList = document.getElementById('libList');

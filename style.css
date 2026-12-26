@@ -2350,3 +2350,16 @@ html,body{overflow-x:clip}
 .docitem.sepfee{box-shadow:inset 0 3px 0 #EA580C}.docitem.sepfee .dthumb::after{background:#EA580C}
 .docitem.sepfee .prempill{background:#EA580C;color:#fff;border-color:#EA580C}.docitem.sepfee .dprice strong{color:#C2410C}
 .docitem.isprem:not(.sepfee) .prempill{background:#0F766E;color:#fff;border-color:#0F766E}.docitem.isprem:not(.sepfee) .dprice strong{color:#0F766E}
+
+/* v138: Copy link buttons (page, document card, reader) */
+.pagecopy{margin:10px 0 0}
+.copylink{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.copylink .shico{display:inline-flex}.copylink svg{width:16px;height:16px}
+.copylink:hover,.copylink:focus-visible{border-color:var(--c-teal,#2DD4BF)}
+.docitem .copylink-sm{margin:8px 0 0 10px;padding:5px 12px;font-size:.8rem;border-color:var(--line,#CBD5E1);background:transparent;color:var(--ink,#0B1F3A)}
+.dvw-copy{display:inline-flex;align-items:center;gap:6px}.dvw-copy svg{width:15px;height:15px}
+
+/* v139: My separate purchases (dashboard) */
+.md-buy{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;border:1px solid var(--line,#CBD5E1);border-left:4px solid #EA580C;background:var(--panel,#fff);color:var(--ink,#0B1F3A)}
+.md-buy strong{overflow-wrap:anywhere}.md-buy .md-when{font-size:.88rem;color:#C2410C;font-weight:700}.md-buy.ended{border-left-color:#94A3B8;opacity:.8}.md-buy.ended .md-when{color:inherit}
+.md-buy .btn{align-self:flex-start}.md-buy .md-note{font-size:.82rem;opacity:.8}

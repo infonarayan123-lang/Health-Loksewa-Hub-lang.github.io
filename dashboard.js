@@ -112,12 +112,35 @@
     getJson('premiumFeatures').then(buildTable, function(){ fail($('mdPf'), 'Could not load this. Check your internet and try again.'); });
     getJson('pricingPlans').then(buildPlans, function(){ fail($('mdPlans'), 'Could not load this. Check your internet and try again.'); });
   }
+  /* v139: "My separate purchases": the documents this student paid for separately, with the days left. Hidden when there are none. */
+  var boughtFor = '';
+  function loadBuy(name){
+    if(boughtFor === name) return; boughtFor = name;
+    var sec = $('mdBuy'), box = $('mdBuyList'); if(!sec || !box || !API) return;
+    var ready = window.HLAuth && window.HLAuth.token ? Promise.resolve(window.HLAuth.token()) : Promise.resolve('');
+    ready.then(function(tok){
+      if(!tok) { boughtFor = ''; return; }
+      return getJson('myUnlocks&idToken=' + encodeURIComponent(tok)).then(function(r){
+        clear(box); var items = (r && r.items) || [];
+        if(!items.length){ sec.hidden = true; return; }
+        items.forEach(function(it){
+          var c = el('div', 'md-card md-buy' + (it.ended ? ' ended' : '')); c.appendChild(el('strong', null, clean(it.title)));
+          var when = it.ended ? 'Ended on ' + it.expires : (it.expires ? 'Until ' + it.expires + ' (' + it.daysLeft + (it.daysLeft === 1 ? ' day' : ' days') + ' left)' : 'For life');
+          c.appendChild(el('span', 'md-when', when));
+          if(it.fid && !it.ended){ var a = el('a', 'btn btn-ghost btn-sm', 'Open'); a.href = 'library.html?doc=' + encodeURIComponent(it.fid); c.appendChild(a); }
+          else if(it.ended){ c.appendChild(el('span', 'md-note', 'Contact us to renew.')); }
+          box.appendChild(c);
+        });
+        sec.hidden = false;
+      });
+    }).catch(function(){ boughtFor = ''; });
+  }
   function render(){
     var n = who(), out = $('mdOut'), inn = $('mdIn');
     if(n){
       $('mdName').textContent = n; out.hidden = true; inn.hidden = false;
       $('mdContinue').href = go('home'); $('mdPlanBtn').href = go('premium'); $('mdProgBtn').href = go('progress'); $('mdPremBtn').href = go('premium');
-      if(!$('mdGrid').firstChild) buildCards(); load();
+      if(!$('mdGrid').firstChild) buildCards(); load(); loadBuy(n);
     } else { inn.hidden = true; out.hidden = false; }
   }
   var sb = $('mdSignIn'); if(sb) sb.addEventListener('click', function(){ var b = $('siBtn'); if(b) b.click(); });
