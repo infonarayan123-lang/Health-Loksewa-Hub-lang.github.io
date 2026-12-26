@@ -3981,6 +3981,8 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
           <button class="profile-menu-item" id="menuAdminReports" style="display:none;"><span class="pm-icon"><i class="bi bi-shield-exclamation"></i></span> Reports (admin)</button>
           <button class="profile-menu-item" id="menuAdminSwitches" style="display:none;"><span class="pm-icon"><i class="bi bi-toggles"></i></span> Feature switches (admin)</button>
           <button class="profile-menu-item" id="menuAdminUsers" style="display:none;"><span class="pm-icon"><i class="bi bi-people"></i></span> Users &amp; Premium (admin)</button>
+          <button class="profile-menu-item" id="menuSupportUsers" style="display:none;"><span class="pm-icon"><i class="bi bi-people"></i></span> Student support: find a student</button>
+          <button class="profile-menu-item" id="menuSupportEnding" style="display:none;"><span class="pm-icon"><i class="bi bi-hourglass-bottom"></i></span> Student support: Premium ending soon</button>
           <button class="profile-menu-item" id="menuAdminImages" style="display:none;"><span class="pm-icon"><i class="bi bi-image"></i></span> Upload a picture (admin)</button>
           <button class="profile-menu-item" id="menuAdminNotify" style="display:none;"><span class="pm-icon"><i class="bi bi-megaphone"></i></span> Send notification (admin)</button>
           <button class="profile-menu-item" id="menuAdminCheck" style="display:none;"><span class="pm-icon"><i class="bi bi-heart-pulse"></i></span> Backend check (admin)</button>
@@ -7954,9 +7956,12 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
     <div style="padding:0 20px 16px;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
         <div class="section-title" id="docViewerTitle" style="margin:0;"></div>
-        <button class="calc-btn" id="docViewerBookmarkBtn" style="margin:0; width:auto; padding:6px 12px; font-size:16px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">🔖</button>
+        <div style="display:flex; gap:6px; flex:none;">
+          <button class="calc-btn" id="docViewerFullBtn" type="button" aria-label="Full screen" style="margin:0; width:auto; padding:6px 12px; font-size:16px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">⛶</button>
+          <button class="calc-btn" id="docViewerBookmarkBtn" style="margin:0; width:auto; padding:6px 12px; font-size:16px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">🔖</button>
+        </div>
       </div>
-      <div style="position:relative;">
+      <div id="docViewerWrap" style="position:relative;">
         <iframe id="docViewerFrame" style="width:100%; height:70vh; border:1px solid var(--line); border-radius:12px;"></iframe>
         <div id="docViewerShield" style="display:none; position:absolute; top:0; right:0; width:72px; height:58px; z-index:3; background:transparent;"></div>
       </div>
@@ -10567,7 +10572,7 @@ function showScreen(el){
   updateBottomNav(el);
   if(el === learnScreen) resetGlobalSearch();
   if(el === calculatorScreen) resetToolsSearch();
-  if(el === docViewerScreen) refreshDocViewerBookmarkBtn();
+  if(el === docViewerScreen){ refreshDocViewerBookmarkBtn(); try{ hlDocFull_(false); }catch(e){} }
   if(el === homeScreen){
     const activeTab = document.querySelector('.home-chart-tab.active');
     renderHomeChart(activeTab ? activeTab.dataset.mode : 'daily');
@@ -24869,7 +24874,20 @@ function checkForNotificationDeepLinkAndNavigate(){
     tournament: () => { showScreen(tournamentPostScreen); renderTournamentPosts(); },
     update: () => { showScreen(currentAffairsScreen); renderCurrentAffairs(); },
     handbook: () => { showScreen(studyResourcesScreen); },
-    library: () => { hlLibOpen_(); },
+    library: () => {
+      hlLibOpen_();
+      // a link from the website (?go=library&doc=<Drive file id>) also opens that document in the reader, once the Library list has arrived
+      const wantDoc = params.get('doc');
+      if(wantDoc && /^[A-Za-z0-9_-]{15,80}$/.test(wantDoc)){
+        let tries = 0;
+        const t = setInterval(() => {
+          tries++;
+          const d = (HL_LIB_.docs || []).find(x => x.fid === wantDoc);
+          if(d){ clearInterval(t); hlLibOpenDoc_(d, null); }
+          else if(tries > 40){ clearInterval(t); }
+        }, 250);
+      }
+    },
     // v763: the website's PDF tools page opens the PDF Tools list, or one tool (only an id that exists in the tool list is accepted)
     pdftools: () => { hlPdfInit_(); showScreen(pdfToolsScreen); },
     pdftool: () => { const id = (params.get('tool') || '').toLowerCase(); hlPdfInit_(); if(/^[a-z0-9]{2,12}$/.test(id) && Array.isArray(HL_PDF_TOOLS_) && HL_PDF_TOOLS_.some(t => t.id === id)){ hlPdfOpenTool_(id); } else { showScreen(pdfToolsScreen); } },
@@ -32556,6 +32574,14 @@ async function hlSpOpenPdfRow_(kind, row, title, backScreen){
   if(/drive\.google\.com/i.test(String(full.Link || '')) && await hlRdrOpen_(kind, full, title)) return;   // v767: the reader; anything else falls back to the old viewer below
   hlSpOpenPdf_(title, full.Link, backScreen);
 }
+function hlSpPdfGridCard_(p){   // a Drive PDF becomes a picture card; anything else keeps the old card
+  const href = hlSpUrl_(p.Link);
+  if(hlSpLocked_(p) || (href && p.Id && /drive\.google\.com/i.test(href))){
+    hlSp_.lockedPdfs = hlSp_.lockedPdfs || {}; hlSp_.lockedPdfs[p.Id] = p;
+    return hlGridCard_({ act: 'pdflock', attrs: { 'data-id': p.Id }, title: p.Title || 'PDF', sub: [hlSpLabel_('Unit', p.Unit), p.Topic].filter(Boolean).join(' \u00B7 ') || p.Description || '', premium: hlSpLocked_(p), spk: 'pdfs', spi: p.Id });
+  }
+  return hlSpPdfCard_(p);
+}
 function hlSpPdfCard_(p){
   const href = hlSpUrl_(p.Link), ctx = [hlSpLabel_('Unit', p.Unit), p.Topic].filter(Boolean).join(' · ');
   const inner = (ctx ? '<div class="ca-date">' + hlEsc(ctx) + '</div>' : '') + '<h4>' + hlEsc(p.Title || 'PDF') + '</h4>' + (p.Description ? '<p>' + hlEsc(p.Description) + '</p>' : '');
@@ -32571,7 +32597,7 @@ function hlSpRenderPdfs_(box){
   grp('', 'General');
   hlSp_.tree.forEach(sec => { const k = hlSpKey_(sec.name); if(k) grp(k, [hlSpLabel_('Section', sec.name), sec.title].filter(Boolean).join(' — ')); });
   pdfs.slice().sort((a, b) => hlSpCmp_(a.Order, b.Order)).forEach(p => { const k = hlSpKey_(p.Section); grp(k, k ? hlSpLabel_('Section', p.Section) : 'General').items.push(p); });
-  box.innerHTML = groups.filter(g => g.items.length).map(g => '<div class="sp-block-title">' + hlEsc(g.label) + '</div>' + g.items.map(hlSpPdfCard_).join('')).join('');
+  hlGridCss_(); box.innerHTML = groups.filter(g => g.items.length).map(g => '<div class="sp-block-title">' + hlEsc(g.label) + '</div><div class="hl-ggrid">' + g.items.map(hlSpPdfGridCard_).join('') + '</div>').join(''); hlSpThumbs_(box);
 }
 function hlSpRenderTopic_(){
   const c = hlSp_.ctx, d = hlSp_.data; if(!c || !d) return;
@@ -32985,7 +33011,7 @@ async function hlRdrOpen_(kind, row, title){
 // v777: LIBRARY in the app (same documents as the website Library). Whatever the owner adds to Admin > Site Documents shows here AND on the website.
 // Categories: the 7 exams (always) + the owner's extra ones from App Settings > library_categories (for example Books, Guidelines).
 // ======================================================================
-const HL_LIB_ = { docs: null, extra: ['Books', 'Guidelines'], sel: 'All', q: '', shown: 30, built: false };
+const HL_LIB_ = { docs: null, extra: ['Books', 'Guidelines'], sel: 'All', acc: 'All', q: '', shown: 30, built: false };
 const HL_LIB_EXAMS_ = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
 const HL_LIB_XC_ = ['#B45309','#9333EA','#BE123C','#0891B2','#4D7C0F','#C2410C'];
 function hlLibClean_(list){
@@ -33040,19 +33066,32 @@ function hlLibChips_(){
   HL_LIB_.extra.forEach((n, i) => cs.push(['x:' + n, n, HL_LIB_XC_[i % HL_LIB_XC_.length]])); if(have.oth) cs.push(['oth', 'Others', '#475569']);
   cs.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-chip'; b.textContent = x[1]; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', HL_LIB_.sel === x[0] ? 'true' : 'false'); b.addEventListener('click', () => { HL_LIB_.sel = x[0]; HL_LIB_.shown = 30; box.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === b ? 'true' : 'false')); hlLibDraw_(); }); box.appendChild(b); });
 }
+// v801: Free / Premium buttons in the Library (shown only when the Library has Premium documents; the owner sees them always)
+function hlLibAccess_(){
+  const box = document.getElementById('hlLibAcc'); if(!box) return; box.textContent = '';
+  const docs = HL_LIB_.docs || [], hasP = docs.some(d => d.premium), hasF = docs.some(d => !d.premium);
+  let admin = false; try{ admin = typeof hlAdminModeOn_ === 'function' && hlAdminModeOn_(); }catch(e){}
+  if(!(hasP && hasF) && !admin){ box.style.display = 'none'; if(HL_LIB_.acc !== 'All') HL_LIB_.acc = 'All'; return; }
+  box.style.display = '';
+  [['All', 'All documents', '#0F766E'], ['Free', 'Free', '#1D4ED8'], ['Premium', '\uD83D\uDD12 Premium', '#B45309']].forEach(x => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-chip'; b.textContent = x[1]; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', HL_LIB_.acc === x[0] ? 'true' : 'false');
+    b.addEventListener('click', () => { HL_LIB_.acc = x[0]; HL_LIB_.shown = 30; box.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === b ? 'true' : 'false')); hlLibDraw_(); });
+    box.appendChild(b);
+  });
+}
 function hlLibDraw_(){
   const list = document.getElementById('hlLibList'), cnt = document.getElementById('hlLibCount'), more = document.getElementById('hlLibMore'); if(!list) return;
-  list.textContent = '';
+  hlGridCss_(); list.className = 'hl-ggrid'; list.textContent = '';
   if(!HL_LIB_.docs){ cnt.textContent = 'Loading…'; more.style.display = 'none'; return; }
   const q = HL_LIB_.q.toLowerCase();
-  const res = HL_LIB_.docs.filter(d => (HL_LIB_.sel === 'All' || hlLibCats_(d).indexOf(HL_LIB_.sel) !== -1) && (!q || [d.title, d.section, d.group, d.subgroup, d.note].join(' ').toLowerCase().indexOf(q) !== -1));
+  const res = HL_LIB_.docs.filter(d => (HL_LIB_.sel === 'All' || hlLibCats_(d).indexOf(HL_LIB_.sel) !== -1) && (HL_LIB_.acc === 'All' || (HL_LIB_.acc === 'Premium') === !!d.premium) && (!q || [d.title, d.section, d.group, d.subgroup, d.note].join(' ').toLowerCase().indexOf(q) !== -1));
   res.slice(0, HL_LIB_.shown).forEach(d => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-lib-card';
-    const th = document.createElement('span'); th.className = 'hl-lib-th'; th.textContent = (String(d.section || d.title).trim().charAt(0) || 'D').toUpperCase(); b.appendChild(th);
-    const tx = document.createElement('span'); tx.className = 'hl-lib-tx'; b.appendChild(tx);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-gcard' + (d.premium ? ' hl-prem' : '');
+    const th = document.createElement('span'); th.className = 'hl-gth'; th.textContent = (String(d.section || d.title).trim().charAt(0) || 'D').toUpperCase(); b.appendChild(th);
+    const tx = document.createElement('span'); tx.className = 'hl-gtx'; b.appendChild(tx);
     const t = document.createElement('b'); t.textContent = d.title; tx.appendChild(t);
     const m = document.createElement('span'); m.textContent = [d.section, d.group, d.subgroup].filter(Boolean).join(' › '); tx.appendChild(m);
-    if(d.premium){ const p = document.createElement('span'); p.className = 'hl-lib-prem'; p.textContent = 'Premium'; tx.appendChild(p); }
+    if(d.premium){ const p = document.createElement('span'); p.className = 'hl-gprem'; p.textContent = 'Premium document'; tx.appendChild(p); }
     hlLibThumb_(th, d);
     b.addEventListener('click', () => hlLibOpenDoc_(d, b));
     list.appendChild(b);
@@ -33066,8 +33105,8 @@ function hlLibThumb_(box, d){
   HL_LIB_.th = HL_LIB_.th || {}; HL_LIB_.thq = HL_LIB_.thq || []; HL_LIB_.thb = HL_LIB_.thb || 0;
   const put = src => { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.onload = () => { box.textContent = ''; box.appendChild(im); }; im.src = src; };
   if(d.image && /^https:\/\/lh3\.googleusercontent\.com\//.test(d.image)){ put(d.image); return; }
-  if(!d.fid) return;
-  if(HL_LIB_.th[d.fid]){ put(HL_LIB_.th[d.fid]); return; }
+  const tkey = d.fid || (d.spKind ? d.spKind + ':' + d.spId : ''); if(!tkey) return;
+  if(HL_LIB_.th[tkey]){ put(HL_LIB_.th[tkey]); return; }
   const run = () => { HL_LIB_.thq.push({ box, d, put }); hlLibThumbNext_(); };
   if(!('IntersectionObserver' in window)){ run(); return; }
   if(!HL_LIB_.io) HL_LIB_.io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ HL_LIB_.io.unobserve(e.target); e.target.__go && e.target.__go(); } }), { rootMargin: '150px' });
@@ -33077,8 +33116,8 @@ function hlLibThumbNext_(){
   while(HL_LIB_.thb < 2 && HL_LIB_.thq.length){
     const job = HL_LIB_.thq.shift(); HL_LIB_.thb++;
     const c = new AbortController(), tm = setTimeout(() => c.abort(), 25000);
-    fetch(SHEET_API_URL + '?action=siteDocThumb&fid=' + encodeURIComponent(job.d.fid), { signal: c.signal }).then(r => r.json()).then(j => {
-      if(j && j.ok && /^image\/(png|jpeg)$/.test(j.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(j.data || '')){ const u = 'data:' + j.mime + ';base64,' + j.data; HL_LIB_.th[job.d.fid] = u; job.put(u); }
+    fetch(SHEET_API_URL + (job.d.spKind ? '?action=secondPaperThumb&kind=' + encodeURIComponent(job.d.spKind) + '&id=' + encodeURIComponent(job.d.spId) : '?action=siteDocThumb&fid=' + encodeURIComponent(job.d.fid)), { signal: c.signal }).then(r => r.json()).then(j => {
+      if(j && j.ok && /^image\/(png|jpeg)$/.test(j.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(j.data || '')){ const u = 'data:' + j.mime + ';base64,' + j.data; HL_LIB_.th[job.d.fid || (job.d.spKind + ':' + job.d.spId)] = u; job.put(u); }
     }).catch(() => {}).finally(() => { clearTimeout(tm); HL_LIB_.thb--; hlLibThumbNext_(); });
   }
 }
@@ -33116,7 +33155,7 @@ async function hlLibOpenDoc_(d, btn){
   if(!d.fid){ window.open(d.link, '_blank', 'noopener'); return; }
   if(d.premium){
     let prem = false; try{ const a = window.getAccessStatus ? await window.getAccessStatus() : null; prem = !!(a && a.isPremium); }catch(e){}
-    if(!prem){ alert('This is a Premium document. Open Profile, then Premium, to read it.'); return; }
+    if(!prem){ try{ premiumBackTarget = document.getElementById('hlLibScreen') || homeScreen; showScreen(upgradeScreen); renderPremiumStatus(); }catch(e){ alert('This is a Premium document. Open Profile, then Premium, to read it.'); } return; }
   }
   hlRdrHistAdd_(d);
   const old = btn ? btn.style.opacity : ''; if(btn) btn.style.opacity = '.6';
@@ -33186,7 +33225,7 @@ async function hlLibOpen_(){
   }
   let cached = null; try{ cached = JSON.parse(localStorage.getItem('hl_cache_sitedocs') || 'null'); }catch(e){}
   try{ const c = JSON.parse(localStorage.getItem('hl_cache_libcats') || 'null'); if(Array.isArray(c) && c.length) HL_LIB_.extra = c; }catch(e){}
-  if(cached && Array.isArray(cached) && !HL_LIB_.docs){ HL_LIB_.docs = hlLibClean_(cached); hlLibChips_(); }
+  if(cached && Array.isArray(cached) && !HL_LIB_.docs){ HL_LIB_.docs = hlLibClean_(cached); hlLibChips_(); hlLibAccess_(); }
   hlLibDraw_(); hlLibRecent_();
   const get = u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); return fetch(SHEET_API_URL + u, { signal: c.signal }).then(r => r.json()).finally(() => clearTimeout(t)); };
   try{
@@ -33195,7 +33234,7 @@ async function hlLibOpen_(){
     if(sd && Array.isArray(sd.docs)){ HL_LIB_.docs = hlLibClean_(sd.docs); try{ localStorage.setItem('hl_cache_sitedocs', JSON.stringify(sd.docs.slice(0, 300))); }catch(e){} }
     else if(!HL_LIB_.docs) HL_LIB_.docs = [];
   }catch(e){ if(!HL_LIB_.docs) HL_LIB_.docs = []; }
-  hlLibChips_(); hlLibDraw_();
+  hlLibChips_(); hlLibAccess_(); hlLibDraw_();
 }
 
 // ======================================================================
@@ -33254,20 +33293,59 @@ function hlSpRenderNotesPdf_(box){
     if(!g.title && r.SectionTitle) g.title = r.SectionTitle;
     g.items.push(r);
   });
-  box.innerHTML = groups.map(g => {
+  hlGridCss_(); box.innerHTML = groups.map(g => {
     g.items.sort((a, b) => hlSpCmp_(a.Order, b.Order));
-    const list = g.items.map(r => {
+    const list = '<div class="hl-ggrid">' + g.items.map(r => {
       const i = hlSp_.pdfNotes.push(r) - 1, main = r.Topic || r.Title, sub = (r.Topic && r.Title && hlSpKey_(r.Title) !== hlSpKey_(r.Topic)) ? r.Title : '';
-      return '<button type="button" class="sp-topic" data-act="spnote" data-i="' + i + '"><span>' + hlEsc(main) + (sub ? '<br><span class="sp-badges" style="white-space:normal;">' + hlEsc(sub) + '</span>' : '') + '</span><span class="sp-badges">' + (hlSpLocked_(r) ? '🔒 Premium' : '👁 View') + '</span></button>';
-    }).join('');
+      return hlGridCard_({ act: 'spnote', attrs: { 'data-i': i }, title: main, sub: sub, premium: hlSpLocked_(r), spk: 'sectionNotes', spi: r.Id });
+    }).join('') + '</div>';
     return '<div class="sp-section"><h4>' + hlEsc(hlSpLabel_('Section', g.name) || 'General') + (g.title ? ' — ' + hlEsc(g.title) : '') + '</h4><div class="sp-sub">' + hlSpPlural_(g.items.length, 'note') + '</div>' + list + '</div>';
-  }).join('');
+  }).join(''); hlSpThumbs_(box);
 }
+// v799: CARDS WITH THE FIRST-PAGE PICTURE, 2 in a row on a phone, 3 on a tablet and 4 on a wide computer screen (Library and Second Paper lists). The picture comes from Google Drive's own first-page preview, loaded one by one only when the card is on screen.
+function hlGridCss_(){
+  if(document.getElementById('hlGridCss')) return;
+  const st = document.createElement('style'); st.id = 'hlGridCss';
+  st.textContent = '.hl-ggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}@media (min-width:600px){.hl-ggrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}@media (min-width:1000px){.hl-ggrid{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
+    '.hl-ggrid>.content-card{grid-column:1/-1}' +
+    '.hl-gcard{display:flex;flex-direction:column;align-items:stretch;padding:0;margin:0;text-align:left;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--panel-elevated);color:var(--ink-on-elevated);font:inherit;cursor:pointer;min-width:0;box-shadow:inset 0 3px 0 var(--hl-acc,#14B8A6)}' +
+    '.hl-gcard:active{transform:scale(.985)}' +
+    '.hl-gth{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;overflow:hidden;background:linear-gradient(160deg,var(--c,#0F766E),#0B1F3A);color:#fff;font-weight:800;font-size:30px}' +
+    '.hl-gth img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;background:#fff}' +
+    '.hl-gtx{display:flex;flex-direction:column;gap:3px;padding:8px 10px 10px;min-width:0}.hl-gtx b{font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}' +
+    '.hl-gtx span{font-size:11.5px;color:var(--ink-soft);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.hl-gtx .hl-gprem{color:#B45309;font-weight:800}' +
+    '.hl-gth{position:relative}.hl-prem .hl-gth::after{content:"\\1F512  PREMIUM";position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:99px;background:#B45309;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}.hl-prem{box-shadow:inset 0 3px 0 #B45309}';
+  document.head.appendChild(st);
+}
+function hlGridCard_(o){   // o: { act, attrs, title, sub, letter, premium, spk, spi }  returns HTML
+  const at = Object.keys(o.attrs || {}).map(k => ' ' + k + '="' + hlEsc(String(o.attrs[k])) + '"').join('');
+  const th = '<span class="hl-gth"' + (o.spk && !o.premium ? ' data-spk="' + hlEsc(o.spk) + '" data-spi="' + hlEsc(o.spi) + '"' : '') + '>' + hlEsc((String(o.letter || o.title || '').trim().charAt(0) || 'D').toUpperCase()) + '</span>';
+  return '<button type="button" class="hl-gcard" data-act="' + hlEsc(o.act) + '"' + at + '>' + th + '<span class="hl-gtx"><b>' + hlEsc(o.title) + '</b>' + (o.sub ? '<span>' + hlEsc(o.sub) + '</span>' : '') + (o.premium ? '<span class="hl-gprem">\uD83D\uDD12 Premium</span>' : '') + '</span></button>';
+}
+function hlSpThumbs_(box){   // a list built off-screen (the "PDF notes by section" block) is scanned a moment later, once it is in the page
+  const scan = root => { try{ root.querySelectorAll('.hl-gth[data-spk]').forEach(el => { if(el.__thd) return; el.__thd = 1; hlLibThumb_(el, { spKind: el.dataset.spk, spId: el.dataset.spi }); }); }catch(e){} };
+  if(box && box.isConnected) scan(box); else setTimeout(() => { const c = document.getElementById('spContent'); if(c) scan(c); }, 80);
+}
+// v799: full screen for the document page (the Google viewer): one press makes it fill the whole screen, the same button or the cross brings it back
+function hlDocFull_(on){
+  const w = document.getElementById('docViewerWrap'), f = document.getElementById('docViewerFrame'); if(!w || !f) return;
+  let x = document.getElementById('docViewerExit');
+  if(on === undefined) on = w.dataset.full !== '1';
+  if(on){
+    w.dataset.full = '1'; w.style.cssText = 'position:fixed;inset:0;z-index:20000;background:#fff;'; f.style.cssText = 'width:100%;height:100%;border:0;border-radius:0;';
+    if(!x){ x = document.createElement('button'); x.id = 'docViewerExit'; x.type = 'button'; x.setAttribute('aria-label', 'Close full screen'); x.textContent = '\u2715'; x.style.cssText = 'position:absolute;left:10px;bottom:14px;z-index:4;width:44px;height:44px;border-radius:50%;border:0;background:#0A1424;color:#fff;font-size:18px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;'; x.addEventListener('click', () => hlDocFull_(false)); w.appendChild(x); }
+    x.style.display = '';
+  } else {
+    w.dataset.full = ''; w.style.cssText = 'position:relative;'; f.style.cssText = 'width:100%; height:70vh; border:1px solid var(--line); border-radius:12px;'; if(x) x.style.display = 'none';
+  }
+}
+safeOn('docViewerFullBtn', 'click', () => hlDocFull_());
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ const w = document.getElementById('docViewerWrap'); if(w && w.dataset.full === '1') hlDocFull_(false); } });
 function hlSpRenderSolutions_(box){
   const rows = hlSp_.data.solutions.filter(hlSpVisible_).filter(r => (hlSpUrl_(r.Link) || hlSpLocked_(r)) && r.Title).sort((a, b) => hlSpCmp_(a.Order, b.Order));
   hlSp_.solutions = rows;
   if(!rows.length){ box.innerHTML = hlSpEmptyText_('Solutions are being prepared. Please check back soon.'); return; }
-  box.innerHTML = rows.map((r, i) => '<button type="button" class="sp-topic" data-act="spsol" data-i="' + i + '"><span><b>' + hlEsc(r.Title) + '</b><br><span class="sp-badges" style="white-space:normal;">' + hlEsc(r.Description || 'Past question solutions') + '</span></span><span class="sp-badges">' + (hlSpLocked_(r) ? '🔒 Premium' : '👁 View') + '</span></button>').join('');
+  hlGridCss_(); box.innerHTML = '<div class="hl-ggrid">' + rows.map((r, i) => hlGridCard_({ act: 'spsol', attrs: { 'data-i': i }, title: r.Title, sub: r.Description || 'Past question solutions', premium: hlSpLocked_(r), spk: 'solutions', spi: r.Id })).join('') + '</div>'; hlSpThumbs_(box);
 }
 async function hlSpLoad_(){
   try{
@@ -33512,8 +33590,8 @@ function hlUsEndMs_(v){   // '2027-01-17 11:33' (Nepal time) or a date or an ISO
 }
 function hlUsRecentGet_(){ try{ const a = JSON.parse(localStorage.getItem('hl_us_recent') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 5) : []; }catch(e){ return []; } }
 function hlUsRecentAdd_(q){ try{ const a = hlUsRecentGet_().filter(x => x.toLowerCase() !== q.toLowerCase()); a.unshift(q); localStorage.setItem('hl_us_recent', JSON.stringify(a.slice(0, 5))); }catch(e){} }
-function hlOpenAdminUsers_(){
-  if(!hlAdminModeOn_()) return;
+function hlOpenAdminUsers_(viaSupport){
+  if(!hlAdminModeOn_() && !(viaSupport === true && hlSupportOk_())) return;
   const ov = hlMakeOverlay_('hlUsersOverlay', 'flex-start');
   const AVC = [['#6D28D9', '#2563EB'], ['#0F766E', '#14B8A6'], ['#BE185D', '#EC4899'], ['#B45309', '#F59E0B'], ['#1D4ED8', '#0EA5E9'], ['#15803D', '#22C55E']];
   let users = [], filter = 'all';
@@ -33619,6 +33697,8 @@ function hlOpenAdminUsers_(){
   setTimeout(() => { try{ qEl.focus(); }catch(e){} }, 120);
 }
 safeOn('menuAdminUsers', 'click', () => { hlOpenAdminUsers_(); });
+safeOn('menuSupportUsers', 'click', () => { if(hlSupportOk_()) hlOpenAdminUsers_(true); });
+safeOn('menuSupportEnding', 'click', () => { if(hlSupportOk_()) hlOpenPremiumEnding_(); });
 // ==========================================================================================
 // ANSWER FEEDBACK CHOICE (Oct 2026). In Mock Test, Subject-wise MCQs and Rapid Fire the student chooses WHEN answers are shown:
 //   "Show answers at the end" ON  (the default, the system the app always had): no feedback during the test; the explanations
@@ -33946,7 +34026,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v797'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v801'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -35748,6 +35828,10 @@ function hlStudentPreviewOn_(){
   return on && hlIsOwnerRaw_();
 }
 function hlIsAdminUser_(){ return hlIsOwnerRaw_() && !hlStudentPreviewOn_(); }
+// v798: SUPPORT HELPER. A helper listed with the role "support" in the Sheet tab Admins sees only two Profile buttons (find a student, Premium ending soon). It is known only from the server answer
+// of this session (never saved on the phone), it never makes the person an owner, and the server checks the role again on every action.
+function hlSupportOk_(){ const r = window.__hlRole, u = window.currentUser; return !!(r && u && r.uid === u.uid && r.role === 'support' && r.owner !== true); }
+function hlSupportMenuRefresh_(){ try{ const on = hlSupportOk_(); ['menuSupportUsers', 'menuSupportEnding'].forEach(id => { const b = document.getElementById(id); if(b) b.style.display = on ? '' : 'none'; }); }catch(e){} }
 function hlRenderPreviewBar_(){
   let bar = document.getElementById('hlPreviewBar');
   if(!hlStudentPreviewOn_()){ if(bar) bar.remove(); return; }
@@ -35827,7 +35911,7 @@ function hlRefreshRole_(){
       if(data && data.ok === true && typeof data.owner === 'boolean'){
         const before = hlIsAdminUser_();
         const now = Date.now();
-        window.__hlRole = { uid: uid, owner: data.owner, at: now };
+        window.__hlRole = { uid: uid, owner: data.owner, role: (typeof data.role === 'string' ? data.role : ''), at: now }; hlSupportMenuRefresh_();
         try{ if(data.owner === false) localStorage.setItem(hlRoleKey_(uid), JSON.stringify({ owner: false, at: now })); else localStorage.removeItem(hlRoleKey_(uid)); }catch(e){}   // never save "owner: true" on the phone
         if(before !== data.owner) hlRoleChanged_();
         return data.owner;
