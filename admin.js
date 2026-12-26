@@ -35,7 +35,7 @@
     { group: 'Plans and prices', items: [ ['Premium Features', 'Premium features', 'Features listed for Premium.'], ['Pricing', 'Pricing', 'Plan prices shown in the app.'] ] },
     { group: 'Calculators and portals', items: [ ['WebPortalLinks', 'Portal links', 'Official portal links.'], ['NewsPortalSources', 'News sources', 'News sources used by the app.'], ['TaxSlabs', 'Tax slabs', 'Tax slabs.'], ['TaxDeductionLimits', 'Tax deduction limits', 'Tax deduction limits.'], ['SalaryScale', 'Salary scale', 'Salary scale.'], ['SalaryAllowances', 'Salary allowances', 'Salary allowances.'], ['PayrollRates', 'Payroll rates', 'Payroll rates.'] ] }
   ];
-  var SECTIONS = [['start', 'Start here'], ['overview', 'Overview'], ['library', 'Library'], ['details', 'Contact details'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['log', 'Activity']];
+  var SECTIONS = [['start', 'Start here'], ['overview', 'Control Center'], ['library', 'Library'], ['details', 'Contact details'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['log', 'Activity']];
   var TITLE_KEYS = ['Title', 'Name', 'Text', 'Question', 'Label', 'Key', 'Holiday', 'Day'];
   var META_KEYS = ['Date', 'Category', 'Section', 'Group', 'Start', 'End', 'Order', 'Price', 'Source'];
   var LONG_RE = /^(summary|body|note|answer|description|text|explanation|about|details|question|quote|story|content|message)$/i;
@@ -203,13 +203,74 @@
   /* ---------- overview ---------- */
   function statCard(label, value, note){ var c = el('div', 'adm-stat'); c.appendChild(el('span', 'adm-stat-k', label)); c.appendChild(el('b', 'adm-stat-v' + (String(value).length > 8 ? ' sm' : ''), value)); if(note) c.appendChild(el('span', 'adm-stat-n', note)); return c; }
   function num(n){ return (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('en-US') : '–'; }
+  /* ---------- Control Center extras: find box, "do it now" tiles, "needs your attention" list ---------- */
+  var CC_TILES = [
+    ['Upload a document', 'PDF, Word, PowerPoint or Excel. It goes to Drive and the Library.', 'uploads', null],
+    ['Add to the Library', 'Past paper, notes, syllabus or guideline.', 'library', null],
+    ['Add news or a notice', 'News, vacancy or exam notice.', 'website', 'Site News'],
+    ['Write an article', 'Study or career article.', 'website', 'Site Articles'],
+    ['Change contact details', 'Phone, email, address, PAN.', 'details', null],
+    ['Edit FAQs', 'Questions students ask.', 'website', 'Site FAQs'],
+    ['Study packs and prices', 'Premium packs on the website.', 'website', 'Site Products'],
+    ['See recent activity', 'Who changed what, and when.', 'log', null]
+  ];
+  function ccAllowed(sec, tab){ return ROLE !== 'editor' || (EDITOR_SECTIONS.indexOf(sec) !== -1 && (!tab || tabOk(tab))); }
+  function ccGo(sec, tab){ showSection(sec, tab || undefined); window.scrollTo(0, 0); }
+  function ccTiles(){
+    var box = $('admTiles'); if(!box) return; clear(box);
+    CC_TILES.forEach(function(t){
+      if(!ccAllowed(t[2], t[3])) return;
+      var b = el('button', 'adm-tile'); b.type = 'button'; b.appendChild(el('strong', null, t[0])); b.appendChild(el('span', null, t[1]));
+      b.addEventListener('click', function(){ ccGo(t[2], t[3]); }); box.appendChild(b);
+    });
+  }
+  function ccFindList(){
+    var out = [];
+    SECTIONS.forEach(function(s){ if(ccAllowed(s[0])) out.push([s[1], 'Section', s[0], null, s[1].toLowerCase()]); });
+    TABS.forEach(function(t){ if(ccAllowed('website', t.tab)) out.push([t.name, 'Website list', 'website', t.tab, (t.name + ' ' + (t.help || '') + ' ' + t.tab).toLowerCase()]); });
+    APP_GROUPS.forEach(function(g){ g.items.forEach(function(i){ if(ccAllowed('app', i[0])) out.push([i[1], 'App: ' + g.group, 'app', i[0], (i[1] + ' ' + (i[2] || '') + ' ' + g.group).toLowerCase()]); }); });
+    CC_TILES.forEach(function(t){ if(ccAllowed(t[2], t[3])) out.push([t[0], 'Task', t[2], t[3], (t[0] + ' ' + t[1]).toLowerCase()]); });
+    return out;
+  }
+  function ccFind(){
+    var inp = $('admFind'), out = $('admFindOut'); if(!inp || !out || inp._cc) return; inp._cc = true;
+    var list = null;
+    inp.addEventListener('input', function(){
+      if(!list) list = ccFindList();
+      clear(out); var q = inp.value.trim().toLowerCase(); if(q.length < 2) return;
+      var ws = q.split(/\s+/), hit = list.filter(function(r){ return ws.every(function(w){ return r[4].indexOf(w) !== -1; }); }).slice(0, 8);
+      if(!hit.length){ out.appendChild(el('p', 'adm-help', 'Nothing found. Try another word, for example news, library, premium, upload.')); return; }
+      hit.forEach(function(r){ var b = el('button', 'adm-hit'); b.type = 'button'; b.appendChild(el('strong', null, r[0])); b.appendChild(el('span', null, r[1])); b.addEventListener('click', function(){ inp.value = ''; clear(out); ccGo(r[2], r[3]); }); out.appendChild(b); });
+    });
+  }
+  /* what needs the manager: built from the numbers the server already gives, plus what students see in the Library */
+  function ccTodo(d){
+    var box = $('admTodo'); if(!box) return; clear(box);
+    var items = [];
+    if(d && d.openReports > 0) items.push(['bad', d.openReports + ' student report' + (d.openReports === 1 ? '' : 's') + ' waiting', 'Open the Admin Center inside the app to read and close them.']);
+    if(d && d.featuresOff > 0) items.push(['warn', d.featuresOff + ' feature' + (d.featuresOff === 1 ? ' is' : 's are') + ' switched off for students', 'Fine if you did it on purpose. Check in the app: Admin Center > Features.']);
+    var pay = (d && d.payments) || {};
+    if(pay.esewa && pay.esewa !== 'live' || pay.khalti && pay.khalti !== 'live') items.push(['info', 'Automatic payments are not live', 'Manual payment still works. This is as you decided.']);
+    function draw(){
+      if(!items.length) box.appendChild(el('p', 'adm-empty', 'Nothing needs your attention right now. 👍'));
+      items.forEach(function(x){ var it = el('article', 'adm-item adm-todo adm-todo-' + x[0]), m = el('div', 'adm-main'); m.appendChild(el('h4', null, x[1])); m.appendChild(el('p', 'adm-help', x[2])); if(x[3]){ var b = el('button', 'btn btn-ghost btn-sm', x[3][0]); b.type = 'button'; b.addEventListener('click', x[3][1]); m.appendChild(b); } it.appendChild(m); box.appendChild(it); });
+    }
+    try{
+      fetch(API + '?action=siteDocuments').then(function(r){ return r.json(); }).then(function(pd){
+        var L = (pd && pd.docs) || [];
+        if(!L.length) items.push(['warn', 'The Library is empty for students', 'Add a document: Uploads or Library.', ['Add to the Library', function(){ ccGo('library'); }]]);
+        var np = L.filter(function(x){ return x.access === 'Premium'; }).length; if(np) items.push(['info', np + ' Premium document' + (np === 1 ? '' : 's') + ' in the Library', 'Students see a lock and pay to open them.']);
+      }).catch(function(){}).then(draw);
+    }catch(e){ draw(); }
+  }
   function loadOverview(){
-    var st = $('admStats'), q = $('admQuick'); clear(st); clear(q); st.appendChild(el('p', 'adm-empty', 'Loading…'));
+    var st = $('admStats'), q = $('admQuick'); clear(st); clear(q); st.appendChild(el('p', 'adm-empty', 'Loading…')); ccTiles(); ccFind();
     TABS.slice(0, 6).forEach(function(t){ var b = el('button', 'btn btn-ghost btn-sm', t.name); b.type = 'button'; b.addEventListener('click', function(){ showSection('website', t.tab); }); q.appendChild(b); });
     var all = el('button', 'btn btn-ghost btn-sm', 'Add a news item'); all.type = 'button'; all.addEventListener('click', function(){ showSection('website', 'Site News'); setTimeout(function(){ if(state.tab && state.tab.tab === 'Site News') openForm(null); }, 900); }); q.insertBefore(all, q.firstChild);
     api({ action: 'adminDashboard' }).then(function(d){
       clear(st);
-      if(!d || !d.ok){ if(authLost(d)) return; st.appendChild(el('p', 'adm-empty bad', errorText(d))); return; }
+      if(!d || !d.ok){ if(authLost(d)) return; st.appendChild(el('p', 'adm-empty bad', errorText(d))); ccTodo(null); return; }
+      ccTodo(d);
       st.appendChild(statCard('Students', num(d.students), 'Signed-up accounts'));
       st.appendChild(statCard('Premium', num(d.premium), 'Premium students'));
       st.appendChild(statCard('Open reports', num(d.openReports), d.openReports ? 'Need a look in the app' : 'Nothing waiting'));
@@ -646,6 +707,16 @@
       var H = d.headers || [], gi = H.indexOf('Group'), vi = H.indexOf('Visible'), cnt = {};
       (d.rows || []).forEach(function(r){ var v = r.values || {}; if(vi !== -1 && /^(no|false|0|hide|hidden)$/i.test(String(v.Visible || '').trim())) return; var g = String(v.Group || '').trim() || 'All exams (general)'; cnt[g] = (cnt[g] || 0) + 1; });
       var names = LIB_EXAMS.concat(['All exams (general)']); Object.keys(cnt).forEach(function(k){ if(names.indexOf(k) < 0) names.push(k); });
+      /* v801: what students really see (the website Library list, which also holds the Second Paper documents) */
+      var glance = el('article', 'adm-item'), gm = el('div', 'adm-main'); gm.appendChild(el('h4', null, 'What students see now')); var gp = el('p', 'adm-help', 'Counting…'); gm.appendChild(gp); glance.appendChild(gm); c.appendChild(glance);
+      try{
+        fetch(API + (API.indexOf('?') < 0 ? '?' : '&') + 'action=siteDocuments').then(function(r){ return r.json(); }).then(function(pd){
+          var L = (pd && pd.docs) || [], fr = 0, pr = 0, sp = 0, shelf = {};
+          L.forEach(function(x){ if(x.access === 'Premium') pr++; else fr++; if(x.section === 'Second Paper') sp++; shelf[x.section || 'Library'] = (shelf[x.section || 'Library'] || 0) + 1; });
+          var parts = Object.keys(shelf).map(function(k){ return k + ' ' + shelf[k]; }).join(', ');
+          gp.textContent = L.length + ' documents in all: ' + fr + ' Free, ' + pr + ' Premium. ' + (sp ? 'Second Paper documents included: ' + sp + '. ' : 'No Second Paper documents are in the Library yet (they need a link in the Second Paper tabs). ') + (parts ? 'By type: ' + parts + '.' : '');
+        }).catch(function(){ gp.textContent = 'Could not count right now. Try again in a minute.'; });
+      }catch(e){ gp.textContent = ''; }
       names.forEach(function(n){
         var it = el('article', 'adm-item'), m = el('div', 'adm-main'); m.appendChild(el('h4', null, n + ': ' + (cnt[n] || 0) + (cnt[n] === 1 ? ' document' : ' documents')));
         if(!cnt[n]) m.appendChild(el('p', 'adm-help', 'Empty. Hidden from students (you can see it here).')); it.appendChild(m); c.appendChild(it);

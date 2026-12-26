@@ -2315,3 +2315,20 @@ html,body{overflow-x:clip}
 .docitem.isprem .dthumb{position:relative}
 .docitem.isprem .dthumb::after{content:"\1F512  PREMIUM";position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:99px;background:#B45309;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .fchip.accprem[aria-pressed="true"]{background:#B45309;border-color:#B45309;color:#fff}
+
+/* Control Center: find box, one-press task tiles, attention list */
+.adm-find{margin:6px 0 4px}
+.adm-find input{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line,#d7e0ea);border-radius:12px;font:inherit;background:#fff;color:#0A1424}
+.adm-findout{display:grid;gap:6px;margin-top:6px}
+.adm-hit{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:10px 14px;border:1px solid var(--line,#d7e0ea);border-radius:12px;background:#fff;color:#0A1424;font:inherit;cursor:pointer}
+.adm-hit span{font-size:.8rem;color:#5A6B82}
+.adm-hit:hover,.adm-hit:focus-visible{border-color:#0F766E}
+.adm-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.adm-tile{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border:1px solid var(--line,#d7e0ea);border-radius:14px;background:#fff;color:#0A1424;font:inherit;cursor:pointer;min-height:84px}
+.adm-tile strong{font-size:1rem}
+.adm-tile span{font-size:.85rem;color:#5A6B82;line-height:1.4}
+.adm-tile:hover,.adm-tile:focus-visible{border-color:#0F766E;box-shadow:0 2px 10px rgba(15,118,110,.14)}
+.adm-todo{border-left:4px solid #94A3B8}
+.adm-todo-bad{border-left-color:#B91C1C}.adm-todo-warn{border-left-color:#B45309}.adm-todo-info{border-left-color:#1D4ED8}
+@media (max-width:640px){.adm-tiles{grid-template-columns:1fr 1fr}.adm-tile{padding:11px 12px}}
+@media (max-width:380px){.adm-tiles{grid-template-columns:1fr}}

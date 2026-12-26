@@ -474,17 +474,21 @@
   }
   var premCfg = null;
   function getPremCfg(){ if(!premCfg) premCfg = rawGet('action=appSettings', 15000).then(function(d){ return (d && d.settings && typeof d.settings === 'object') ? d.settings : (d || {}); }); return premCfg; }
-  var thumbQ = [], thumbBusy = 0;
+  var thumbQ = [], thumbBusy = 0, THC = 'hl_thumbcache_v1';
+  /* first-page pictures are kept on this device for 7 days (max 40), so the Library and Home fill at once the next time */
+  function thcGet(k){ try{ var m = JSON.parse(localStorage.getItem(THC) || '{}'), e = m[k]; if(e && e.u && Date.now() - e.t < 7 * 864e5) return e.u; }catch(x){} return ''; }
+  function thcSet(k, u){ try{ if(!u || u.length > 70000) return; var m = JSON.parse(localStorage.getItem(THC) || '{}'); m[k] = { t: Date.now(), u: u }; var ks = Object.keys(m); if(ks.length > 40) ks.sort(function(a, b){ return m[a].t - m[b].t; }).slice(0, ks.length - 40).forEach(function(x){ delete m[x]; }); localStorage.setItem(THC, JSON.stringify(m)); }catch(x){} }
   function thumbNext(){
-    while(thumbBusy < 2 && thumbQ.length){
+    while(thumbBusy < 4 && thumbQ.length){
       var job = thumbQ.shift(); thumbBusy++;
       rawGet('action=siteDocThumb&fid=' + encodeURIComponent(job.fid), 25000).then(function(d){
-        if(d && d.ok && /^image\/(png|jpeg)$/.test(d.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(d.data || '')) job.img.src = 'data:' + d.mime + ';base64,' + d.data; else job.box.classList.add('nothumb');
+        if(d && d.ok && /^image\/(png|jpeg)$/.test(d.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(d.data || '')) { var du = 'data:' + d.mime + ';base64,' + d.data; job.img.src = du; thcSet(job.fid, du); } else job.box.classList.add('nothumb');
       }).then(function(){ thumbBusy--; thumbNext(); }, function(){ thumbBusy--; thumbNext(); });
     }
   }
   var thumbIO = null;
   function watchThumb(box, img, fid){
+    var cu = thcGet(fid); if(cu){ img.src = cu; return; }
     var go = function(){ thumbQ.push({ box: box, img: img, fid: fid }); thumbNext(); };
     if(!('IntersectionObserver' in window)){ go(); return; }
     if(!thumbIO) thumbIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ thumbIO.unobserve(e.target); e.target.__go(); } }); }, { rootMargin: '200px' });

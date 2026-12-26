@@ -87,9 +87,14 @@
         <div id="admStartBox"></div>
       </div>
       <div id="admOverview" class="adm-panel" hidden>
-        <div class="adm-head"><div><h3>Overview</h3><p class="adm-help">How the app is doing right now, and quick ways to get to the things you change most.</p></div><button class="btn btn-ghost btn-sm" id="admOvRefresh" type="button">Refresh</button></div>
+        <div class="adm-head"><div><h3>Control Center</h3><p class="adm-help">Your numbers, what needs attention, and one-press shortcuts for the work you do most.</p></div><button class="btn btn-ghost btn-sm" id="admOvRefresh" type="button">Refresh</button></div>
         <details class="adm-how adm-how-static" style="margin:8px 0 12px;padding:10px 14px;border:1px solid var(--line,#d7e0ea);border-radius:12px;background:rgba(15,118,110,.06)"><summary style="cursor:pointer;font-weight:700">How to use this page (3 easy steps)</summary><ul style="margin:8px 0 0;padding-left:18px;line-height:1.7"><li>Look at the numbers at the top to see how the app is doing now. Press Refresh to update them.</li><li>Use "Quick actions" to jump to the things you change most.</li><li>"Last changes" shows what was changed lately. Open Activity to undo one.</li></ul></details>
+        <div class="adm-find"><label class="vh" for="admFind">Find a page or a task</label><input id="admFind" type="search" placeholder="Find a task or page: type news, premium, upload, contact, FAQ..." autocomplete="off" maxlength="40"><div id="admFindOut" class="adm-findout" aria-live="polite"></div></div>
         <div id="admStats" class="adm-stats" aria-live="polite"></div>
+        <h4 class="adm-sub">Needs your attention</h4>
+        <div id="admTodo" class="adm-list" aria-live="polite"></div>
+        <h4 class="adm-sub">Do it now</h4>
+        <div id="admTiles" class="adm-tiles"></div>
         <h4 class="adm-sub">Quick actions</h4>
         <div id="admQuick" class="adm-quick"></div>
         <h4 class="adm-sub">Last changes</h4>
