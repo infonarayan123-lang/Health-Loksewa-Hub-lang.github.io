@@ -83,7 +83,9 @@
     return 'Something went wrong. Please try again.';
   }
   function api(payload){
-    return Promise.resolve(window.HLAuth ? window.HLAuth.token() : '').then(function(tk){
+    var tokP = Promise.resolve(window.HLAuth ? window.HLAuth.token() : ''), slow = new Promise(function(r){ setTimeout(function(){ r('__slow'); }, 20000); });   /* never wait for the sign-in forever */
+    return Promise.race([tokP, slow]).then(function(tk){
+      if(tk === '__slow') return { error: 'network' };
       token = tk || '';
       if(!token) return { error: 'auth' };
       var c = window.AbortController ? new AbortController() : null, to = setTimeout(function(){ if(c) c.abort(); }, 35000);

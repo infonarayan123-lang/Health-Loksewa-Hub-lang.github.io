@@ -508,9 +508,10 @@
     }
   }
   var thumbIO = null;
-  function watchThumb(box, img, fid){
+  function watchThumb(box, img, fid, now){
     var cu = thcGet(fid); if(cu){ img.src = cu; return; }
     var go = function(){ thumbQ.push({ box: box, img: img, fid: fid }); thumbNext(); };
+    if(now){ go(); return; }   /* Home slider: start every picture at once, in order, instead of waiting until its card slides into view */
     if(!('IntersectionObserver' in window)){ go(); return; }
     if(!thumbIO) thumbIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ thumbIO.unobserve(e.target); e.target.__go(); } }); }, { rootMargin: '700px 0px' });
     box.__go = go; thumbIO.observe(box);
@@ -557,11 +558,12 @@
     var noMenu = function(e){ e.preventDefault(); }; root.addEventListener('contextmenu', noMenu); root.addEventListener('dragstart', noMenu);
     close.addEventListener('click', closeViewer);
     dl.addEventListener('click', function(){ if(!VS.bytes || !VS.canDl) return; try{ var u = URL.createObjectURL(new Blob([VS.bytes], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = String(VS.name || 'document').replace(/[^A-Za-z0-9 _.-]+/g, '').slice(0, 80) + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }catch(e){} });
-    zo.addEventListener('click', function(){ setZoom(VS.zoom - 0.25); }); zi.addEventListener('click', function(){ setZoom(VS.zoom + 0.25); }); bFit.addEventListener('click', function(){ setZoom(1); });
+    zo.addEventListener('click', function(){ setZoom(VS.zoom - 0.25); }); zi.addEventListener('click', function(){ setZoom(VS.zoom + 0.25); }); bFit.addEventListener('click', function(){ VS.zoom = 1; layoutPages(true); try{ stage.scrollLeft = 0; }catch(e){} });
     var jump = function(){ var n = parseInt(pnum.value, 10); if(isFinite(n)) goPage(n); else pnum.value = VS.page; }; pnum.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); jump(); pnum.blur(); } }); pnum.addEventListener('change', jump); pnum.addEventListener('focus', function(){ try{ pnum.select(); }catch(e){} });
     bFull.addEventListener('click', function(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else if(root.requestFullscreen) root.requestFullscreen(); }catch(e){} });
     var tick = 0; stage.addEventListener('scroll', function(){ if(tick) return; tick = requestAnimationFrame(function(){ tick = 0; trackPage(); }); }, { passive: true });
-    var rz = 0; window.addEventListener('resize', function(){ if(root.hidden || !VS.doc) return; clearTimeout(rz); rz = setTimeout(function(){ layoutPages(true); }, 150); });
+    var rz = 0; function refit(){ if(root.hidden || !VS.doc) return; clearTimeout(rz); rz = setTimeout(function(){ var w = stage.clientWidth; if(w && w === VS.lastW) return; VS.lastW = w; layoutPages(true); }, 150); }
+    window.addEventListener('resize', refit); window.addEventListener('orientationchange', refit); try{ if(window.ResizeObserver) new ResizeObserver(refit).observe(stage); }catch(e){}   /* screen turned, window resized or browser zoom changed: the pages fit again by themselves */
     tprev.addEventListener('click', function(){ if(VS.page > 1){ VS.page--; showPageNo(); textRender(); } }); tnext.addEventListener('click', function(){ if(VS.doc && VS.page < VS.doc.numPages){ VS.page++; showPageNo(); textRender(); } });
     /* search, text view, theme */
     bSearch.addEventListener('click', function(){ sr.hidden = !sr.hidden; bSearch.setAttribute('aria-pressed', sr.hidden ? 'false' : 'true'); bSearch.classList.toggle('on', !sr.hidden); if(!sr.hidden) inp.focus(); else { VS.stok++; srClear(); } });
@@ -605,7 +607,7 @@
     if(VS.opener && VS.opener.focus) try{ VS.opener.focus(); }catch(e){}
   }
   function showPageNo(){ var v = viewer; if(document.activeElement !== v.pnum) v.pnum.value = VS.page; v.tlab.textContent = 'Page ' + VS.page + ' of ' + (VS.doc ? VS.doc.numPages : ''); }
-  function pageW(){ return Math.max(240, Math.min(viewer.stage.clientWidth - 16, 1100)) * VS.zoom; }
+  function pageW(){ var sw = viewer.stage.clientWidth, dw = document.documentElement.clientWidth || sw; return Math.max(240, Math.min(Math.min(sw, dw) - 16, 1100)) * VS.zoom; }   /* fit = the real width of the screen, never wider */
   function layoutPages(keep){
     var v = viewer, doc = VS.doc; if(!doc) return; var n = doc.numPages, frac = 0, cur = VS.page;
     if(keep && VS.els && VS.els[cur]){ var r = VS.els[cur].getBoundingClientRect(), s = v.stage.getBoundingClientRect(); frac = (s.top - r.top) / Math.max(1, r.height); }
@@ -615,7 +617,7 @@
     }
     var w = Math.floor(pageW());
     for(var j = 1; j <= n; j++){ var p = VS.ps[j]; VS.els[j].style.width = w + 'px'; VS.els[j].style.height = Math.floor(w * (p.ratio || VS.ratio || 1.414)) + 'px'; }
-    v.zv.textContent = Math.round(VS.zoom * 100) + '%';
+    v.zv.textContent = Math.round(VS.zoom * 100) + '%'; try{ showPageNo(); }catch(e){}
     if(keep && VS.els[cur]){ var r2 = VS.els[cur].getBoundingClientRect(), s2 = v.stage.getBoundingClientRect(); v.stage.scrollTop += (r2.top - s2.top) + frac * r2.height; }
     try{ if(VS.io) VS.io.disconnect(); }catch(e){}
     VS.io = new IntersectionObserver(function(es){ es.forEach(function(en){ var i = parseInt(en.target.getAttribute('data-p'), 10); if(en.isIntersecting) renderPage(i); else releasePage(i); }); }, { root: v.stage, rootMargin: '1200px 0px' });
@@ -1333,7 +1335,7 @@
         var li = el('li', 'fs-item'), a = el('a', 'fs-card'); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
         var tag = [d.group, d.subgroup].filter(Boolean).join(' \u203A ') || (isFeat ? 'Featured' : d.section);
         var fid = driveIdOf(d.link), pic = el('span', 'fs-pic'), im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; pic.appendChild(im); a.appendChild(pic);
-        if(d.image && DRIVE_IMG_RE.test(d.image)) im.src = d.image; else if(fid) watchThumb(pic, im, fid); else pic.classList.add('nothumb');
+        if(d.image && DRIVE_IMG_RE.test(d.image)) im.src = d.image; else if(fid) watchThumb(pic, im, fid, true); else pic.classList.add('nothumb');
         if(fid){ a.addEventListener('click', function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); }); }
         var exs = String(d.exam || '').split(/[,;\/|]+/).map(function(x){ return txt(x, 20); }).filter(function(x){ return x && !/^all$/i.test(x); }).slice(0, 4);
         if(exs.length){ var er = el('span', 'fs-exams'); exs.forEach(function(x){ er.appendChild(el('b', null, x)); }); a.appendChild(er); }
