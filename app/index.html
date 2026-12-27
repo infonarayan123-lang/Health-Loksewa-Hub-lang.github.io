@@ -22452,10 +22452,27 @@ async function hlUploadPicture_(file, meta){
   if(data && data.ok && /^https:\/\//.test(data.url || '')) return data.url;
   throw new Error(data && data.message ? data.message : (data && data.error === 'notAdmin' ? 'This account is not an owner.' : 'The picture could not be saved.'));
 }
-async function hlUploadFile_(file, tab){
+async function hlUploadFileBig_(file, mime, tab, say){   // v818: a file over 5 MB goes in parts of 2 MB (the server passes them to Google Drive)
+  const PART = 2097152, total = Math.ceil(file.size / PART), idv = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => ('0' + x.toString(16)).slice(-2)).join('');
+  for(let i = 0; i < total; i++){
+    const s0 = i * PART, du = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = () => no(new Error('The file could not be read.')); r.readAsDataURL(file.slice(s0, Math.min(file.size, s0 + PART))); });
+    let data = null;
+    for(let tr = 0; tr < 3; tr++){
+      if(say) say('Uploading part ' + (i + 1) + ' of ' + total + '. Please keep the app open.');
+      try{ const res = await postJsonWithTimeout({ action: 'adminUploadFilePart', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), uploadId: idv, index: i, total: total, size: file.size, mime: mime, name: String(file.name || '').slice(0, 80), tab: String(tab || '').slice(0, 60), data: du.replace(/^data:[^,]*,/, '') }, 120000); data = await res.json(); break; }catch(e){ data = null; }
+    }
+    if(!data || !data.ok) throw new Error(data && data.message ? data.message : 'The file could not be saved. Please check the internet and try again.');
+    if(data.done && /^https:\/\//.test(data.url || '')) return data.url;
+  }
+  throw new Error('The file could not be saved.');
+}
+async function hlUploadFile_(file, tab, say){
   if(!file) throw new Error('none'); if(!navigator.onLine) throw new Error('offline');
   if(!/\.(pdf|docx?|pptx?|xlsx?|txt|csv|jpe?g|png|webp)$/i.test(file.name || '')) throw new Error('Use a PDF, Word, Excel, PowerPoint, text, CSV or picture file.');
-  if(file.size > 6 * 1024 * 1024) throw new Error('The file is bigger than 6 MB. Please choose a smaller file.');
+  if(file.size > 40 * 1024 * 1024) throw new Error('The file is bigger than 40 MB. Please make it smaller (for example, compress the PDF) and try again.');
+  const ext0 = (String(file.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '', MIME0 = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain', csv: 'text/csv' };
+  if(file.size > 5 * 1024 * 1024 && MIME0[ext0.toLowerCase()]) return hlUploadFileBig_(file, MIME0[ext0.toLowerCase()], tab, say);
+  if(file.size > 6 * 1024 * 1024) throw new Error('The picture is bigger than 6 MB. Please choose a smaller picture.');
   const dataUrl = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = () => no(new Error('The file could not be read.')); r.readAsDataURL(file); });
   const ext = (String(file.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '', mimes = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain', csv: 'text/csv', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
   const fixed = dataUrl.replace(/^data:[^;,]*;base64,/, 'data:' + (mimes[ext.toLowerCase()] || 'application/octet-stream') + ';base64,');
@@ -34247,7 +34264,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v817'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v818'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -36672,7 +36689,7 @@ async function hlOpenContentManager_(screenId, tabIndex, opts){
       inp.onchange = async () => {
         const file = inp.files && inp.files[0]; if(!file) return;
         uploading++; save.disabled = true; st.textContent = 'Uploading the file…';
-        try{ const u = await hlUploadFile_(file, tab); fieldOf(i).value = u; st.textContent = 'File ready ✓ Now press ' + (isNew ? 'Add' : 'Save') + '. Anyone with this address can open the file.'; }
+        try{ const u = await hlUploadFile_(file, tab, (t) => { st.textContent = t; }); fieldOf(i).value = u; st.textContent = 'File ready ✓ Now press ' + (isNew ? 'Add' : 'Save') + '. Anyone with this address can open the file.'; }
         catch(e){ st.textContent = hlPicErr_(e) || 'The file could not be uploaded.'; }
         uploading--; if(!uploading) save.disabled = false;
       };
@@ -37073,7 +37090,7 @@ function hlOpenAddDoc_(){
     + '<label style="' + L + '" for="adTitle">3. Title</label><input id="adTitle" type="text" maxlength="200" placeholder="For example: PHO Model Question Bank 2083" style="' + F + '">'
     + '<div id="adSecW" style="display:none;"><label style="' + L + '" for="adSec">Section or topic (Second Paper notes only)</label><input id="adSec" type="text" maxlength="120" style="' + F + '"></div>'
     + '<label style="' + L + '" for="adLink">File</label><input id="adLink" type="text" maxlength="1000" placeholder="Choose a file below, or paste a link that starts with https://" style="' + F + '">'
-    + '<div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" id="adPick" style="margin:0; padding:8px 12px;">Choose a file</button><span id="adUp" style="font-size:12px; ' + S + '">PDF, Word, Excel, PowerPoint or picture, up to 6 MB.</span><input type="file" id="adFile" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp"></div>'
+    + '<div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" id="adPick" style="margin:0; padding:8px 12px;">Choose a file</button><span id="adUp" style="font-size:12px; ' + S + '">PDF, Word, Excel, PowerPoint or picture, up to 40 MB.</span><input type="file" id="adFile" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp"></div>'
     + '<label style="' + L + '" for="adAcc">4. Free or Premium</label><select id="adAcc" style="' + F + '"><option>Free</option><option>Premium</option></select>'
     + '<div id="adPriceW" style="display:none;"><label style="' + L + '" for="adPrice">Price (Rs)</label><input id="adPrice" type="text" inputmode="numeric" maxlength="6" placeholder="For example: 199" style="' + F + '"></div>'
     + '<label style="' + L + '" for="adDl">Can students download it?</label><select id="adDl" style="' + F + '"><option>No</option><option>Yes</option></select>'
@@ -37094,7 +37111,7 @@ function hlOpenAddDoc_(){
   $('#adFile').onchange = async () => {
     const f = $('#adFile').files && $('#adFile').files[0]; if(!f) return;
     $('#adUp').textContent = 'Uploading ' + f.name + '...'; $('#adPick').disabled = true;
-    try{ const url = await hlUploadFile_(f, 'Site Documents'); $('#adLink').value = url; $('#adUp').textContent = 'Uploaded: ' + f.name; if(!$('#adTitle').value.trim()) $('#adTitle').value = f.name.replace(/\.[A-Za-z0-9]+$/, '').replace(/[_-]+/g, ' ').slice(0, 200); }
+    try{ const url = await hlUploadFile_(f, 'Site Documents', (t) => { $('#adUp').textContent = t; }); $('#adLink').value = url; $('#adUp').textContent = 'Uploaded: ' + f.name; if(!$('#adTitle').value.trim()) $('#adTitle').value = f.name.replace(/\.[A-Za-z0-9]+$/, '').replace(/[_-]+/g, ' ').slice(0, 200); }
     catch(e){ $('#adUp').textContent = ''; say(hlPicErr_(e) || String(e && e.message || 'Could not upload.').slice(0, 200), true); }
     $('#adPick').disabled = false; $('#adFile').value = '';
   };
@@ -37116,7 +37133,7 @@ function hlOpenAddDoc_(){
       if(!r || !r.ok) throw new Error(hlCmErrorText_(r));
       if(isNew) await hlAddCategoryName_(exam);
       say('Saved. It shows in the Library within a few minutes.', false);
-      ['#adTitle', '#adLink', '#adNote', '#adPrice', '#adSec'].forEach(s => { $(s).value = ''; }); $('#adUp').textContent = 'PDF, Word, Excel, PowerPoint or picture, up to 6 MB.';
+      ['#adTitle', '#adLink', '#adNote', '#adPrice', '#adSec'].forEach(s => { $(s).value = ''; }); $('#adUp').textContent = 'PDF, Word, Excel, PowerPoint or picture, up to 40 MB.';
     }catch(e){ say(String(e && e.message || 'Could not save. Please try again.').slice(0, 200), true); }
     $('#adSave').disabled = false;
   };
