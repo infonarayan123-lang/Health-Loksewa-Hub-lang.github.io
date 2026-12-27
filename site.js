@@ -456,7 +456,7 @@
     (Array.isArray(list) ? list : []).slice(0, 1000).forEach(function(it){
       if(out.length >= 800 || !it || typeof it !== 'object') return;
       var title = txt(it.title, 160), link = https(it.link); if(!title || !link) return;
-      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', price: Math.max(0, Math.min(9999999, parseInt(it.price, 10) || 0)), offer: Math.max(0, Math.min(9999999, parseInt(it.offer, 10) || 0)), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes' ? 'Yes' : 'No', paper: (it.paper === 'First Paper' || it.paper === 'Second Paper') ? it.paper : '', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
+      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', price: Math.max(0, Math.min(9999999, parseInt(it.price, 10) || 0)), offer: Math.max(0, Math.min(9999999, parseInt(it.offer, 10) || 0)), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes' ? 'Yes' : 'No', days: Math.max(0, Math.min(3650, parseInt(it.days, 10) || 0)), paper: (it.paper === 'First Paper' || it.paper === 'Second Paper') ? it.paper : '', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
     });
     return out;
   }
@@ -739,6 +739,7 @@
       if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb);
       if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium: ' + ((info && info.title) || d.title)) + '&body=' + encodeURIComponent(msg));
       if(!contact.children.length) contact.appendChild(el('p', 'dvw-note', 'Open the Health Loksewa app, Profile, Premium, to see how to get access.'));
+      contact.appendChild(el('p', 'dvw-note', 'Safety: we never ask for your password, verification code (OTP) or wallet PIN. If anyone asks for them in our name, do not share them.'));
     });
   }
   /* SPEED: the first part of a free document is fetched as soon as a student points at / touches its card, pdf.js is loaded in idle time, and a fetched part is kept in memory, so opening is usually instant. Premium parts are never cached (they need the student's sign-in). */
@@ -835,12 +836,12 @@
       if(d.image && DRIVE_IMG_RE.test(d.image)) ti.src = d.image; else watchThumb(tb, ti, fid);
     }
     li.appendChild(a);
+    if(d.access !== 'Premium' && tb){ li.classList.add('isfree'); tb.setAttribute('data-tag', 'Free'); }
     if(d.access === 'Premium'){
       var xt = d.extra === 'Yes', now = d.offer && d.offer < d.price ? d.offer : d.price;
-      li.appendChild(el('span', 'xpill prempill', xt ? 'Paid separately' : 'Included in Premium'));
       if(xt) li.classList.add('sepfee');
-      tb && tb.setAttribute('data-tag', (xt ? 'Paid separately' : 'Premium') + (now ? ' \u00B7 Rs ' + now : ''));
-      if(d.price){ var pl = el('p', 'dprice'); if(d.offer && d.offer < d.price){ pl.appendChild(el('s', null, 'Rs ' + d.price)); pl.appendChild(document.createTextNode(' ')); pl.appendChild(el('strong', null, 'Rs ' + d.offer)); if(d.offerEnd) pl.appendChild(el('span', 'dend', ' offer ends ' + d.offerEnd)); } else pl.appendChild(el('strong', null, 'Rs ' + d.price)); li.appendChild(pl); }
+      tb && tb.setAttribute('data-tag', xt ? 'Paid separately' : 'Premium');
+      if(d.price){ var pl = el('p', 'dprice'); if(d.offer && d.offer < d.price){ pl.appendChild(el('s', null, 'Rs ' + d.price)); pl.appendChild(document.createTextNode(' ')); pl.appendChild(el('strong', null, 'Rs ' + d.offer)); pl.appendChild(el('span', 'dend', ' \u00B7 ' + Math.floor((d.price - d.offer) * 100 / d.price) + '% off' + (d.offerEnd ? ', ends ' + d.offerEnd : ''))); } else pl.appendChild(el('strong', null, 'Rs ' + d.price)); li.appendChild(pl); if(xt && d.days){ li.appendChild(el('p', 'dprice', 'Valid for ' + (d.days % 365 === 0 ? (d.days / 365) + (d.days === 365 ? ' year' : ' years') : (d.days === 30 ? '1 month' : d.days + ' days')))); } }
     }
     if(isRecent(d.date)) li.appendChild(el('span', 'xpill newpill', 'New'));
     var bits = [];
@@ -854,7 +855,7 @@
   }
   var libList = document.getElementById('libList');
   if(libList){
-    var libState = { q: '', sec: 'All', exam: 'All', letter: 'All', acc: 'All', shown: 30, sort: 'new', note: '' }, libAll = [], libDocOpened = false; var libInit = false;
+    var libState = { q: '', pp: 'All', sec: 'All', exam: 'All', letter: 'All', acc: 'All', shown: 30, sort: 'new', note: '' }, libAll = [], libDocOpened = false; var libInit = false;
     /* categories: the 7 exams are always there (full names); more (Books, Guidelines ...) come from the Admin: App Settings > library_categories, separated by commas */
     var LIB_EXAMS = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
     var LIB_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, LIB_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
@@ -884,7 +885,7 @@
       libState.note = '';
       var toks = qTokens(libState.q);
       if(!toks.length){
-        var base = libAll.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ var d = x.d; return (libState.sec === 'All' || d.section === libState.sec) && (libState.acc === 'All' || (libState.acc === 'Premium') === (d.access === 'Premium')) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter); });
+        var base = libAll.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ var d = x.d; return (libState.sec === 'All' || d.section === libState.sec) && (libState.acc === 'All' || (libState.acc === 'Premium') === (d.access === 'Premium')) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.pp === 'All' || paperOf(d) === libState.pp) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter); });
         var so = libState.sort;
         base.sort(function(x, y){
           if(so === 'az') return String(x.d.title).toLowerCase() < String(y.d.title).toLowerCase() ? -1 : (String(x.d.title).toLowerCase() > String(y.d.title).toLowerCase() ? 1 : x.i - y.i);
@@ -916,7 +917,24 @@
       if(!libState.note && r.length) libState.note = 'Searching the whole Library. The exam, type and letter buttons are not used while you search.';
       return r;
     };
-    var libDraw = function(){
+    /* v811: First Paper / Second Paper buttons under the exam buttons. A document's paper = its Paper box in Admin, the Past papers shelf = First Paper, the Second Paper shelf = Second Paper. Hidden while no document of the chosen exam has a paper. */
+    var paperOf = function(d){ if(d.paper === 'First Paper' || d.paper === 'Second Paper') return d.paper; var sc = String(d.section || '').toLowerCase(); return sc === 'second paper' ? 'Second Paper' : (sc === 'past papers' ? 'First Paper' : ''); };
+    var libPapers = function(){
+      var box = document.getElementById('libPapers'), exBox0 = document.getElementById('libExams'); if(!exBox0) return;
+      if(!box){ box = el('div', 'toolbar libexams'); box.id = 'libPapers'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'First Paper or Second Paper'); exBox0.parentNode.insertBefore(box, exBox0.nextSibling); }
+      var n = { 'First Paper': 0, 'Second Paper': 0 }, tot = 0;
+      libAll.forEach(function(d){ if(libState.exam !== 'All' && libCats(d).indexOf(libState.exam) === -1) return; tot++; var k = paperOf(d); if(k) n[k]++; });
+      clear(box);
+      if(!(n['First Paper'] + n['Second Paper'])){ box.hidden = true; libState.pp = 'All'; return; }
+      box.hidden = false; if(libState.pp !== 'All' && !n[libState.pp]) libState.pp = 'All';
+      [['All', 'All papers', tot], ['First Paper', 'First Paper', n['First Paper']], ['Second Paper', 'Second Paper', n['Second Paper']]].forEach(function(x){
+        var b = el('button', 'fchip exchip', x[1] + ' (' + x[2] + ')'); b.type = 'button'; b.style.setProperty('--c', '#0F766E'); b.setAttribute('aria-pressed', libState.pp === x[0] ? 'true' : 'false');
+        b.addEventListener('click', function(){ libState.pp = x[0]; libState.shown = 30; all('button', box).forEach(function(y){ y.setAttribute('aria-pressed', y === b ? 'true' : 'false'); }); libDraw(true); });
+        box.appendChild(b);
+      });
+    };
+    var libDraw = function(keep){
+      if(keep !== true) libPapers();
       var list = libFiltered(); clear(libList);
       list.slice(0, libState.shown).forEach(function(d){ libList.appendChild(docRow(d, true)); });
       libCount.textContent = list.length ? 'Showing ' + Math.min(list.length, libState.shown) + ' of ' + list.length + (list.length === 1 ? ' document' : ' documents') + (libState.note ? '. ' + libState.note : '') : '';

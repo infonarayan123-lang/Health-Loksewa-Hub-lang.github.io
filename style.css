@@ -2313,6 +2313,7 @@ html,body{overflow-x:clip}
 /* Premium documents: a lock badge on the picture and an amber top edge; the Free / Premium buttons */
 .docitem.isprem{box-shadow:inset 0 3px 0 #B45309}
 .docitem.isprem .dthumb{position:relative}
+.docitem.isfree .dthumb::after{content:attr(data-tag);position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:99px;background:#1D4ED8;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .docitem.isprem .dthumb::after{content:attr(data-tag);max-width:calc(100% - 16px);position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:99px;background:#B45309;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .fchip.accprem[aria-pressed="true"]{background:#B45309;border-color:#B45309;color:#fff}
 
