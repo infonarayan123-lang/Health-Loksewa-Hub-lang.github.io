@@ -2372,3 +2372,9 @@ html,body{overflow-x:clip}
   html nav.main .mp-head{display:none !important}
   html nav.main.open{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 }
+
+/* HOME: study materials by exam (one row per exam) */
+.es-row{margin:0 0 26px}
+.es-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 6px;flex-wrap:wrap}
+.es-head h3{margin:0;font-size:1.15rem;line-height:1.3}
+.es-more{font-weight:700;font-size:.92rem;white-space:nowrap}

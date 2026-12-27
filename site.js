@@ -1001,7 +1001,7 @@
           clear(exBox);
           exs.forEach(function(x){
             var b = el('button', 'fchip exchip', x[1]); b.type = 'button'; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', libState.exam === x[0] ? 'true' : 'false');
-            b.addEventListener('click', function(){ libState.exam = x[0]; libState.shown = 30; all('button', exBox).forEach(function(y){ y.setAttribute('aria-pressed', y === b ? 'true' : 'false'); }); libDraw(); });
+            b.addEventListener('click', function(){ libState.exam = x[0]; libState.sec = 'All'; libState.shown = 30; all('button', exBox).forEach(function(y){ y.setAttribute('aria-pressed', y === b ? 'true' : 'false'); }); if(libSecs) all('button', libSecs).forEach(function(y){ y.setAttribute('aria-pressed', y.textContent === 'All' ? 'true' : 'false'); }); libDraw(); });
             exBox.appendChild(b); x.btn = b;
           });
           var ue = new URLSearchParams(location.search).get('exam'); if(ue){ exs.forEach(function(x){ if(x[0] === ue && x.btn) x.btn.click(); }); }
@@ -1043,7 +1043,7 @@
         var sBox = document.getElementById('libSort');
         if(sBox){ clear(sBox); [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A to Z']].forEach(function(o){ var b = el('button', 'fchip', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', libState.sort === o[0] ? 'true' : 'false'); b.addEventListener('click', function(){ libState.sort = o[0]; libState.shown = 30; all('button', sBox).forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); libDraw(); }); sBox.appendChild(b); }); }
       }catch(e){}
-      try{ var lp = new URLSearchParams(location.search), ls = lp.get('section'), lq = lp.get('q'); if(ls && secs.indexOf(ls) !== -1){ libState.sec = ls; all('button', libSecs).forEach(function(x){ x.setAttribute('aria-pressed', x.textContent === ls ? 'true' : 'false'); }); } if(lq){ libState.q = txt(lq, 80); libSearch.value = libState.q; } }catch(e){}
+      try{ var lp = new URLSearchParams(location.search), ls = lp.get('section'), lq = lp.get('q'); if(ls && ls !== 'Library' && secs.indexOf(ls) !== -1){ libState.sec = ls; all('button', libSecs).forEach(function(x){ x.setAttribute('aria-pressed', x.textContent === ls ? 'true' : 'false'); }); } if(lq){ libState.q = txt(lq, 80); libSearch.value = libState.q; } }catch(e){}
       libTools.hidden = false; libDraw();
     });
   }
@@ -1323,6 +1323,28 @@
     });
   }
 
+  /* one card of the Home sliders (used by the newest slider and by the per-exam rows) */
+  function fsMakeCard(d, tagFallback, eager){
+        var li = el('li', 'fs-item'), a = el('a', 'fs-card'); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        var tag = [d.group, d.subgroup].filter(Boolean).join(' \u203A ') || tagFallback;
+        var fid = driveIdOf(d.link), pic = el('span', 'fs-pic'), im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; pic.appendChild(im); a.appendChild(pic);
+        if(d.image && DRIVE_IMG_RE.test(d.image)) im.src = d.image; else if(fid) watchThumb(pic, im, fid, eager); else pic.classList.add('nothumb');
+        if(fid){ a.addEventListener('click', function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); }); }
+        var exs = String(d.exam || '').split(/[,;\/|]+/).map(function(x){ return txt(x, 20); }).filter(function(x){ return x && !/^all$/i.test(x); }).slice(0, 4);
+        if(exs.length){ var er = el('span', 'fs-exams'); exs.forEach(function(x){ er.appendChild(el('b', null, x)); }); a.appendChild(er); }
+        if(!(exs.length === 1 && exs[0].toLowerCase() === String(tag).toLowerCase())) a.appendChild(el('span', 'fs-tag', tag)); a.appendChild(el('span', 'fs-t', d.title));
+        if(d.note) a.appendChild(el('span', 'fs-n', d.note));
+        var nd = niceDate(d.date); if(nd) a.appendChild(el('span', 'fs-d', nd));
+        a.appendChild(el('span', 'fs-open', 'Open'));
+        li.appendChild(a); return li;
+  }
+  /* previous / next buttons for a slider track */
+  function fsBind(track, prev, next, host){
+    function step(dir){ var w = track.firstChild ? track.firstChild.getBoundingClientRect().width + 16 : 280; track.scrollBy({ left: dir * w, behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches) ? 'auto' : 'smooth' }); }
+    function sync(){ var max = track.scrollWidth - track.clientWidth - 2; if(prev) prev.disabled = track.scrollLeft <= 2; if(next) next.disabled = track.scrollLeft >= max; }
+    if(prev) prev.addEventListener('click', function(){ step(-1); }); if(next) next.addEventListener('click', function(){ step(1); });
+    track.addEventListener('scroll', function(){ clearTimeout(track._t); track._t = setTimeout(sync, 60); }, { passive: true }); window.addEventListener('resize', sync); sync();
+  }
   /* ---------- FEATURED STUDY MATERIALS slider on Home. Items come from the same "Site Documents" list: set Section = Featured on a row to feature it (Admin > Website > Documents). With none set, the newest documents are shown instead. ---------- */
   var fsSec = document.getElementById('featured');
   if(fsSec){
@@ -1332,20 +1354,7 @@
       var h = document.getElementById('fsTitle'); if(h) h.textContent = isFeat ? 'Featured study materials' : 'Newest study materials';
       var track = document.getElementById('fsTrack'), prev = document.getElementById('fsPrev'), next = document.getElementById('fsNext'); if(!track) return;
       clear(track);
-      list.forEach(function(d){
-        var li = el('li', 'fs-item'), a = el('a', 'fs-card'); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        var tag = [d.group, d.subgroup].filter(Boolean).join(' \u203A ') || (isFeat ? 'Featured' : d.section);
-        var fid = driveIdOf(d.link), pic = el('span', 'fs-pic'), im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; pic.appendChild(im); a.appendChild(pic);
-        if(d.image && DRIVE_IMG_RE.test(d.image)) im.src = d.image; else if(fid) watchThumb(pic, im, fid, true); else pic.classList.add('nothumb');
-        if(fid){ a.addEventListener('click', function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); }); }
-        var exs = String(d.exam || '').split(/[,;\/|]+/).map(function(x){ return txt(x, 20); }).filter(function(x){ return x && !/^all$/i.test(x); }).slice(0, 4);
-        if(exs.length){ var er = el('span', 'fs-exams'); exs.forEach(function(x){ er.appendChild(el('b', null, x)); }); a.appendChild(er); }
-        if(!(exs.length === 1 && exs[0].toLowerCase() === String(tag).toLowerCase())) a.appendChild(el('span', 'fs-tag', tag)); a.appendChild(el('span', 'fs-t', d.title));
-        if(d.note) a.appendChild(el('span', 'fs-n', d.note));
-        var nd = niceDate(d.date); if(nd) a.appendChild(el('span', 'fs-d', nd));
-        a.appendChild(el('span', 'fs-open', 'Open'));
-        li.appendChild(a); track.appendChild(li);
-      });
+      list.forEach(function(d){ track.appendChild(fsMakeCard(d, isFeat ? 'Featured' : d.section, true)); });
       fsSec.hidden = false;
       function step(dir){ var w = track.firstChild ? track.firstChild.getBoundingClientRect().width + 16 : 280; track.scrollBy({ left: dir * w, behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches) ? 'auto' : 'smooth' }); }
       function sync(){ var max = track.scrollWidth - track.clientWidth - 2; if(prev) prev.disabled = track.scrollLeft <= 2; if(next) next.disabled = track.scrollLeft >= max; }
@@ -1356,6 +1365,35 @@
       function stop(){ still = true; clearInterval(tm); }
       ['mouseenter', 'touchstart', 'focusin', 'keydown'].forEach(function(ev){ fsSec.addEventListener(ev, stop, { passive: true }); });
       if(!still && list.length > 2) tm = setInterval(function(){ if(document.hidden || still) return; var max = track.scrollWidth - track.clientWidth - 2; if(track.scrollLeft >= max) track.scrollTo({ left: 0, behavior: 'smooth' }); else step(1); }, 4500);
+    });
+  }
+
+  /* ---------- STUDY MATERIALS BY EXAM on Home: one row per exam (Health Assistant, Public Health Officer ...), newest first. A row with nothing in it stays hidden.
+     The exam comes from the "Exam" box of each document (Admin > Library), the same as the Library page. ---------- */
+  var esSec = document.getElementById('examShelves');
+  if(esSec){
+    var ES = [['pho', 'Public Health Officer (PHO)', /\bpho\b|public health officer/i], ['ha', 'Health Assistant (HA)', /\bha\b|health assistant/i], ['sn', 'Staff Nurse (SN)', /staff nurse|\bsn\b|nursing/i], ['ahw', 'Auxiliary Health Worker (AHW)', /\bahw\b|auxiliary health worker/i], ['anm', 'Auxiliary Nurse Midwife (ANM)', /\banm\b|auxiliary nurse/i], ['bph', 'BPH Licence (NHPC)', null], ['hal', 'Health Assistant Licence (NHPC)', null]];
+    var ES_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, ES_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
+    var esKeys = function(t){ var r = [], lh = ES_HAL.test(t), lb = ES_BPH.test(t); if(lh) r.push('hal'); if(lb) r.push('bph'); if(!lh && !lb) ES.forEach(function(x){ if(x[2] && x[2].test(t)) r.push(x[0]); }); return r; };
+    getDocs().then(function(docs){
+      var all = docs.filter(function(d){ return d.link; }).sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
+      var host = document.getElementById('esRows'); if(!host || !all.length) return; clear(host);
+      var any = false;
+      ES.forEach(function(x){
+        var mine = all.filter(function(d){
+          var ks = []; if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) ks = ES.map(function(y){ return y[0]; }); else if(d.exam) ks = esKeys(d.exam); if(!ks.length) ks = esKeys(d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup);
+          return ks.indexOf(x[0]) !== -1;
+        });
+        if(!mine.length) return; any = true;
+        var row = el('div', 'es-row'), head = el('div', 'es-head'), h = el('h3', null, x[1]); head.appendChild(h);
+        var more = el('a', 'es-more', 'See all (' + mine.length + ')'); more.href = 'library.html'; head.appendChild(more); row.appendChild(head);
+        var wrap = el('div', 'fs-wrap'), prev = el('button', 'fs-btn', '\u2039'), next = el('button', 'fs-btn', '\u203A'), track = el('ul', 'fs-track');
+        prev.type = 'button'; next.type = 'button'; prev.setAttribute('aria-label', 'Previous materials'); next.setAttribute('aria-label', 'Next materials'); track.tabIndex = 0; track.setAttribute('aria-label', x[1] + ' study materials');
+        mine.slice(0, 12).forEach(function(d){ track.appendChild(fsMakeCard(d, d.section, false)); });
+        wrap.appendChild(prev); wrap.appendChild(track); wrap.appendChild(next); row.appendChild(wrap); host.appendChild(row);
+        fsBind(track, prev, next);
+      });
+      if(any) esSec.hidden = false;
     });
   }
 
