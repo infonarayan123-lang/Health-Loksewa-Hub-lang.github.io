@@ -936,7 +936,7 @@
       var box = document.getElementById('libPapers'), exBox0 = document.getElementById('libExams'); if(!exBox0) return;
       if(!box){ box = el('div', 'toolbar libexams'); box.id = 'libPapers'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'First Paper or Second Paper'); exBox0.parentNode.insertBefore(box, exBox0.nextSibling); }
       var n = { 'First Paper': 0, 'Second Paper': 0 }, tot = 0;
-      libAll.forEach(function(d){ if(libState.exam !== 'All' && libCats(d).indexOf(libState.exam) === -1) return; tot++; var k = paperOf(d); if(k) n[k]++; });
+      libAll.forEach(function(d){ if(libState.exam !== 'All' && libCats(d).indexOf(libState.exam) === -1) return; if(libState.sec !== 'All' && d.section !== libState.sec) return; if(libState.acc !== 'All' && (libState.acc === 'Premium') !== (d.access === 'Premium')) return; if(libState.letter !== 'All' && firstLetter(d.title) !== libState.letter) return; tot++; var k = paperOf(d); if(k) n[k]++; });
       clear(box);
       if(!(n['First Paper'] + n['Second Paper'])){ box.hidden = true; libState.pp = 'All'; return; }
       box.hidden = false; if(libState.pp !== 'All' && !n[libState.pp]) libState.pp = 'All';
