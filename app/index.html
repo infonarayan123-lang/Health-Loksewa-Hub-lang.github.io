@@ -2961,7 +2961,26 @@ button,input,select,textarea{font-family:var(--hl-font)}
   .hl-ac-search{ position:sticky; top:0; z-index:5; box-shadow:0 6px 14px -8px rgba(0,0,0,.35); }
   @media (prefers-reduced-motion:reduce){ .hl-ac-q{ transition:none; } }
   .hl-ac-tip{ font-size:12px; line-height:1.5; padding:10px 12px; border-radius:12px; margin:0 0 8px; background:var(--panel); border:1px dashed var(--line); color:var(--ink); }
-  @media (min-width:1000px){ .hl-ac-grid{ grid-template-columns:repeat(3,1fr); } }
+  /* v814 HOME on a phone: the things a student comes to DO (practise, library, tools) come first; progress, reminders and promotions come after them. Only the ORDER changes (no text, no code, nothing removed). A wide screen keeps its own layout below. */
+@media (max-width:999px){
+  #homeScreen .home-body{ display:flex; flex-direction:column; }
+  #homeScreen .home-body > *{ order:50; }
+  #homeScreen .home-body > .app-header-bar{ order:0; }
+  #homeScreen .home-body > #liveClockLine{ order:1; }
+  #homeScreen .home-body > #homeGreeting{ order:2; }
+  #homeScreen .home-body > .home-title{ order:3; }
+  #homeScreen .home-body > #hlReco{ order:4; }
+  #homeScreen .home-body > .dash-grid{ order:5; }
+  #homeScreen .home-body > #homeSwipeCard{ order:6; }
+  #homeScreen .home-body > #homeNotifNudge{ order:7; }
+  #homeScreen .home-body > #carouselWrap{ order:8; }
+  #homeScreen .home-body > #quoteBanner{ order:9; }
+  #homeScreen .home-body > .section-title{ order:10; }
+  #homeScreen .home-body > #homeWebPortal{ order:11; }
+  #homeScreen .home-body > #homeThemeBand{ order:12; }
+  #homeScreen .home-body > .app-footer{ order:13; }
+}
+@media (min-width:1000px){ .hl-ac-grid{ grid-template-columns:repeat(3,1fr); } }
   /* v716: Control Center polish: status strip, cards fade in one by one, small lift when touched */
   @keyframes hlAcIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
   @keyframes hlAcPulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
@@ -34188,7 +34207,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v813'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v814'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
