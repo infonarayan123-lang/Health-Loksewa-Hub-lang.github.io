@@ -653,8 +653,8 @@
     addUploadControls(liw, li, 'Link', 'Site Documents');
     field('lbPaper', 'Which paper is it for? (shows under the First Paper / Second Paper buttons in the Library)', sel(['No particular paper', 'First Paper', 'Second Paper'])); var ppw = f.lbPaper.parentNode; ppw.hidden = false;
     field('lbAccess', '4. Free or Premium', sel(['Free', 'Premium']));
-    var pr = el('input'); pr.type = 'text'; pr.maxLength = 12; pr.placeholder = 'Price in Rs, for example 199'; var prw = field('lbPrice', 'Price (Rs)', pr).parentNode; prw.hidden = true;
     field('lbType', 'Is it included in Premium, or paid separately?', sel(['Included in Premium', 'Paid separately (extra payment, even for Premium students)'])); var tyw = f.lbType.parentNode; tyw.hidden = true;
+    var pr = el('input'); pr.type = 'text'; pr.maxLength = 12; pr.placeholder = 'Price in Rs, for example 199'; var prw = field('lbPrice', 'Price (Rs). Required for a document that is paid separately', pr).parentNode; prw.hidden = true;
     var of = el('input'); of.type = 'text'; of.maxLength = 12; of.placeholder = 'Optional. Discount price, for example 150'; var ofw = field('lbOffer', 'Discount price (Rs, optional)', of).parentNode; ofw.hidden = true;
     var oe = el('input'); oe.type = 'date'; var oew = field('lbOfferEnd', 'Discount ends on (optional)', oe).parentNode; oew.hidden = true;
     field('lbDays', 'How long can a student use it after paying?', sel(['For life', '30 days', '3 months (90 days)', '6 months (180 days)', '1 year (365 days)'])); var daw = f.lbDays.parentNode; daw.hidden = true;
@@ -664,7 +664,30 @@
     var msg = el('p', 'adm-msg bad'); msg.hidden = true; form.appendChild(msg);
     var go = el('button', 'btn btn-primary', 'Save to the Library'); go.type = 'submit'; form.appendChild(go);
     f.lbShelf.addEventListener('change', function(){ scw.hidden = f.lbShelf.value.indexOf('Second Paper: notes') !== 0; ppw.hidden = f.lbShelf.value.indexOf('Second Paper: ') === 0; });
-    var syncType = function(){ var pp = f.lbAccess.value !== 'Premium', sep = !pp && f.lbType.value.indexOf('Paid') === 0; prw.hidden = pp; tyw.hidden = pp; ofw.hidden = pp; oew.hidden = pp; tyHelp.hidden = pp; daw.hidden = !sep; };
+    /* What our Premium plan costs: read from the Pricing tab (the owner's plans and discounts), shown when a document is "Included in Premium". */
+    var planBox = el('div', 'adm-help'); planBox.style.cssText = 'border-left:3px solid #0F766E;padding:8px 12px;margin:6px 0 10px;background:rgba(15,118,110,.08);border-radius:8px'; planBox.hidden = true; tyw.appendChild(planBox);
+    var planLoaded = false, planText = function(rows){
+      var out = [];
+      (rows || []).forEach(function(r){
+        var base = parseFloat(String(r.BasePrice || '').replace(/[^0-9.]/g, '')), dis = parseFloat(String(r.DiscountPercent || '').replace(/[^0-9.]/g, '')) || 0, mo = String(r.Months || '').trim();
+        if(!(base > 0)) return;
+        var fin = Math.floor(base * (100 - Math.min(dis, 100)) / 100), lab = String(r.Label || '').trim() || (mo ? mo + ' month' + (mo === '1' ? '' : 's') : String(r.PlanKey || ''));
+        out.push(lab + ': Rs ' + (dis > 0 ? fin + ' (was Rs ' + Math.floor(base) + ', ' + Math.floor(dis) + '% off)' : Math.floor(base)));
+      });
+      return out;
+    };
+    var loadPlan = function(){
+      if(planLoaded) return; planLoaded = true; planBox.textContent = 'Reading our Premium plan…';
+      api({ action: 'adminContentRead', tab: 'Pricing' }).then(function(d){
+        var lines = (d && d.ok) ? planText(d.rows) : [];
+        clear(planBox);
+        if(!lines.length){ planBox.appendChild(el('strong', null, 'Our Premium plan: no prices are set yet. ')); planBox.appendChild(document.createTextNode('A document that is included in Premium needs nothing more here. To set plan prices and discounts, open the Google Sheet tab "Pricing".')); return; }
+        planBox.appendChild(el('strong', null, 'Our Premium plan (students with Premium open this document at no extra cost)'));
+        lines.forEach(function(t){ planBox.appendChild(el('div', null, t)); });
+        planBox.appendChild(el('div', null, 'You change plans and discounts in one place: the Pricing tab.'));
+      });
+    };
+    var syncType = function(){ var pp = f.lbAccess.value !== 'Premium', sep = !pp && f.lbType.value.indexOf('Paid') === 0; tyw.hidden = pp; tyHelp.hidden = pp; planBox.hidden = pp || sep; if(!pp && !sep) loadPlan(); prw.hidden = !sep; ofw.hidden = !sep; oew.hidden = !sep; daw.hidden = !sep; };   /* Included in Premium = nothing more to fill. Paid separately = price (needed), discount, end date, how long. */
     f.lbAccess.addEventListener('change', syncType); f.lbType.addEventListener('change', syncType);
     if(ROLE === 'editor'){ f.lbAccess.value = 'Free'; f.lbDl.value = 'No'; f.lbAccess.parentNode.hidden = true; f.lbDl.parentNode.hidden = true; var edNote = el('p', 'adm-help', 'Documents you add are Free. Only the owner sets Premium, price and download.'); f.lbAccess.parentNode.parentNode.insertBefore(edNote, f.lbAccess.parentNode); }
     form.addEventListener('submit', function(e){
@@ -672,10 +695,11 @@
       var shelf = LIB_SHELVES.filter(function(x){ return x[0] === f.lbShelf.value; })[0], exam = f.lbExam.value === '+ Create a new category' ? f.lbNewCat.value.trim().replace(/[,;]/g, ' ') : f.lbExam.value, isNewCat = f.lbExam.value === '+ Create a new category', title = f.lbTitle.value.trim(), link = f.lbLink.value.trim();
       if(isNewCat && exam.length < 3){ msg.textContent = 'Please type the name of the new category (at least 3 letters).'; msg.hidden = false; return; }
       if(!title || !/^https:\/\//.test(link)){ msg.textContent = 'Please type a title and choose a file (or paste a link that starts with https://).'; msg.hidden = false; return; }
-      if(f.lbAccess.value === 'Premium' && !/^\d{1,6}$/.test(f.lbPrice.value.trim())){ msg.textContent = 'For Premium, type the price as a number, for example 199.'; msg.hidden = false; return; }
-      var offV = f.lbOffer.value.trim(); if(f.lbAccess.value === 'Premium' && offV && (!/^\d{1,6}$/.test(offV) || parseInt(offV, 10) >= parseInt(f.lbPrice.value, 10))){ msg.textContent = 'The discount price must be a number smaller than the price.'; msg.hidden = false; return; }
+      var isPaid = f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0;
+      if(isPaid && !/^\d{1,6}$/.test(f.lbPrice.value.trim())){ msg.textContent = 'For a document that is paid separately, type the price as a number, for example 199.'; msg.hidden = false; return; }
+      var offV = isPaid ? f.lbOffer.value.trim() : ''; if(isPaid && offV && (!/^\d{1,6}$/.test(offV) || parseInt(offV, 10) >= parseInt(f.lbPrice.value, 10))){ msg.textContent = 'The discount price must be a number smaller than the price.'; msg.hidden = false; return; }
       go.disabled = true; go.textContent = 'Saving…';
-      var vals = { AccessDays: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? (String(f.lbDays.value).match(/\((\d+) days\)/) || String(f.lbDays.value).match(/^(\d+) days/) || [0, ''])[1] : ''), Extra: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? 'Yes' : 'No'), OfferPrice: (f.lbAccess.value === 'Premium' ? offV : ''), OfferEnd: (f.lbAccess.value === 'Premium' ? f.lbOfferEnd.value : ''), Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: f.lbNote.value.trim(), Order: '1', Visible: 'Yes', Access: f.lbAccess.value, Price: f.lbAccess.value === 'Premium' ? f.lbPrice.value.trim() : '', Paper: (f.lbPaper.value === 'No particular paper' ? (f.lbShelf.value === 'Past papers' ? 'First Paper' : '') : f.lbPaper.value), Download: f.lbDl.value, Exam: (exam === 'All exams (general)' ? 'All' : (LIB_EXAMS.indexOf(exam) !== -1 ? exam : '')), Post: exam, Topic: f.lbSec.value.trim() };
+      var vals = { AccessDays: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? (String(f.lbDays.value).match(/\((\d+) days\)/) || String(f.lbDays.value).match(/^(\d+) days/) || [0, ''])[1] : ''), Extra: (f.lbAccess.value === 'Premium' && f.lbType.value.indexOf('Paid') === 0 ? 'Yes' : 'No'), OfferPrice: (isPaid ? offV : ''), OfferEnd: (isPaid ? f.lbOfferEnd.value : ''), Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: f.lbNote.value.trim(), Order: '1', Visible: 'Yes', Access: f.lbAccess.value, Price: isPaid ? f.lbPrice.value.trim() : '', Paper: (f.lbPaper.value === 'No particular paper' ? (f.lbShelf.value === 'Past papers' ? 'First Paper' : '') : f.lbPaper.value), Download: f.lbDl.value, Exam: (exam === 'All exams (general)' ? 'All' : (LIB_EXAMS.indexOf(exam) !== -1 ? exam : '')), Post: exam, Topic: f.lbSec.value.trim() };
       if(shelf[1] !== 'Site Documents'){ vals.Section = f.lbSec.value.trim() || 'Second Paper'; vals.Group = ''; }
       api({ action: 'adminContentRead', tab: shelf[1] }).then(function(d){
         if(!d || !d.ok){ throw new Error(errorText(d)); }

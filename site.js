@@ -512,7 +512,7 @@
     var cu = thcGet(fid); if(cu){ img.src = cu; return; }
     var go = function(){ thumbQ.push({ box: box, img: img, fid: fid }); thumbNext(); };
     if(!('IntersectionObserver' in window)){ go(); return; }
-    if(!thumbIO) thumbIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ thumbIO.unobserve(e.target); e.target.__go(); } }); }, { rootMargin: '200px' });
+    if(!thumbIO) thumbIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ thumbIO.unobserve(e.target); e.target.__go(); } }); }, { rootMargin: '700px 0px' });
     box.__go = go; thumbIO.observe(box);
   }
   var viewer = null, VS = { doc: null, page: 1, zoom: 1, token: 0, busy: false };
@@ -722,10 +722,20 @@
     }
     if(code === 'auth') box.appendChild(el('p', 'dvw-note', 'Already a Premium student? Sign in first, then open this document again.'));
     var feats = el('ul', 'dvw-feat'), howto = el('ol', 'dvw-how'), contact = el('div', 'dvw-contact');
-    box.appendChild(el('h4', null, 'What Premium gives')); box.appendChild(feats); box.appendChild(el('h4', null, 'How to get it')); box.appendChild(howto); box.appendChild(contact);
+    box.appendChild(el('h4', null, 'What Premium gives')); box.appendChild(feats); var plansH = el('h4', null, 'Our Premium plans'), plansUl = el('ul', 'dvw-feat'); plansH.hidden = true; plansUl.hidden = true; box.appendChild(plansH); box.appendChild(plansUl); box.appendChild(el('h4', null, 'How to get it')); box.appendChild(howto); box.appendChild(contact);
     var signBtn = null;
     if(code === 'auth'){ signBtn = el('button', 'btn btn-primary', 'Sign in'); signBtn.type = 'button'; signBtn.addEventListener('click', function(){ var b = document.getElementById('siTop') || document.getElementById('siBtn'); closeViewer(); if(b) b.click(); }); box.appendChild(signBtn); }
     w.appendChild(box);
+    /* v815: our Premium plans and discounts, read from the same Pricing tab the app uses. Hidden while no plan is set. */
+    rawGet('action=pricingPlans', 15000).then(function(pl){
+      var rows = Array.isArray(pl) ? pl : [], n = 0;
+      rows.forEach(function(p){
+        var fin = Math.max(0, Math.floor(Number(p.finalPrice) || 0)), base = Math.max(0, Math.floor(Number(p.basePrice) || 0)), dis = Math.max(0, Math.floor(Number(p.discountPercent) || 0)), mo = Math.max(1, Math.floor(Number(p.months) || 1));
+        if(!(fin > 0) || n >= 6) return; n++;
+        plansUl.appendChild(el('li', null, (txt(p.label, 60) || (mo + (mo === 1 ? ' month' : ' months'))) + ': Rs ' + fin + (dis > 0 && base > fin ? ' (was Rs ' + base + ', ' + dis + '% off)' : '')));
+      });
+      if(n){ plansH.hidden = false; plansUl.hidden = false; }
+    }).catch(function(){});
     getPremCfg().then(function(c){
       var lines = function(t){ return String(t || '').split(/\n+/).map(function(x){ return txt(x, 160); }).filter(Boolean).slice(0, 10); };
       var f = lines(c.premium_features); if(!f.length) f = ['Read every Premium note and PDF in our own reader', 'Premium Second Paper material', 'Higher daily limits on the AI tools', 'New material added all the time'];
@@ -1325,7 +1335,9 @@
         var fid = driveIdOf(d.link), pic = el('span', 'fs-pic'), im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; pic.appendChild(im); a.appendChild(pic);
         if(d.image && DRIVE_IMG_RE.test(d.image)) im.src = d.image; else if(fid) watchThumb(pic, im, fid); else pic.classList.add('nothumb');
         if(fid){ a.addEventListener('click', function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); }); }
-        a.appendChild(el('span', 'fs-tag', tag)); a.appendChild(el('span', 'fs-t', d.title));
+        var exs = String(d.exam || '').split(/[,;\/|]+/).map(function(x){ return txt(x, 20); }).filter(function(x){ return x && !/^all$/i.test(x); }).slice(0, 4);
+        if(exs.length){ var er = el('span', 'fs-exams'); exs.forEach(function(x){ er.appendChild(el('b', null, x)); }); a.appendChild(er); }
+        if(!(exs.length === 1 && exs[0].toLowerCase() === String(tag).toLowerCase())) a.appendChild(el('span', 'fs-tag', tag)); a.appendChild(el('span', 'fs-t', d.title));
         if(d.note) a.appendChild(el('span', 'fs-n', d.note));
         var nd = niceDate(d.date); if(nd) a.appendChild(el('span', 'fs-d', nd));
         a.appendChild(el('span', 'fs-open', 'Open'));
@@ -2123,7 +2135,7 @@
       art:'<path d="M4 4h10l6 6v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M14 4v6h6M8 14h8M8 18h5"/>',
       admin:'<path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
     };
-    var WANT = [['mock','mock-tests.html'],['past','past-questions.html'],['pdf','pdf-tools.html'],['lib','library.html'],['art','news.html#articles']];
+    var WANT = [['mock','mock-tests.html'],['past','past-questions.html'],['lib','library.html'],['pdf','pdf-tools.html'],['art','news.html#articles']];
     var nav = document.createElement('nav'); nav.className = 'quick'; nav.id = 'hlQuick'; nav.setAttribute('aria-label', 'Quick links');
     var ul = document.createElement('ul'), glow = document.createElement('li'); glow.className = 'q-glow'; glow.setAttribute('aria-hidden', 'true'); ul.appendChild(glow);
     function pill(key, a, extra){
