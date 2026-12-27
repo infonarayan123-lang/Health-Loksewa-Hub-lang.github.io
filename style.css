@@ -2366,3 +2366,9 @@ html,body{overflow-x:clip}
 .md-buy{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;border:1px solid var(--line,#CBD5E1);border-left:4px solid #EA580C;background:var(--panel,#fff);color:var(--ink,#0B1F3A)}
 .md-buy strong{overflow-wrap:anywhere}.md-buy .md-when{font-size:.88rem;color:#C2410C;font-weight:700}.md-buy.ended{border-left-color:#94A3B8;opacity:.8}.md-buy.ended .md-when{color:inherit}
 .md-buy .btn{align-self:flex-start}.md-buy .md-note{font-size:.82rem;opacity:.8}
+
+/* PHONE MENU: no faint wide-screen heading, and room under the last item so the bottom tab bar never covers it */
+@media (max-width:999px){
+  html nav.main .mp-head{display:none !important}
+  html nav.main.open{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+}

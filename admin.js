@@ -35,7 +35,7 @@
     { group: 'Plans and prices', items: [ ['Premium Features', 'Premium features', 'Features listed for Premium.'], ['Pricing', 'Pricing', 'Plan prices shown in the app.'] ] },
     { group: 'Calculators and portals', items: [ ['WebPortalLinks', 'Portal links', 'Official portal links.'], ['NewsPortalSources', 'News sources', 'News sources used by the app.'], ['TaxSlabs', 'Tax slabs', 'Tax slabs.'], ['TaxDeductionLimits', 'Tax deduction limits', 'Tax deduction limits.'], ['SalaryScale', 'Salary scale', 'Salary scale.'], ['SalaryAllowances', 'Salary allowances', 'Salary allowances.'], ['PayrollRates', 'Payroll rates', 'Payroll rates.'] ] }
   ];
-  var SECTIONS = [['start', 'Start here'], ['overview', 'Control Center'], ['library', 'Library'], ['details', 'Contact details'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['log', 'Activity']];
+  var SECTIONS = [['start', 'Start here'], ['overview', 'Control Center'], ['library', 'Library'], ['details', 'Contact details'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['students', 'Students and Premium'], ['log', 'Activity']];
   var TITLE_KEYS = ['Title', 'Name', 'Text', 'Question', 'Label', 'Key', 'Holiday', 'Day'];
   var META_KEYS = ['Date', 'Category', 'Section', 'Group', 'Start', 'End', 'Order', 'Price', 'Source'];
   var LONG_RE = /^(summary|body|note|answer|description|text|explanation|about|details|question|quote|story|content|message)$/i;
@@ -181,7 +181,9 @@
   function showSection(name, tabKey){
     state.section = name; buildSections(); bumpIdle();
     $('admStart').hidden = name !== 'start'; $('admOverview').hidden = name !== 'overview'; $('admContent').hidden = !(name === 'website' || name === 'app' || name === 'library'); $('admLog').hidden = name !== 'log'; $('admUploads').hidden = name !== 'uploads'; $('admLibrary').hidden = name !== 'library'; $('admDetails').hidden = name !== 'details';
+    var sdp = $('admStudents'); if(sdp) sdp.hidden = name !== 'students';
     if(name === 'start') buildStart();
+    else if(name === 'students') buildStudents();
     else if(name === 'overview') loadOverview();
     else if(name === 'uploads') buildUploads();
     else if(name === 'details') buildDetails();
@@ -206,6 +208,76 @@
   /* ---------- overview ---------- */
   function statCard(label, value, note){ var c = el('div', 'adm-stat'); c.appendChild(el('span', 'adm-stat-k', label)); c.appendChild(el('b', 'adm-stat-v' + (String(value).length > 8 ? ' sm' : ''), value)); if(note) c.appendChild(el('span', 'adm-stat-n', note)); return c; }
   function num(n){ return (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('en-US') : '–'; }
+
+  /* ---------- Students and Premium (owner): same backend calls as the app (adminFindUsers, adminSetPremium, adminPremiumEnding) ---------- */
+  var stuBuilt = false;
+  function buildStudents(){
+    var box = $('admStuBox'); if(stuBuilt) return; stuBuilt = true; clear(box);
+    var how = el('ol', 'adm-help'); ['Type at least 3 letters of the student\'s email, name or phone, then press Find.', 'Choose how many months and type a short reason (for example "paid by eSewa, proof seen").', 'Press Give Premium, Add months or Remove Premium. The student sees it the next time the app opens.'].forEach(function(t){ how.appendChild(el('li', null, t)); }); box.appendChild(how);
+    var form = el('form', 'adm-form'), w = el('div', 'adm-field'), l = el('label', null, 'Student email, name or phone'), q = el('input'); q.type = 'text'; q.maxLength = 80; q.placeholder = 'for example: ram@gmail.com'; q.autocomplete = 'off'; l.setAttribute('for', 'stuQ'); q.id = 'stuQ'; w.appendChild(l); w.appendChild(q); form.appendChild(w);
+    var go = el('button', 'btn btn-primary', 'Find'); go.type = 'submit'; form.appendChild(go); box.appendChild(form);
+    var msg = el('p', 'adm-help'); msg.setAttribute('aria-live', 'polite'); box.appendChild(msg);
+    var list = el('div', 'adm-list'); box.appendChild(list);
+    function status(u){
+      var end = u.premiumExpiresAt ? Date.parse(String(u.premiumExpiresAt).replace(' ', 'T') + ':00+05:45') : NaN, now = Date.now();
+      if(u.premium){ if(isFinite(end)){ var d = Math.max(0, Math.ceil((end - now) / 86400000)); return 'Premium: ' + d + ' day' + (d === 1 ? '' : 's') + ' left (until ' + u.premiumExpiresAt + ')'; } return 'Premium (no end date)'; }
+      if(u.premiumExpiresAt && isFinite(end) && end < now) return 'Premium ended on ' + u.premiumExpiresAt;
+      return 'Free plan' + (u.createdAt ? ', joined ' + u.createdAt : '');
+    }
+    function card(u){
+      var c = el('div', 'adm-row'); c.style.cssText = 'display:block;padding:14px;border:1px solid var(--line,#d7e0ea);border-radius:14px;margin:10px 0;';
+      c.appendChild(el('b', null, u.name || u.email || 'Student')); c.appendChild(el('div', 'adm-help', [u.email, u.phone].filter(Boolean).join('  |  ')));
+      var st = el('div', 'adm-help', status(u)); st.style.fontWeight = '700'; c.appendChild(st);
+      var row = el('div', 'adm-tools'); var ms = el('select'); ms.setAttribute('aria-label', 'Months'); [1, 3, 6, 12].forEach(function(m){ var o = el('option', null, m + (m === 1 ? ' month' : ' months')); o.value = String(m); ms.appendChild(o); });
+      var rs = el('input'); rs.type = 'text'; rs.maxLength = 120; rs.placeholder = 'Reason (required)'; rs.setAttribute('aria-label', 'Reason'); rs.style.flex = '1 1 200px';
+      row.appendChild(ms); row.appendChild(rs); c.appendChild(row);
+      var bar = el('div', 'adm-tools');
+      function act(mode, label, cls){
+        var b = el('button', 'btn ' + cls, label); b.type = 'button';
+        b.addEventListener('click', function(){
+          var reason = rs.value.trim(); if(reason.length < 3){ toast('Please type a reason first (3 to 120 letters).', true); rs.focus(); return; }
+          if(mode === 'revoke' && !window.confirm('Remove Premium from ' + (u.email || u.name) + '?')) return;
+          var all = bar.querySelectorAll('button'); Array.prototype.forEach.call(all, function(x){ x.disabled = true; });
+          api({ action: 'adminSetPremium', uid: u.uid, mode: mode, months: parseInt(ms.value, 10), reason: reason }).then(function(d){
+            Array.prototype.forEach.call(all, function(x){ x.disabled = false; });
+            if(!d || !d.ok){ toast(d && d.message ? d.message : errorText(d), true); return; }
+            toast(mode === 'revoke' ? 'Premium removed.' : 'Premium is on.'); var n = card(d.user || u); c.parentNode.replaceChild(n, c);
+          });
+        });
+        bar.appendChild(b);
+      }
+      if(u.premium){ act('extend', 'Add months', 'btn-primary'); act('revoke', 'Remove Premium', 'btn-ghost'); } else { act('grant', 'Give Premium', 'btn-primary'); }
+      c.appendChild(bar); return c;
+    }
+    function find(text){
+      clear(list); msg.textContent = 'Searching…';
+      api({ action: 'adminFindUsers', query: text }).then(function(d){
+        if(!d || !d.ok){ msg.textContent = d && d.message ? d.message : errorText(d); return; }
+        var us = d.users || []; msg.textContent = us.length ? us.length + ' found.' : 'No student found. Check the spelling, or try the first letters of the email.';
+        us.forEach(function(u){ list.appendChild(card(u)); });
+      });
+    }
+    form.addEventListener('submit', function(e){ e.preventDefault(); var t = q.value.trim(); if(t.length < 3){ msg.textContent = 'Type at least 3 letters.'; return; } find(t); });
+    var sub = el('h4', 'adm-sub', 'Premium ending soon'); box.appendChild(sub);
+    var eh = el('p', 'adm-help', 'See who loses Premium in the next 30 days, and who lost it in the last 14 days. Press Manage to open that student above.'); box.appendChild(eh);
+    var eb = el('button', 'btn btn-ghost', 'Show the list'); eb.type = 'button'; box.appendChild(eb);
+    var em = el('p', 'adm-help'); em.setAttribute('aria-live', 'polite'); box.appendChild(em);
+    var el2 = el('div', 'adm-list'); box.appendChild(el2);
+    eb.addEventListener('click', function(){
+      clear(el2); em.textContent = 'Loading…'; eb.disabled = true;
+      api({ action: 'adminPremiumEnding', days: 30 }).then(function(d){
+        eb.disabled = false;
+        if(!d || !d.ok){ em.textContent = d && d.message ? d.message : errorText(d); return; }
+        function sec(title, arr){
+          if(!arr || !arr.length) return; el2.appendChild(el('b', null, title + ' (' + arr.length + ')'));
+          arr.slice(0, 60).forEach(function(u){ var r = el('div', 'adm-help', (u.email || u.name) + ' | ends ' + (u.premiumExpiresAt || '-') + ' '); var m = el('button', 'btn btn-ghost', 'Manage'); m.type = 'button'; m.addEventListener('click', function(){ q.value = u.email || u.name; find(q.value); q.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); r.appendChild(m); el2.appendChild(r); });
+        }
+        em.textContent = (d.ending && d.ending.length) || (d.lapsed && d.lapsed.length) ? '' : 'Nobody is ending soon.';
+        sec('Ending in the next 30 days', d.ending); sec('Ended in the last 14 days', d.lapsed);
+        if(d.more) el2.appendChild(el('p', 'adm-help', 'There are more. Showing the first ones.'));
+      });
+    });
+  }
   /* ---------- Control Center extras: find box, "do it now" tiles, "needs your attention" list ---------- */
   var CC_TILES = [
     ['Upload a document', 'PDF, Word, PowerPoint or Excel. It goes to Drive and the Library.', 'uploads', null],
@@ -467,6 +539,25 @@
   var NO_PIC_TABS = /^(Site People|Site Testimonials)$/i;   // their photos are fixed file names kept in the website folder, so an upload here would not show
   var FILE_EXT_RE = /\.(pdf|docx?|pptx?|xlsx?|txt|csv|jpe?g|png|webp)$/i, FILE_MIME = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain', csv: 'text/csv', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
   function readAsDataUrl(file){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(String(r.result || '')); }; r.onerror = function(){ no(new Error('The file could not be read.')); }; r.readAsDataURL(file); }); }
+  /* ---------- big files: parts of 2 MB, sent one after another (the server passes them to Google Drive) ---------- */
+  var PART_BYTES = 2097152, SINGLE_MAX = 5 * 1024 * 1024, BIG_MAX = 40 * 1024 * 1024;
+  function randId(){ var a = new Uint8Array(12); try{ crypto.getRandomValues(a); }catch(e){ for(var i = 0; i < 12; i++) a[i] = Math.floor(Math.random() * 256); } return Array.prototype.map.call(a, function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function uploadBig(f, mime, tab, paper, say){
+    var id = randId(), total = Math.ceil(f.size / PART_BYTES), i = 0;
+    function one(tries){
+      var s = i * PART_BYTES;
+      say('Uploading part ' + (i + 1) + ' of ' + total + '. Please keep this page open.');
+      return readAsDataUrl(f.slice(s, Math.min(f.size, s + PART_BYTES))).then(function(du){
+        return api({ action: 'adminUploadFilePart', uploadId: id, index: i, total: total, size: f.size, mime: mime, name: String(f.name || '').slice(0, 80), tab: tab, paper: paper || '', data: du.replace(/^data:[^,]*,/, '') });
+      }).then(function(d){
+        if(d && d.error === 'network' && tries < 2) return one(tries + 1);
+        if(!d || !d.ok) return d || { error: 'network' };
+        if(d.done) return d;
+        i++; return one(0);
+      });
+    }
+    return one(0);
+  }
   function shrinkPicture(file, maxSide, limitChars){
     return new Promise(function(ok, no){
       var img = new Image(), url = '';   // read as a data: address (the page's security rules allow data: pictures but not blob:)
@@ -508,7 +599,8 @@
       } else {
         var ext = (String(f.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '';
         if(!FILE_EXT_RE.test(f.name || '')) job = Promise.reject(new Error('Use a PDF, Word, Excel, PowerPoint, text, CSV or picture file.'));
-        else if(f.size > 6 * 1024 * 1024) job = Promise.reject(new Error('The file is bigger than 6 MB. Please choose a smaller file.'));
+        else if(f.size > BIG_MAX) job = Promise.reject(new Error('The file is bigger than 40 MB. Please make it smaller (for example, compress the PDF) and try again.'));
+        else if(f.size > SINGLE_MAX) job = uploadBig(f, FILE_MIME[ext.toLowerCase()] || 'application/octet-stream', tabName, '', function(t){ st.textContent = t; });
         else job = readAsDataUrl(f).then(function(du){ return api({ action: 'adminUploadFile', dataUrl: du.replace(/^data:[^;,]*;base64,/, 'data:' + (FILE_MIME[ext.toLowerCase()] || 'application/octet-stream') + ';base64,'), name: String(f.name || '').slice(0, 80), tab: tabName }); });
       }
       job.then(function(d){
@@ -686,7 +778,7 @@
         if(!lines.length){ planBox.appendChild(el('strong', null, 'Our Premium plan: no prices are set yet. ')); planBox.appendChild(document.createTextNode('A document that is included in Premium needs nothing more here. To set plan prices and discounts, open the Google Sheet tab "Pricing".')); return; }
         planBox.appendChild(el('strong', null, 'Our Premium plan (students with Premium open this document at no extra cost)'));
         lines.forEach(function(t){ planBox.appendChild(el('div', null, t)); });
-        planBox.appendChild(el('div', null, 'You change plans and discounts in one place: the Pricing tab.'));
+        planBox.appendChild(el('div', null, 'You change plans and discounts in one place: the Pricing tab. Students see the same plans on the website page premium.html and in the app.'));
       });
     };
     var syncType = function(){ var pp = f.lbAccess.value !== 'Premium', sep = !pp && f.lbType.value.indexOf('Paid') === 0; tyw.hidden = pp; tyHelp.hidden = pp; planBox.hidden = pp || sep; if(!pp && !sep) loadPlan(); prw.hidden = !sep; ofw.hidden = !sep; oew.hidden = !sep; daw.hidden = !sep; };   /* Included in Premium = nothing more to fill. Paid separately = price (needed), discount, end date, how long. */
@@ -932,7 +1024,7 @@
     accSel.addEventListener('change', function(){ var p = accSel.value === 'Premium'; prLab.hidden = !p; prIn.hidden = !p; tyLab.hidden = !p; tySel.hidden = !p; });
     var autoBlock = el('div'); autoBlock.appendChild(exLab); autoBlock.appendChild(exSel); autoBlock.appendChild(ppLab); autoBlock.appendChild(ppSel); autoBlock.appendChild(accLab); autoBlock.appendChild(accSel); autoBlock.appendChild(prLab); autoBlock.appendChild(prIn); autoBlock.appendChild(tyLab); autoBlock.appendChild(tySel); autoBlock.appendChild(autoWrap);
     function autoShow(){ autoBlock.hidden = !AUTO_SHELF[sel.value]; var isPq = sel.value === 'Past Questions List'; ppLab.hidden = !isPq; ppSel.hidden = !isPq; } sel.addEventListener('change', autoShow);
-    box.appendChild(lab); box.appendChild(sel); box.appendChild(autoBlock); autoShow(); box.appendChild(el('p', 'adm-help', 'Every file is saved in your Google Drive, in the Health Loksewa folder, inside the folder for the place you chose. A file shows to students only after you press "Add this to the Library now" and Save. You can choose several files at once. Files up to 6 MB.')); box.appendChild(pick); box.appendChild(fi); box.appendChild(list);
+    box.appendChild(lab); box.appendChild(sel); box.appendChild(autoBlock); autoShow(); box.appendChild(el('p', 'adm-help', 'Every file is saved in your Google Drive, in the Health Loksewa folder, inside the folder for the place you chose. A file shows to students only after you press "Add this to the Library now" and Save. You can choose several files at once. Files up to 40 MB (pictures up to 6 MB).')); box.appendChild(pick); box.appendChild(fi); box.appendChild(list);
     pick.addEventListener('click', function(){ fi.click(); });
     fi.addEventListener('change', function(){
       var files = Array.prototype.slice.call(fi.files || [], 0, 10); fi.value = ''; if(!files.length) return;
@@ -942,7 +1034,9 @@
         chain = chain.then(function(){
           var isImg = /\.(jpe?g|png|webp)$/i.test(f.name || ''), ext = (String(f.name).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '', job;
           if(!FILE_EXT_RE.test(f.name || '')) job = Promise.reject(new Error('Use a PDF, Word, Excel, PowerPoint, text, CSV or picture file.'));
-          else if(f.size > 6 * 1024 * 1024) job = Promise.reject(new Error('The file is bigger than 6 MB. Please choose a smaller file.'));
+          else if(f.size > BIG_MAX) job = Promise.reject(new Error('The file is bigger than 40 MB. Please make it smaller (for example, compress the PDF) and try again.'));
+          else if(isImg && f.size > 6 * 1024 * 1024) job = Promise.reject(new Error('The picture is bigger than 6 MB. Please choose a smaller picture.'));
+          else if(!isImg && f.size > SINGLE_MAX) job = uploadBig(f, FILE_MIME[ext.toLowerCase()] || 'application/octet-stream', tab, (tab === 'Past Questions List' ? ppSel.value : ''), function(t){ st.textContent = t; });
           else if(isImg) job = shrinkPicture(f, 1400, 560000).then(function(du){ return api({ action: 'adminUploadImage', dataUrl: du, name: String(f.name).slice(0, 60), tab: tab }); });
           else job = readAsDataUrl(f).then(function(du){ return api({ action: 'adminUploadFile', dataUrl: du.replace(/^data:[^;,]*;base64,/, 'data:' + (FILE_MIME[ext.toLowerCase()] || 'application/octet-stream') + ';base64,'), name: String(f.name).slice(0, 80), tab: tab, paper: (tab === 'Past Questions List' ? ppSel.value : '') }); });
           return job.then(function(d){

@@ -751,6 +751,7 @@
       if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb);
       if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium: ' + ((info && info.title) || d.title)) + '&body=' + encodeURIComponent(msg));
       if(!contact.children.length) contact.appendChild(el('p', 'dvw-note', 'Open the Health Loksewa app, Profile, Premium, to see how to get access.'));
+      var allp = el('a', 'btn btn-ghost', 'See all Premium plans'); allp.href = 'premium.html'; contact.appendChild(allp);
       contact.appendChild(el('p', 'dvw-note', 'Safety: we never ask for your password, verification code (OTP) or wallet PIN. If anyone asks for them in our name, do not share them.'));
     });
   }
