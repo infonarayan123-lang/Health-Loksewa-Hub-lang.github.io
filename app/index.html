@@ -1284,6 +1284,10 @@ button,input,select,textarea{font-family:var(--hl-font)}
   .pricing-plan-tile .ppt-final{ font-size:16px; font-weight:700; color:var(--ink); }
   .pricing-plan-tile .ppt-discount{ font-size:12px; font-weight:700; color:var(--correct,#2F7D5D); }
   .pricing-plan-tile{ position:relative; }
+  /* v817: tidy plan tiles - same height, content centred, a lone last tile spans the row, and the chosen plan says so in words (not colour only) */
+  .pricing-plan-tile{ display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:104px; }
+  .pricing-plans-wrap > .pricing-plan-tile:last-child:nth-child(odd){ grid-column:1 / -1; }
+  .pricing-plan-tile.active::after{ content:'\2713  Selected'; margin-top:6px; font-size:11.5px; font-weight:800; color:var(--gold,#B8860B); }
   .pricing-plan-tile .ppt-pm{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
   .pricing-plan-tile .ppt-best{ position:absolute; top:-9px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:12px; font-weight:800; color:#fff; background:linear-gradient(90deg,#B8860B,#E0A526); border-radius:999px; padding:2px 9px; }
   .profile-menu{ padding:14px 20px 30px; }
@@ -34243,7 +34247,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v816'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v817'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
