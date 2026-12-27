@@ -4267,6 +4267,14 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
       <div id="pricingOfferBadge" style="display:none;"></div>
       <div id="pricingPlansWrap" class="pricing-plans-wrap"></div>
 
+      <!-- v815: manual Premium (shown while automatic payments are not live). Numbers and texts come from Admin > App > Premium. -->
+      <div class="pay-method-card" id="manualPayCard" style="display:none;">
+        <div class="pay-method-title">Get Premium <span class="pay-method-price" id="manualPayPrice"></span></div>
+        <ol id="manualPaySteps" style="font-size:13px;line-height:1.6;margin:8px 0 12px 18px;padding:0;"></ol>
+        <div id="manualPayBtns" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        <p id="manualPayNote" style="font-size:12px;color:var(--ink-soft);margin:10px 0 0;"></p>
+      </div>
+
       <!-- eSewa: fully automatic — no manual option, no personal payment details ever shown -->
       <div class="pay-method-card" id="esewaMethodCard">
         <div class="pay-method-title">eSewa <span class="pay-method-price" id="esewaMethodPrice">NPR 299/month</span></div>
@@ -24634,6 +24642,30 @@ async function loadPricingPlans(){
   selectPricingPlan(defaultIndex >= 0 ? defaultIndex : 0);
 }
 
+async function hlManualPay_(){
+  try{
+    const card = document.getElementById('manualPayCard'); if(!card) return;
+    let live = window.hlPayLive_; if(live === undefined){ try{ live = localStorage.getItem('hl_pay_live') === '1'; }catch(e){ live = false; } }
+    const es = document.getElementById('esewaMethodCard'), kh = document.getElementById('khaltiMethodCard');
+    if(es) es.style.display = live ? '' : 'none'; if(kh) kh.style.display = live ? '' : 'none'; card.style.display = live ? 'none' : '';
+    if(live) return;
+    const st = (await hlLoadAppSettings_()) || {}; if(window.hlPayLive_ === true){ hlManualPay_(); return; }
+    const p = selectedPricingPlan, label = p ? `${p.label} - NPR ${p.finalPrice}` : '';
+    document.getElementById('manualPayPrice').textContent = label;
+    const lines = (t) => String(t || '').split(/\n+/).map(x => x.trim().slice(0, 160)).filter(Boolean).slice(0, 8);
+    let steps = lines(st.premium_howto); if(!steps.length) steps = ['Choose your plan above.', 'Send us a message with the button below. The plan is already written for you.', 'We tell you how to pay. Send the payment proof.', 'We switch Premium on for your account. You get it here automatically.'];
+    const ol = document.getElementById('manualPaySteps'); ol.textContent = ''; steps.forEach(x => { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); });
+    const who = (window.currentUser && window.currentUser.email) ? window.currentUser.email : '';
+    const msg = `Hello, I want Health Loksewa Premium: ${p ? p.label + ' (NPR ' + p.finalPrice + ')' : ''}.${who ? ' My account email: ' + who : ''}`;
+    const wa = String(st.premium_whatsapp || '').replace(/[^0-9]/g, ''), vb = String(st.premium_viber || '').replace(/[^0-9]/g, ''), em = String(st.premium_email || '');
+    const box = document.getElementById('manualPayBtns'); box.textContent = '';
+    const mk = (t, href, bg) => { const a = document.createElement('a'); a.textContent = t; a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.cssText = 'flex:1 1 120px;text-align:center;padding:12px 10px;border-radius:12px;font-weight:800;font-size:14px;color:#fff;text-decoration:none;background:' + bg; box.appendChild(a); };
+    if(/^\d{8,15}$/.test(wa)) mk('WhatsApp', 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg), '#1F9D55');
+    if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb, '#5C2D91');
+    if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium request') + '&body=' + encodeURIComponent(msg), '#0F5F57');
+    document.getElementById('manualPayNote').textContent = box.children.length ? 'We never ask for your password, verification code (OTP) or wallet PIN.' : 'Premium contact is not set up yet. Please try again later or message us on our Facebook or Telegram page (Profile > About).';
+  }catch(e){}
+}
 function selectPricingPlan(index){
   selectedPricingPlan = pricingPlansList[index];
   if(!selectedPricingPlan) return;
@@ -24648,6 +24680,7 @@ function selectPricingPlan(index){
   document.getElementById('khaltiMethodPrice').textContent = priceLabel;
   document.getElementById('esewaPayBtnLabel').textContent = `Pay Automatically with eSewa — ${amountLabel}`;
   document.getElementById('khaltiPayBtnLabel').textContent = `Pay Automatically with Khalti — ${amountLabel}`;
+  hlManualPay_();
 }
 
 // ---------- Shared premium lock modal — every locked-feature prompt in the app routes through
@@ -25256,6 +25289,7 @@ async function hlLoadAppSettings_(){
     const d = await res.json();
     if(d && d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings)){
       hlAppSettings_ = d.settings; hlAppSettingsAt_ = now;
+      try{ window.hlPayLive_ = d.paymentsLive === true; localStorage.setItem('hl_pay_live', window.hlPayLive_ ? '1' : '0'); }catch(e){}
       try{ if(Number.isInteger(d.trialHours) && d.trialHours >= 1 && d.trialHours <= 720){ localStorage.setItem('hl_trial_hours', String(d.trialHours)); localStorage.setItem('hl_trial_hours_at', String(now)); } }catch(e){}   // v754: the owner's free-trial length
       try{ if(d.access && typeof d.access === 'object'){ const ac = hlAccessClean_(d.access); localStorage.setItem('hl_access', JSON.stringify(ac)); localStorage.setItem('hl_trial_hours_at', String(now)); } }catch(e){}   // v756: the owner's free / Premium rules
       try{ localStorage.setItem('hl_app_settings_cache', JSON.stringify(d.settings)); }catch(e){}
@@ -32902,6 +32936,8 @@ function hlRdrBuild_(){
     if(e.key === 'Escape') hlRdrClose_(); else if(e.key === 'ArrowRight') hlRdrGo_(HL_RDR_.page + 1); else if(e.key === 'ArrowLeft') hlRdrGo_(HL_RDR_.page - 1);
   });
   window.addEventListener('resize', () => { if(d.classList.contains('on') && HL_RDR_.doc) hlRdrDraw_(); });
+  window.addEventListener('orientationchange', () => { setTimeout(() => { if(d.classList.contains('on') && HL_RDR_.doc) hlRdrDraw_(); }, 300); });
+  try{ const zv = $('rdZv'); zv.style.cursor = 'pointer'; zv.title = 'Tap to fit the page to your screen'; zv.setAttribute('role', 'button'); zv.addEventListener('click', () => { HL_RDR_.zoom = 1; zv.textContent = '100%'; const sg = $('rdStage'); if(sg){ sg.scrollLeft = 0; } if(HL_RDR_.doc) hlRdrDraw_(); }); }catch(e){}   // v816: tap the percentage = fit the page to the screen
 }
 function hlRdrMsg_(t){ const m = document.getElementById('rdMsg'); if(m){ m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; } }
 function hlRdrTheme_(t){
@@ -34207,7 +34243,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v814'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v816'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
