@@ -1370,7 +1370,7 @@
 
   /* ---------- STUDY MATERIALS BY EXAM on Home: one row per exam (Health Assistant, Public Health Officer ...), newest first. A row with nothing in it stays hidden.
      The exam comes from the "Exam" box of each document (Admin > Library), the same as the Library page. ---------- */
-  var esSec = document.getElementById('examShelves');
+  var esSec = document.getElementById('examShelves'); var all2 = function(q, r){ return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
   if(esSec){
     var ES = [['pho', 'Public Health Officer (PHO)', /\bpho\b|public health officer/i], ['ha', 'Health Assistant (HA)', /\bha\b|health assistant/i], ['sn', 'Staff Nurse (SN)', /staff nurse|\bsn\b|nursing/i], ['ahw', 'Auxiliary Health Worker (AHW)', /\bahw\b|auxiliary health worker/i], ['anm', 'Auxiliary Nurse Midwife (ANM)', /\banm\b|auxiliary nurse/i], ['bph', 'BPH Licence (NHPC)', null], ['hal', 'Health Assistant Licence (NHPC)', null]];
     var ES_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, ES_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
@@ -1378,22 +1378,28 @@
     getDocs().then(function(docs){
       var all = docs.filter(function(d){ return d.link; }).sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
       var host = document.getElementById('esRows'); if(!host || !all.length) return; clear(host);
-      var any = false;
-      ES.forEach(function(x){
-        var mine = all.filter(function(d){
-          var ks = []; if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) ks = ES.map(function(y){ return y[0]; }); else if(d.exam) ks = esKeys(d.exam); if(!ks.length) ks = esKeys(d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup);
-          return ks.indexOf(x[0]) !== -1;
-        });
-        if(!mine.length) return; any = true;
-        var row = el('div', 'es-row'), head = el('div', 'es-head'), h = el('h3', null, x[1]); head.appendChild(h);
-        var more = el('a', 'es-more', 'See all (' + mine.length + ')'); more.href = 'library.html'; head.appendChild(more); row.appendChild(head);
-        var wrap = el('div', 'fs-wrap'), prev = el('button', 'fs-btn', '\u2039'), next = el('button', 'fs-btn', '\u203A'), track = el('ul', 'fs-track');
-        prev.type = 'button'; next.type = 'button'; prev.setAttribute('aria-label', 'Previous materials'); next.setAttribute('aria-label', 'Next materials'); track.tabIndex = 0; track.setAttribute('aria-label', x[1] + ' study materials');
-        mine.slice(0, 12).forEach(function(d){ track.appendChild(fsMakeCard(d, d.section, false)); });
-        wrap.appendChild(prev); wrap.appendChild(track); wrap.appendChild(next); row.appendChild(wrap); host.appendChild(row);
-        fsBind(track, prev, next);
+      var shown = 12, pick = 'all';
+      var inExam = function(d, key){
+        var ks = []; if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) ks = ES.map(function(y){ return y[0]; }); else if(d.exam) ks = esKeys(d.exam); if(!ks.length) ks = esKeys(d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup);
+        return key === 'all' || ks.indexOf(key) !== -1;
+      };
+      /* only the exams that really have materials get a button */
+      var chips = [['all', 'All']].concat(ES.filter(function(x){ return all.some(function(d){ return inExam(d, x[0]); }); }).map(function(x){ return [x[0], x[1]]; }));
+      var bar = el('div', 'toolbar es-chips'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Choose an exam');
+      var grid = el('ul', 'es-grid'), moreWrap = el('div', 'cta'), moreBtn = el('button', 'btn btn-ghost', 'Show more'); moreBtn.type = 'button'; moreWrap.appendChild(moreBtn);
+      var draw = function(){
+        var list = all.filter(function(d){ return inExam(d, pick); }); clear(grid);
+        list.slice(0, shown).forEach(function(d){ grid.appendChild(fsMakeCard(d, d.section, false)); });
+        moreWrap.hidden = list.length <= shown;
+      };
+      chips.forEach(function(x){
+        var b = el('button', 'fchip', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', x[0] === 'all' ? 'true' : 'false');
+        b.addEventListener('click', function(){ pick = x[0]; shown = 12; all2('button', bar).forEach(function(y){ y.setAttribute('aria-pressed', y === b ? 'true' : 'false'); }); draw(); });
+        bar.appendChild(b);
       });
-      if(any) esSec.hidden = false;
+      moreBtn.addEventListener('click', function(){ shown += 12; draw(); });
+      if(chips.length > 2) host.appendChild(bar); host.appendChild(grid); host.appendChild(moreWrap); draw();
+      esSec.hidden = false;
     });
   }
 

@@ -142,14 +142,35 @@ function hlPdfShowOutputs_(){
   const out = document.getElementById('pdfOut'); if(!out) return; const L = hlPdfSt_.outputs;
   if(!L.length){ out.innerHTML = ''; return; }
   const canShare = !!(navigator.canShare && navigator.share);
-  out.innerHTML = '<div style="margin:14px 0 6px; font-weight:800; font-size:13px; color:var(--ink);">Ready (' + L.length + ')</div>' + (L.length > 1 ? '<button type="button" class="hl-lc-btn go" id="pdfDlAll" style="margin:0 0 8px; width:100%; padding:10px;">Download all ' + L.length + ' files</button>' : '') + L.map((o, i) =>
+  out.innerHTML = '<div style="margin:14px 0 6px; font-weight:800; font-size:13px; color:var(--ink);">Ready (' + L.length + ')</div>' + (L.length > 1 ? '<button type="button" class="hl-lc-btn go" id="pdfDlAll" style="margin:0 0 8px; width:100%; padding:10px;">Download all ' + L.length + ' files in one ZIP</button>' : '') + L.map((o, i) =>
     '<div class="hl-lc-item"><div class="hl-lc-t" style="word-break:break-all;">' + hlPdfEsc_(o.name) + '</div><div class="hl-lc-s">' + hlPdfKB_(o.blob.size) + (o.note ? ' · ' + hlPdfEsc_(o.note) : '') + '</div>'
     + (o.text ? '<textarea readonly style="width:100%; box-sizing:border-box; height:130px; margin-top:8px; font-size:12px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line); border-radius:8px; padding:8px;">' + hlPdfEsc_(o.text.slice(0, 20000)) + '</textarea><button type="button" class="hl-lc-btn" data-pdfcopy="' + i + '">Copy text</button>' : '')
     + '<button type="button" class="hl-lc-btn go" data-pdfdl="' + i + '">Download</button>' + (canShare ? '<button type="button" class="hl-lc-btn" data-pdfsh="' + i + '">Share</button>' : '') + '</div>').join('');
   out.querySelectorAll('[data-pdfdl]').forEach(b => b.onclick = () => hlPdfDownload_(L[+b.dataset.pdfdl]));
   out.querySelectorAll('[data-pdfsh]').forEach(b => b.onclick = async () => { const o = L[+b.dataset.pdfsh]; try{ const f = new File([o.blob], o.name, { type:o.blob.type }); if(navigator.canShare({ files:[f] })) await navigator.share({ files:[f], title:o.name }); else hlPdfSetStatus_('Sharing is not possible on this phone. Please use Download.', true); }catch(e){} });
   out.querySelectorAll('[data-pdfcopy]').forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(L[+b.dataset.pdfcopy].text); b.textContent = 'Copied ✓'; }catch(e){ b.textContent = 'Press and hold the text to copy'; } });
-  const all = document.getElementById('pdfDlAll'); if(all) all.onclick = async () => { for(const o of L){ hlPdfDownload_(o); await new Promise(r => setTimeout(r, 450)); } };
+  const all = document.getElementById('pdfDlAll'); if(all) all.onclick = async () => { try{ all.disabled = true; const z = await hlPdfZip_(L); hlPdfDownload_({ blob: z, name: 'Health-Loksewa-files.zip' }); }catch(e){ for(const o of L){ hlPdfDownload_(o); await new Promise(r => setTimeout(r, 450)); } } all.disabled = false; };
+}
+// v820: "Download all" puts every file into ONE zip, so the browser asks only once (many separate downloads make it ask again and again)
+let hlCrcT_ = null;
+function hlCrc32_(u8){
+  if(!hlCrcT_){ hlCrcT_ = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; hlCrcT_[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for(let i = 0; i < u8.length; i++) c = hlCrcT_[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+}
+async function hlPdfZip_(list){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0; const used = {};
+  const now = new Date(), dt = ((now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate()) & 0xFFFF, tm = (now.getHours() << 11 | now.getMinutes() << 5 | (now.getSeconds() >> 1)) & 0xFFFF;
+  for(const o of list){
+    let nm = String(o.name || 'file').replace(/[\\/:*?"<>|]+/g, '_'); if(used[nm]){ const i = nm.lastIndexOf('.'); let k = 2, t; do{ t = i > 0 ? nm.slice(0, i) + '-' + k + nm.slice(i) : nm + '-' + k; k++; }while(used[t]); nm = t; } used[nm] = 1;
+    const data = new Uint8Array(await o.blob.arrayBuffer()), nb = enc.encode(nm), crc = hlCrc32_(data);
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, tm, true); lh.setUint16(12, dt, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, nb, data);
+    const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, tm, true); ch.setUint16(14, dt, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, off, true);
+    cen.push(ch.buffer, nb); off += 30 + nb.length + data.length;
+  }
+  let cs = 0; for(let i = 0; i < cen.length; i++) cs += cen[i].byteLength;
+  const en = new DataView(new ArrayBuffer(22)); en.setUint32(0, 0x06054b50, true); en.setUint16(8, list.length, true); en.setUint16(10, list.length, true); en.setUint32(12, cs, true); en.setUint32(16, off, true);
+  return new Blob(parts.concat(cen, [en.buffer]), { type: 'application/zip' });
 }
 function hlPdfDownload_(o){
   const a = document.createElement('a'); a.href = URL.createObjectURL(o.blob); a.download = o.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);

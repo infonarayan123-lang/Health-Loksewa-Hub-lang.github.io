@@ -24,14 +24,43 @@
     if(shown){ $('pmPlansSec').hidden = false; any = true; if(maxOff) $('pmOffer').textContent = 'Limited offer: up to ' + maxOff + '% off.'; }
     var f = lines(st.premium_features); if(!f.length) f = ['Read every Premium note and PDF in our own reader', 'Premium Second Paper material', 'Higher daily limits on the AI tools', 'New material added all the time'];
     f.forEach(function(x){ $('pmFeat').appendChild(el('li', null, x)); }); $('pmFeatSec').hidden = false; any = true;
-    var h = lines(st.premium_howto, 8); if(!h.length) h = ['Choose your plan above.', 'Send us a message with the button below.', 'We tell you how to pay. Send the payment proof.', 'We switch Premium on for your account.'];
-    h.forEach(function(x){ $('pmHow').appendChild(el('li', null, x)); });
-    var wa = String(st.premium_whatsapp || '').replace(/[^0-9]/g, ''), vb = String(st.premium_viber || '').replace(/[^0-9]/g, ''), em = String(st.premium_email || ''), cb = $('pmContact'), msg = 'Hello, I want Health Loksewa Premium.';
-    var mk = function(l, href){ var a = el('a', 'btn btn-primary', l); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; cb.appendChild(a); cb.appendChild(document.createTextNode(' ')); };
-    if(/^\d{8,15}$/.test(wa)) mk('WhatsApp', 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg));
-    if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb);
-    if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium request') + '&body=' + encodeURIComponent(msg));
-    if(!cb.children.length) cb.appendChild(el('span', 'muted', 'Open the Health Loksewa app, Profile, Premium, to get access.'));
+    var adminEn = lines(st.premium_howto, 8), adminNe = lines(st.premium_howto_ne, 8), admin = [];   // steps typed in Admin (App > Premium) replace the standard steps; Nepali and English each have their own box
+    var T = {
+      ne: { h: 'Premium कसरी लिने?', intro: 'हाल payment manual रूपमा हुन्छ: plan छान्नुहोस्, हामीलाई सन्देश पठाउनुहोस्, हामीले बताएको तरिकाले payment गरेर रसिद पठाउनुहोस्। हामी तपाईंको account मा Premium खोलिदिन्छौं।',
+        steps: [['आफ्नो account बनाउनुहोस्', 'App वा website मा आफ्नो इमेलबाट साइन अप गर्नुहोस्। Premium यही account मा खुल्छ।'], ['आफ्नो plan छान्नुहोस्', 'माथिको plan र छुट हेरेर आफ्नो plan छान्नुहोस्।'], ['सन्देश पठाउनुहोस् र payment गर्नुहोस्', 'तलका बटन थिचेर हामीलाई सन्देश पठाउनुहोस्। हामी payment कसरी गर्ने बताउँछौं। रसिदको फोटो वा screenshot यी विवरणसहित पठाउनुहोस्:'], ['हामी Premium खोलिदिन्छौं', 'हामी तपाईंको payment जाँच गरेर तपाईंको account मा Premium खोल्छौं।'], ['Premium प्रयोग गर्नुहोस्', 'Sign out गरेर फेरि Sign in गर्नुहोस्। Premium notes र PDF हाम्रो reader मा खुल्छन्।']],
+        send: ['तपाईंको पूरा नाम', 'साइन अप गर्दा प्रयोग गरेको इमेल', 'तपाईंले छानेको plan'],
+        note: 'App मा, Chrome, Edge, Safari वा Firefox को हालको संस्करणमा चल्छ। किन्नुअघि free sample खोलेर आफ्नो डिभाइसमा चल्छ कि जाँच्नुहोस्।',
+        trust: 'हामी तपाईंको password, verification code (OTP) वा wallet PIN कहिल्यै माग्दैनौं।' },
+      en: { h: 'How to get Premium', intro: 'For now payment is manual: choose a plan, message us, pay the way we tell you and send the receipt. We switch Premium on for your account.',
+        steps: [['Create your account', 'Sign up in the app or on the website with your email. Premium is switched on for this account.'], ['Choose your plan', 'Look at the plans and discounts above and choose one.'], ['Message us and pay', 'Press a button below to message us. We tell you how to pay. Send a photo or screenshot of the receipt with these details:'], ['We switch Premium on', 'We check your payment and switch Premium on for your account.'], ['Start using Premium', 'Sign out and sign in again. Premium notes and PDFs open in our reader.']],
+        send: ['Your full name', 'The email you signed up with', 'The plan you chose'],
+        note: 'Works in the app and in the latest Chrome, Edge, Safari or Firefox. Before you pay, open a free sample to check that it runs on your device.',
+        trust: 'We never ask for your password, verification code (OTP) or wallet PIN.' } };
+    var lang = 'ne'; try{ lang = localStorage.getItem('hl_pm_lang') === 'en' ? 'en' : 'ne'; }catch(e){}
+    var wa = String(st.premium_whatsapp || '').replace(/[^0-9]/g, ''), vb = String(st.premium_viber || '').replace(/[^0-9]/g, ''), em = String(st.premium_email || '');
+    function drawSteps(){
+      var L = T[lang], box = $('pmSteps'); box.textContent = ''; admin = lang === 'ne' ? (adminNe.length ? adminNe : adminEn) : (adminEn.length ? adminEn : adminNe);
+      $('pm-h3').textContent = L.h; $('pmIntro').textContent = L.intro; $('pmNote').textContent = L.note; $('pmTrust').textContent = L.trust;
+      var steps = admin.length ? admin.map(function(x, i){ return [(lang === 'ne' ? 'चरण ' : 'Step ') + (i + 1), x]; }) : L.steps;
+      steps.forEach(function(x, i){
+        var c = el('div', 'pm-step'), n = el('span', 'pm-n', String(i + 1)), b = el('div', 'pm-b'); b.appendChild(el('h3', null, x[0])); b.appendChild(el('p', null, x[1]));
+        if(!admin.length && i === 2){
+          var ul = el('ul'); L.send.forEach(function(t){ ul.appendChild(el('li', null, t)); }); b.appendChild(ul);
+          var cb = el('p', 'cta'), msg = 'Hello, I want Health Loksewa Premium.';
+          var mk = function(l, href){ var a = el('a', 'btn btn-primary', l); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; cb.appendChild(a); cb.appendChild(document.createTextNode(' ')); };
+          if(/^\d{8,15}$/.test(wa)) mk('WhatsApp', 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg));
+          if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb);
+          if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium request') + '&body=' + encodeURIComponent(msg));
+          if(!cb.children.length) cb.appendChild(el('span', 'muted', lang === 'ne' ? 'Health Loksewa app खोल्नुहोस्: Profile, Premium।' : 'Open the Health Loksewa app, Profile, Premium.'));
+          b.appendChild(cb);
+        }
+        c.appendChild(n); c.appendChild(b); box.appendChild(c);
+      });
+      if(admin.length){ var cb2 = el('p', 'cta'); [['WhatsApp', /^\d{8,15}$/.test(wa) && 'https://wa.me/' + wa], ['Viber', /^\d{8,15}$/.test(vb) && 'viber://chat?number=%2B' + vb], ['Email', /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(em) && 'mailto:' + em]].forEach(function(x){ if(x[1]){ var a = el('a', 'btn btn-primary', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener noreferrer'; cb2.appendChild(a); cb2.appendChild(document.createTextNode(' ')); } }); box.appendChild(cb2); }
+      Array.prototype.forEach.call(document.querySelectorAll('.pm-lang button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang ? 'true' : 'false'); });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.pm-lang button'), function(b){ b.addEventListener('click', function(){ lang = b.getAttribute('data-lang'); try{ localStorage.setItem('hl_pm_lang', lang); }catch(e){} drawSteps(); }); });
+    drawSteps();
     $('pmHowSec').hidden = false; $('pmNone').hidden = true;
   });
 })();
