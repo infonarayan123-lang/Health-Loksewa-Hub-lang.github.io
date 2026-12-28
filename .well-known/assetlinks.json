@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.healthloksewa.app",
+      "sha256_cert_fingerprints": [
+        "F1:16:0B:6A:1C:89:07:CD:44:E8:AE:32:E9:C8:D7:A7:AA:6E:FA:91:97:77:01:A8:E2:2C:13:2F:10:9C:1A:93",
+        "AE:8C:ED:2D:04:3F:0F:00:52:30:E3:7E:27:FF:C5:20:08:C2:D8:77:F6:8A:86:BC:34:12:E7:65:50:F1:CA:56",
+        "C8:97:3A:4C:3D:CC:D8:FD:16:BC:D0:44:3F:F5:C5:A1:4C:FC:37:84:30:A6:6F:E5:84:02:04:D0:7F:4C:D1:A0"
+      ]
+    }
+  }
+]
