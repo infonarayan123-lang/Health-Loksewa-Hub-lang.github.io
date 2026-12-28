@@ -123,6 +123,14 @@
   });
   all('[data-legal]').forEach(function(a){ var base = https(SITE.legalUrl); if(base) a.setAttribute('href', base + a.getAttribute('data-legal')); });
   var yr = document.getElementById('year'); if(yr) yr.textContent = String(new Date().getFullYear());
+  /* footer credit line: typed in Admin (App > Footer credit line); saved on the device for 6 hours so pages do not ask the server again and again */
+  (function(){
+    var fc = document.getElementById('footCredit'); if(!fc) return;
+    var K = 'hl_footer_credit', c = null; try{ c = JSON.parse(localStorage.getItem(K) || 'null'); }catch(e){}
+    if(c && typeof c.v === 'string' && c.v) fc.textContent = c.v.slice(0, 120);
+    if(c && Date.now() - c.t < 21600000) return;
+    setTimeout(function(){ try{ getPremCfg().then(function(st){ var v = String((st && st.footer_credit) || '').trim().slice(0, 120); try{ localStorage.setItem(K, JSON.stringify({ t: Date.now(), v: v })); }catch(e){} if(v) fc.textContent = v; else fc.textContent = 'Developed and maintained by Health Loksewa Hub Team'; }).catch(function(){}); }catch(e){} }, 1500);
+  })();
 
   function android(playUrl){
     var play = https(playUrl) || https(SITE.playUrl), apk = https(SITE.apkUrl);
