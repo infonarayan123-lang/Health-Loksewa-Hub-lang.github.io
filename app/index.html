@@ -2982,7 +2982,11 @@ button,input,select,textarea{font-family:var(--hl-font)}
   #homeScreen .home-body > .section-title{ order:10; }
   #homeScreen .home-body > #homeWebPortal{ order:11; }
   #homeScreen .home-body > #homeThemeBand{ order:12; }
-  #homeScreen .home-body > .app-footer{ order:13; }
+  /* v822: the progress cards (Today's Focus, Study Performance, Your topics) sit together right after the practice buttons, and the footer (Health Loksewa Hub, copyright) is always the LAST thing on Home. Before, cards with no position were pushed under the footer. */
+  #homeScreen .home-body > #homeFocusRow{ order:6; }
+  #homeScreen .home-body > #homeTopicsCard{ order:6; }
+  #homeScreen .home-body > .app-footer{ order:98; }
+  #homeScreen .home-body > #hlViewCount{ order:99; }
 }
 @media (min-width:1000px){ .hl-ac-grid{ grid-template-columns:repeat(3,1fr); } }
   /* v716: Control Center polish: status strip, cards fade in one by one, small lift when touched */
@@ -4274,6 +4278,7 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
       <!-- v815: manual Premium (shown while automatic payments are not live). Numbers and texts come from Admin > App > Premium. -->
       <div class="pay-method-card" id="manualPayCard" style="display:none;">
         <div class="pay-method-title">Get Premium <span class="pay-method-price" id="manualPayPrice"></span></div>
+        <div id="manualPayLang" style="margin:8px 0 0;"></div>
         <ol id="manualPaySteps" style="font-size:13px;line-height:1.6;margin:8px 0 12px 18px;padding:0;"></ol>
         <div id="manualPayBtns" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
         <p id="manualPayNote" style="font-size:12px;color:var(--ink-soft);margin:10px 0 0;"></p>
@@ -15721,14 +15726,35 @@ function hlPdfShowOutputs_(){
   const out = document.getElementById('pdfOut'); if(!out) return; const L = hlPdfSt_.outputs;
   if(!L.length){ out.innerHTML = ''; return; }
   const canShare = !!(navigator.canShare && navigator.share);
-  out.innerHTML = '<div style="margin:14px 0 6px; font-weight:800; font-size:13px; color:var(--ink);">Ready (' + L.length + ')</div>' + (L.length > 1 ? '<button type="button" class="hl-lc-btn go" id="pdfDlAll" style="margin:0 0 8px; width:100%; padding:10px;">Download all ' + L.length + ' files</button>' : '') + L.map((o, i) =>
+  out.innerHTML = '<div style="margin:14px 0 6px; font-weight:800; font-size:13px; color:var(--ink);">Ready (' + L.length + ')</div>' + (L.length > 1 ? '<button type="button" class="hl-lc-btn go" id="pdfDlAll" style="margin:0 0 8px; width:100%; padding:10px;">Download all ' + L.length + ' files in one ZIP</button>' : '') + L.map((o, i) =>
     '<div class="hl-lc-item"><div class="hl-lc-t" style="word-break:break-all;">' + hlPdfEsc_(o.name) + '</div><div class="hl-lc-s">' + hlPdfKB_(o.blob.size) + (o.note ? ' · ' + hlPdfEsc_(o.note) : '') + '</div>'
     + (o.text ? '<textarea readonly style="width:100%; box-sizing:border-box; height:130px; margin-top:8px; font-size:12px; background:var(--panel); color:var(--ink); border:1.5px solid var(--line); border-radius:8px; padding:8px;">' + hlPdfEsc_(o.text.slice(0, 20000)) + '</textarea><button type="button" class="hl-lc-btn" data-pdfcopy="' + i + '">Copy text</button>' : '')
     + '<button type="button" class="hl-lc-btn go" data-pdfdl="' + i + '">Download</button>' + (canShare ? '<button type="button" class="hl-lc-btn" data-pdfsh="' + i + '">Share</button>' : '') + '</div>').join('');
   out.querySelectorAll('[data-pdfdl]').forEach(b => b.onclick = () => hlPdfDownload_(L[+b.dataset.pdfdl]));
   out.querySelectorAll('[data-pdfsh]').forEach(b => b.onclick = async () => { const o = L[+b.dataset.pdfsh]; try{ const f = new File([o.blob], o.name, { type:o.blob.type }); if(navigator.canShare({ files:[f] })) await navigator.share({ files:[f], title:o.name }); else hlPdfSetStatus_('Sharing is not possible on this phone. Please use Download.', true); }catch(e){} });
   out.querySelectorAll('[data-pdfcopy]').forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(L[+b.dataset.pdfcopy].text); b.textContent = 'Copied ✓'; }catch(e){ b.textContent = 'Press and hold the text to copy'; } });
-  const all = document.getElementById('pdfDlAll'); if(all) all.onclick = async () => { for(const o of L){ hlPdfDownload_(o); await new Promise(r => setTimeout(r, 450)); } };
+  const all = document.getElementById('pdfDlAll'); if(all) all.onclick = async () => { try{ all.disabled = true; const z = await hlPdfZip_(L); hlPdfDownload_({ blob: z, name: 'Health-Loksewa-files.zip' }); }catch(e){ for(const o of L){ hlPdfDownload_(o); await new Promise(r => setTimeout(r, 450)); } } all.disabled = false; };
+}
+// v820: "Download all" puts every file into ONE zip, so the browser asks only once (many separate downloads make it ask again and again)
+let hlCrcT_ = null;
+function hlCrc32_(u8){
+  if(!hlCrcT_){ hlCrcT_ = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; hlCrcT_[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for(let i = 0; i < u8.length; i++) c = hlCrcT_[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+}
+async function hlPdfZip_(list){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0; const used = {};
+  const now = new Date(), dt = ((now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate()) & 0xFFFF, tm = (now.getHours() << 11 | now.getMinutes() << 5 | (now.getSeconds() >> 1)) & 0xFFFF;
+  for(const o of list){
+    let nm = String(o.name || 'file').replace(/[\\/:*?"<>|]+/g, '_'); if(used[nm]){ const i = nm.lastIndexOf('.'); let k = 2, t; do{ t = i > 0 ? nm.slice(0, i) + '-' + k + nm.slice(i) : nm + '-' + k; k++; }while(used[t]); nm = t; } used[nm] = 1;
+    const data = new Uint8Array(await o.blob.arrayBuffer()), nb = enc.encode(nm), crc = hlCrc32_(data);
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, tm, true); lh.setUint16(12, dt, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, nb, data);
+    const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, tm, true); ch.setUint16(14, dt, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, off, true);
+    cen.push(ch.buffer, nb); off += 30 + nb.length + data.length;
+  }
+  let cs = 0; for(let i = 0; i < cen.length; i++) cs += cen[i].byteLength;
+  const en = new DataView(new ArrayBuffer(22)); en.setUint32(0, 0x06054b50, true); en.setUint16(8, list.length, true); en.setUint16(10, list.length, true); en.setUint32(12, cs, true); en.setUint32(16, off, true);
+  return new Blob(parts.concat(cen, [en.buffer]), { type: 'application/zip' });
 }
 function hlPdfDownload_(o){
   const a = document.createElement('a'); a.href = URL.createObjectURL(o.blob); a.download = o.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
@@ -24674,7 +24700,11 @@ async function hlManualPay_(){
     const p = selectedPricingPlan, label = p ? `${p.label} - NPR ${p.finalPrice}` : '';
     document.getElementById('manualPayPrice').textContent = label;
     const lines = (t) => String(t || '').split(/\n+/).map(x => x.trim().slice(0, 160)).filter(Boolean).slice(0, 8);
-    let steps = lines(st.premium_howto); if(!steps.length) steps = ['Choose your plan above.', 'Send us a message with the button below. The plan is already written for you.', 'We tell you how to pay. Send the payment proof.', 'We switch Premium on for your account. You get it here automatically.'];
+    let lang = 'ne'; try{ lang = localStorage.getItem('hl_pm_lang') === 'en' ? 'en' : 'ne'; }catch(e){}
+    const en = lines(st.premium_howto), ne = lines(st.premium_howto_ne);
+    let steps = lang === 'ne' ? (ne.length ? ne : en) : (en.length ? en : ne);
+    if(!steps.length) steps = lang === 'ne' ? ['माथि आफ्नो plan छान्नुहोस्।', 'तलको बटन थिचेर हामीलाई सन्देश पठाउनुहोस्। Plan पहिल्यै लेखिएको हुन्छ।', 'हामी payment कसरी गर्ने बताउँछौं। रसिद पठाउनुहोस्।', 'हामी तपाईंको account मा Premium खोल्छौं। यहाँ आफैं आउँछ।'] : ['Choose your plan above.', 'Send us a message with the button below. The plan is already written for you.', 'We tell you how to pay. Send the payment proof.', 'We switch Premium on for your account. You get it here automatically.'];
+    { const sw = document.getElementById('manualPayLang'); if(sw){ sw.textContent = ''; [['ne', 'नेपाली'], ['en', 'English']].forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x[1]; b.style.cssText = 'padding:6px 14px;border-radius:99px;font-weight:800;font-size:13px;border:1.5px solid var(--line);cursor:pointer;margin-right:8px;' + (x[0] === lang ? 'background:#0F766E;color:#fff;border-color:#0F766E;' : 'background:var(--panel);color:var(--ink);'); b.addEventListener('click', () => { try{ localStorage.setItem('hl_pm_lang', x[0]); }catch(e){} hlManualPay_(); }); sw.appendChild(b); }); } }
     const ol = document.getElementById('manualPaySteps'); ol.textContent = ''; steps.forEach(x => { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); });
     const who = (window.currentUser && window.currentUser.email) ? window.currentUser.email : '';
     const msg = `Hello, I want Health Loksewa Premium: ${p ? p.label + ' (NPR ' + p.finalPrice + ')' : ''}.${who ? ' My account email: ' + who : ''}`;
@@ -24684,7 +24714,7 @@ async function hlManualPay_(){
     if(/^\d{8,15}$/.test(wa)) mk('WhatsApp', 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg), '#1F9D55');
     if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb, '#5C2D91');
     if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium request') + '&body=' + encodeURIComponent(msg), '#0F5F57');
-    document.getElementById('manualPayNote').textContent = box.children.length ? 'We never ask for your password, verification code (OTP) or wallet PIN.' : 'Premium contact is not set up yet. Please try again later or message us on our Facebook or Telegram page (Profile > About).';
+    document.getElementById('manualPayNote').textContent = box.children.length ? (lang === 'ne' ? 'हामी तपाईंको password, verification code (OTP) वा wallet PIN कहिल्यै माग्दैनौं।' : 'We never ask for your password, verification code (OTP) or wallet PIN.') : 'Premium contact is not set up yet. Please try again later or message us on our Facebook or Telegram page (Profile > About).';
   }catch(e){}
 }
 function selectPricingPlan(index){
@@ -33253,7 +33283,7 @@ function hlLibPaperOf_(d){ if(d.paper) return d.paper; const sec = String(d.sect
 function hlLibInSel_(d){ const q = HL_LIB_.q.toLowerCase(); return (HL_LIB_.sel === 'All' || hlLibCats_(d).indexOf(HL_LIB_.sel) !== -1) && (!q || [d.title, d.section, d.group, d.subgroup, d.note].join(' ').toLowerCase().indexOf(q) !== -1); }
 function hlLibPapers_(){
   const box = document.getElementById('hlLibPapers'); if(!box) return; box.textContent = '';
-  const docs = (HL_LIB_.docs || []).filter(hlLibInSel_), n = { 'First Paper': 0, 'Second Paper': 0 };
+  const docs = (HL_LIB_.docs || []).filter(d => hlLibInSel_(d) && (HL_LIB_.acc === 'All' || (HL_LIB_.acc === 'Premium') === !!d.premium)), n = { 'First Paper': 0, 'Second Paper': 0 };
   docs.forEach(d => { const k = hlLibPaperOf_(d); if(n[k] != null) n[k]++; });
   let admin = false; try{ admin = typeof hlAdminModeOn_ === 'function' && hlAdminModeOn_(); }catch(e){}
   if(!(n['First Paper'] + n['Second Paper']) && !admin){ box.style.display = 'none'; HL_LIB_.pp = 'All'; return; }
@@ -34264,7 +34294,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v818'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v822'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
