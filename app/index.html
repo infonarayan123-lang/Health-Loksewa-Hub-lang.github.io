@@ -3759,7 +3759,8 @@ a#forgotPasswordLink, a#loginToggleLink, a#editNameLink, a#homeViewFullProgressL
       <div class="app-footer">
         <div class="footer-brand">Health Loksewa Hub</div>
         © 2026 Health Loksewa Hub. All rights reserved.<br>
-        Produced by Narayan Prasad Rimal
+        <span id="hlFooterCredit">Developed and maintained by Health Loksewa Hub Team</span><br>
+        <span style="opacity:.8;font-size:11.5px;">Independent education platform. Not affiliated with any government body.</span>
       </div>
       <div id="hlViewCount" class="hl-viewcount" hidden><span class="vi" aria-hidden="true">📊</span><b id="hlVcTotal">0</b> <span>total views</span> <i>·</i> <b id="hlVcToday">0</b> <span>views today</span></div>
     </div>
@@ -34294,7 +34295,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v822'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v823'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -37946,8 +37947,14 @@ function hlHomeList_(key){
   try{ if(hlAppSettings_) raw = hlSetting_(key, ''); else { const c = JSON.parse(localStorage.getItem('hl_app_settings_cache') || 'null'); if(c && typeof c[key] === 'string') raw = c[key]; } }catch(e){}
   return String(raw || '').split(/[,;\s]+/).filter(k => /^[a-z][a-z0-9_]{1,30}$/.test(k));
 }
+function hlHomeText_(key){
+  let raw = '';
+  try{ if(hlAppSettings_) raw = hlSetting_(key, ''); else { const c = JSON.parse(localStorage.getItem('hl_app_settings_cache') || 'null'); if(c && typeof c[key] === 'string') raw = c[key]; } }catch(e){}
+  return String(raw || '');
+}
 function hlApplyHomeLayout_(){
   try{
+    { const fc = document.getElementById('hlFooterCredit'); if(fc){ const v = String(hlHomeText_('footer_credit') || '').trim().slice(0, 120); fc.textContent = v || 'Developed and maintained by Health Loksewa Hub Team'; } }
     const order = hlHomeList_('home_order'), hide = hlHomeList_('home_hide'), rank = el => { const i = order.indexOf(hlHomeKey_(el)); return i < 0 ? 999 : i; };
     document.querySelectorAll('.hl-hub').forEach(g => {
       const box = g.querySelector('.hl-hub-chips'); if(!box) return;
