@@ -469,7 +469,7 @@
     (Array.isArray(list) ? list : []).slice(0, 1000).forEach(function(it){
       if(out.length >= 800 || !it || typeof it !== 'object') return;
       var title = txt(it.title, 160), link = https(it.link); if(!title || !link) return;
-      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', price: Math.max(0, Math.min(9999999, parseInt(it.price, 10) || 0)), offer: Math.max(0, Math.min(9999999, parseInt(it.offer, 10) || 0)), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes' ? 'Yes' : 'No', days: Math.max(0, Math.min(3650, parseInt(it.days, 10) || 0)), paper: (it.paper === 'First Paper' || it.paper === 'Second Paper' || it.paper === 'Both Papers') ? it.paper : '', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
+      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 160), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', price: it.extra === 'Yes' ? Math.max(0, Math.min(9999999, parseInt(it.price, 10) || 0)) : 0, offer: it.extra === 'Yes' ? Math.max(0, Math.min(9999999, parseInt(it.offer, 10) || 0)) : 0, offerEnd: it.extra === 'Yes' && /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes' ? 'Yes' : 'No', days: Math.max(0, Math.min(3650, parseInt(it.days, 10) || 0)), paper: (it.paper === 'First Paper' || it.paper === 'Second Paper' || it.paper === 'Both Papers') ? it.paper : '', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
     });
     return out;
   }
@@ -484,7 +484,33 @@
       host.insertBefore(bar, host.firstChild);
     }catch(e){}
   }
-  function getDocs(){ if(!docsP) docsP = getJSON('siteDocuments', 8000, docsFresh).then(function(d){ return cleanDocs(d && d.docs); }); return docsP; }
+  /* MY EXAMS (Dec 2026): a student who is signed in sees only the exam(s) of the account: the exam they registered for, or the exams the owner ticked for their Premium. A visitor who is not signed in, and the owner, see everything.
+     member.js (website) and the app write the list into hl:myexams. Admin > Features on/off > "Students see only their own exam" switches this off. The server checks every Premium file again. */
+  var MYX_MAP = { ha_license: 'hal', bph_license: 'bph' }, MYX_WORDS = [['pho', /\bpho\b|public health officer/i], ['ha', /\bha\b|health assistant/i], ['sn', /staff nurse|\bsn\b|nursing/i], ['ahw', /\bahw\b|auxiliary health worker/i], ['anm', /\banm\b|auxiliary nurse/i]];
+  function myExams(){
+    try{
+      if(!localStorage.getItem('hl:auth') || sessionStorage.getItem('hl:own')) return null;
+      var o = JSON.parse(localStorage.getItem('hl:myexams') || 'null'); if(!o || o.o || !o.e || o.e === 'all') return null;
+      return String(o.e).split(',').map(function(k){ return MYX_MAP[k] || k; });
+    }catch(e){ return null; }
+  }
+  function docExams(d){
+    var one = function(t){ var r = []; if(/health assistant licen[cs]e|\bha[- ]licen[cs]e/i.test(t)) r.push('hal'); if(/bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i.test(t)) r.push('bph'); if(!r.length) MYX_WORDS.forEach(function(x){ if(x[1].test(t)) r.push(x[0]); }); return r; }, out = [];
+    if(/^\s*all/i.test(d.exam || '')) return [];
+    String(d.exam || '').split(/[,;|]+/).forEach(function(p){ out = out.concat(one(p)); });
+    return out.length ? out : one(d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup);
+  }
+  function getDocs(){
+    if(!docsP) docsP = getJSON('siteDocuments', 8000, docsFresh).then(function(d){
+      var list = cleanDocs(d && d.docs), mine = myExams(); if(!mine) return list;
+      return Promise.race([getPremCfg(), new Promise(function(r){ setTimeout(function(){ r({}); }, 3000); })]).then(function(c){
+        if(/(^|[,;\s])only_my_exam([,;\s]|$)/.test(String((c && c.features_off) || ''))) return list;
+        docsMine = mine; return list.filter(function(x){ var ks = docExams(x); return !ks.length || ks.some(function(k){ return mine.indexOf(k) !== -1; }); });
+      });
+    });
+    return docsP;
+  }
+  var docsMine = null;
   /* ---------- Library PDF viewer: a Drive PDF opens IN the page (no download button), and its card shows the first page ---------- */
   var DRIVE_ID_RE = /drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d|open\?[^#]*\bid=|uc\?[^#]*\bid=)\/?([A-Za-z0-9_-]{15,80})/;
   function driveIdOf(link){ var m = String(link || '').match(DRIVE_ID_RE); return m ? m[1] : ''; }
@@ -516,7 +542,7 @@
     while(thumbBusy < 4 && thumbQ.length){
       var job = thumbQ.shift(); thumbBusy++;
       rawGet('action=siteDocThumb&fid=' + encodeURIComponent(job.fid), 25000).then(function(d){
-        if(d && d.ok && /^image\/(png|jpeg)$/.test(d.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(d.data || '')) { var du = 'data:' + d.mime + ';base64,' + d.data; job.img.src = du; thcSet(job.fid, du); } else job.box.classList.add('nothumb');
+        if(d && d.ok && /^image\/(png|jpeg)$/.test(d.mime || '') && /^[A-Za-z0-9+\/=]+$/.test(d.data || '')) { var du = 'data:' + d.mime + ';base64,' + d.data; job.img.src = du; thcSet(job.fid, du); } else if(!job.box.classList.contains('dthumb')) job.box.classList.add('nothumb');   /* a Library card keeps its cover box (with the shelf name), so all cards stay the same size */
       }).then(function(){ thumbBusy--; thumbNext(); }, function(){ thumbBusy--; thumbNext(); });
     }
   }
@@ -728,10 +754,10 @@
     var box = el('div', 'dvw-wallbox'); box.appendChild(el('span', 'dvw-tag', info && info.extra ? 'Paid separately' : 'Premium'));
     box.appendChild(el('h3', null, (info && info.title) || d.title));
     if(info && info.extra) box.appendChild(el('p', 'dvw-note', 'This document is not part of Premium. It has its own fee. After you pay, we unlock it for your account.'));
-    var price = info && info.price, offer = info && info.offer;
+    var price = info && info.extra ? info.price : 0, offer = info && info.extra ? info.offer : 0;   /* only a document that is paid separately has its own price */
     if(price || offer){
       var pr = el('p', 'dvw-price');
-      if(offer){ var was = el('s', 'dvw-was', 'Rs ' + price); pr.appendChild(was); pr.appendChild(document.createTextNode(' ')); pr.appendChild(el('strong', null, 'Rs ' + offer)); if(info.offerEnd) pr.appendChild(el('span', 'dvw-end', ' offer ends ' + info.offerEnd)); }
+      if(offer){ var was = el('s', 'dvw-was', 'Rs ' + price); pr.appendChild(was); pr.appendChild(document.createTextNode(' ')); pr.appendChild(el('strong', null, 'Rs ' + offer)); if(info.offerEnd) pr.appendChild(el('span', 'dvw-end', ' offer ends ' + niceDate(info.offerEnd))); }
       else pr.appendChild(el('strong', null, 'Rs ' + price));
       box.appendChild(pr);
     }
@@ -859,7 +885,8 @@
       a.addEventListener('click', openIt); tb.addEventListener('click', openIt);
       warmLib(); if(d.access !== 'Premium' && PQ.length < 12){ PQ.push({ d: d, fid: fid }); pqRun(); }
       if(d.access !== 'Premium'){ var pt = null, pre = function(){ clearTimeout(pt); pt = setTimeout(function(){ try{ fetchPart(d, fid, 0, ''); }catch(e){} }, 120); }; li.addEventListener('pointerenter', pre); li.addEventListener('touchstart', pre, { passive: true }); li.addEventListener('focusin', pre); li.addEventListener('pointerleave', function(){ clearTimeout(pt); }); }
-      if(d.image && DRIVE_IMG_RE.test(d.image)) ti.src = d.image; else watchThumb(tb, ti, fid);
+      tb.setAttribute('data-ph', d.section || 'Document'); ti.addEventListener('load', function(){ tb.classList.add('ready'); });
+      if(d.image && DRIVE_IMG_RE.test(d.image)){ ti.addEventListener('error', function(){ ti.removeAttribute('src'); watchThumb(tb, ti, fid); }, { once: true }); ti.src = d.image; } else watchThumb(tb, ti, fid);
     }
     li.appendChild(a);
     if(d.access !== 'Premium' && tb){ li.classList.add('isfree'); tb.setAttribute('data-tag', 'Free'); }
@@ -867,7 +894,7 @@
       var xt = d.extra === 'Yes', now = d.offer && d.offer < d.price ? d.offer : d.price;
       if(xt) li.classList.add('sepfee');
       tb && tb.setAttribute('data-tag', xt ? 'Paid separately' : 'Premium');
-      if(d.price){ var pl = el('p', 'dprice'); if(d.offer && d.offer < d.price){ pl.appendChild(el('s', null, 'Rs ' + d.price)); pl.appendChild(document.createTextNode(' ')); pl.appendChild(el('strong', null, 'Rs ' + d.offer)); pl.appendChild(el('span', 'dend', ' \u00B7 ' + Math.floor((d.price - d.offer) * 100 / d.price) + '% off' + (d.offerEnd ? ', ends ' + d.offerEnd : ''))); } else pl.appendChild(el('strong', null, 'Rs ' + d.price)); li.appendChild(pl); if(xt && d.days){ li.appendChild(el('p', 'dprice', 'Valid for ' + (d.days % 365 === 0 ? (d.days / 365) + (d.days === 365 ? ' year' : ' years') : (d.days === 30 ? '1 month' : d.days + ' days')))); } }
+      if(d.price){ var pl = el('p', 'dprice'); if(d.offer && d.offer < d.price){ pl.appendChild(el('s', null, 'Rs ' + d.price)); pl.appendChild(document.createTextNode(' ')); pl.appendChild(el('strong', null, 'Rs ' + d.offer)); pl.appendChild(el('span', 'dend', ' \u00B7 ' + Math.floor((d.price - d.offer) * 100 / d.price) + '% off' + (d.offerEnd ? ', ends ' + niceDate(d.offerEnd) : ''))); } else pl.appendChild(el('strong', null, 'Rs ' + d.price)); li.appendChild(pl); if(xt && d.days){ li.appendChild(el('p', 'dprice', 'Valid for ' + (d.days % 365 === 0 ? (d.days / 365) + (d.days === 365 ? ' year' : ' years') : (d.days === 30 ? '1 month' : d.days + ' days')))); } }
     }
     if(isRecent(d.date)) li.appendChild(el('span', 'xpill newpill', 'New'));
     var bits = [];
@@ -897,7 +924,7 @@
       var t = d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup, tl = t.toLowerCase(), r = [];
       /* an Exam typed in the sheet decides the exam (All = every exam); if it names no known exam the older reading of the title, section and group is used */
       if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) LIB_EXAMS.forEach(function(x){ r.push(x[0]); });
-      else if(d.exam) r = examKeys(d.exam);
+      else if(d.exam) d.exam.split(/[,;|]+/).forEach(function(p){ examKeys(p).forEach(function(k){ if(r.indexOf(k) < 0) r.push(k); }); });
       if(!r.length) r = examKeys(t);
       LIB_EXTRA.forEach(function(n){ if(tl.indexOf(n.toLowerCase()) !== -1) r.push('x:' + n); });
       if(!r.length) r.push('oth');
@@ -963,7 +990,7 @@
       if(keep !== true) libPapers();
       var list = libFiltered(); clear(libList);
       list.slice(0, libState.shown).forEach(function(d){ libList.appendChild(docRow(d, true)); });
-      libCount.textContent = list.length ? 'Showing ' + Math.min(list.length, libState.shown) + ' of ' + list.length + (list.length === 1 ? ' document' : ' documents') + (libState.note ? '. ' + libState.note : '') : '';
+      libCount.textContent = list.length ? 'Showing ' + Math.min(list.length, libState.shown) + ' of ' + list.length + (list.length === 1 ? ' document' : ' documents') + (libState.note ? '. ' + libState.note : '') + (libState.mine ? '. ' + libState.mine : '') : '';
       libEmpty.hidden = list.length > 0; libMore.hidden = list.length <= libState.shown;
       /* nothing shown while buttons are chosen: say how many documents exist overall and offer one press to clear the buttons */
       try{
@@ -1009,8 +1036,9 @@
           /* order: All first, then PHO, HA, SN, AHW, ANM, BPH Licence, HA Licence. The student's own exam only gets a tick; nothing is chosen for the student, so no document is hidden. */
           var ORDER = ['pho', 'ha', 'sn', 'ahw', 'anm', 'bph', 'hal'], exs = [['All', 'All', '#0F766E']], byKey = {};
           LIB_EXAMS.forEach(function(x){ byKey[x[0]] = x; });
-          ORDER.concat(LIB_EXAMS.map(function(x){ return x[0]; }).filter(function(k){ return ORDER.indexOf(k) === -1; })).forEach(function(k){ var x = byKey[k]; if(x) exs.push([x[0], (SHORT[x[0]] || x[1]) + (mine === x[0] ? ' \u2713' : ''), x[3]]); });
+          ORDER.concat(LIB_EXAMS.map(function(x){ return x[0]; }).filter(function(k){ return ORDER.indexOf(k) === -1; })).forEach(function(k){ if(docsMine && (docsMine.length < 2 || docsMine.indexOf(k) === -1)) return; var x = byKey[k]; if(x) exs.push([x[0], (SHORT[x[0]] || x[1]) + (mine === x[0] ? ' \u2713' : ''), x[3]]); });
           LIB_EXTRA.forEach(function(n, i){ exs.push(['x:' + n, n, LIB_XC[i % LIB_XC.length]]); }); if(have.oth) exs.push(['oth', 'Others', '#475569']);
+          if(docsMine){ exBox.hidden = exs.length < 2; if(exBox.previousElementSibling && exBox.previousElementSibling.className === 'flabel') exBox.previousElementSibling.hidden = exs.length < 2; libState.mine = 'For your exam: ' + docsMine.map(function(k){ return SHORT[k] || k; }).join(', '); }
           clear(exBox);
           exs.forEach(function(x){
             var b = el('button', 'fchip exchip', x[1]); b.type = 'button'; b.style.setProperty('--c', x[2]); b.setAttribute('aria-pressed', libState.exam === x[0] ? 'true' : 'false');
@@ -1393,11 +1421,11 @@
       var host = document.getElementById('esRows'); if(!host || !all.length) return; clear(host);
       var shown = 12, pick = 'all';
       var inExam = function(d, key){
-        var ks = []; if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) ks = ES.map(function(y){ return y[0]; }); else if(d.exam) ks = esKeys(d.exam); if(!ks.length) ks = esKeys(d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup);
+        var ks = []; if(d.exam && /^(all|every|everyone|all exams)$/i.test(d.exam)) ks = ES.map(function(y){ return y[0]; }); else if(d.exam) d.exam.split(/[,;|]+/).forEach(function(p){ ks = ks.concat(esKeys(p)); }); if(!ks.length) ks = esKeys(d.title + ' ' + d.section + ' ' + d.group + ' ' + d.subgroup);
         return key === 'all' || ks.indexOf(key) !== -1;
       };
       /* only the exams that really have materials get a button */
-      var chips = [['all', 'All']].concat(ES.filter(function(x){ return all.some(function(d){ return inExam(d, x[0]); }); }).map(function(x){ return [x[0], x[1]]; }));
+      var chips = [['all', 'All']].concat(ES.filter(function(x){ return (!docsMine || docsMine.indexOf(x[0]) !== -1) && all.some(function(d){ return inExam(d, x[0]); }); }).map(function(x){ return [x[0], x[1]]; }));
       var bar = el('div', 'toolbar es-chips'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Choose an exam');
       var grid = el('ul', 'es-grid'), moreWrap = el('div', 'cta'), moreBtn = el('button', 'btn btn-ghost', 'Show more'); moreBtn.type = 'button'; moreWrap.appendChild(moreBtn);
       var draw = function(){
@@ -1751,13 +1779,14 @@
       (Array.isArray(list) ? list : []).slice(0, 150).forEach(function(it){
         if(out.length >= 100 || !it || typeof it !== 'object') return;
         var name = stripTags(it.name, 100); if(!name) return;
-        out.push({ name: name, type: PK_TYPES.indexOf(it.type) !== -1 ? it.type : 'Other', exam: stripTags(it.exam, 40), description: stripTags(it.description, 300), access: (it.access === 'Free' || it.access === 'Premium') ? it.access : '', link: https(it.link) });
+        out.push({ name: name, type: PK_TYPES.indexOf(it.type) !== -1 ? it.type : 'Other', exam: stripTags(it.exam, 80), description: stripTags(it.description, 300), access: (it.access === 'Free' || it.access === 'Premium') ? it.access : '', link: https(it.link) });
       });
       return out;
     };
+    var pkEx = function(p){ return String(p.exam || '').split(/[,;|]+/).map(function(x){ return x.trim(); }).filter(Boolean); };   /* one pack can be for several exams */
     var pkFiltered = function(){
       var q = pkS.q.toLowerCase();
-      return pkAll.filter(function(p){ return (pkS.type === 'All' || p.type === pkS.type) && (pkS.exam === 'All' || p.exam === pkS.exam) && (!q || (p.name + ' ' + p.exam + ' ' + p.description + ' ' + p.type).toLowerCase().indexOf(q) !== -1); });
+      return pkAll.filter(function(p){ return (pkS.type === 'All' || p.type === pkS.type) && (pkS.exam === 'All' || pkEx(p).indexOf(pkS.exam) !== -1) && (!q || (p.name + ' ' + p.exam + ' ' + p.description + ' ' + p.type).toLowerCase().indexOf(q) !== -1); });
     };
     var pkDraw = function(){
       var list = pkFiltered(); clear(pkList);
@@ -1786,7 +1815,7 @@
       pkAll = cleanPacks(d && d.products); pkLoading.hidden = true;
       if(!pkAll.length){ showNone(pkNone, ['siteProducts']); return; }
       var types = [], tseen = Object.create(null), exams = [], eseen = Object.create(null);
-      pkAll.forEach(function(p){ if(!(p.type in tseen)){ tseen[p.type] = 1; types.push(p.type); } if(p.exam && !(p.exam in eseen)){ eseen[p.exam] = 1; exams.push(p.exam); } });
+      pkAll.forEach(function(p){ if(!(p.type in tseen)){ tseen[p.type] = 1; types.push(p.type); } pkEx(p).forEach(function(x){ if(!(x in eseen)){ eseen[x] = 1; exams.push(x); } }); });
       types.sort(function(a, b){ return PK_TYPES.indexOf(a) - PK_TYPES.indexOf(b); });
       if(types.length > 1) pkChips(pkTypesBox, ['All'].concat(types), 'type'); else pkTypesBox.hidden = true;
       if(exams.length > 1) pkChips(pkExamsBox, ['All'].concat(exams), 'exam'); else pkExamsBox.hidden = true;
@@ -2019,7 +2048,7 @@
       var out = [];
       (d && Array.isArray(d.products) ? d.products : []).slice(0, 150).forEach(function(it){
         if(out.length >= 12 || !it || typeof it !== 'object') return;
-        var name = stripTags(it.name, 100), exam = stripTags(it.exam, 40).toLowerCase(); if(!name || exNames.indexOf(exam) === -1) return;
+        var name = stripTags(it.name, 100), exam = stripTags(it.exam, 80).toLowerCase(); if(!name || !(/^all\b/.test(exam) || exam.split(/[,;|]+/).some(function(x){ return exNames.indexOf(x.trim()) !== -1; }))) return;
         out.push({ name: name, type: ['Mock test', 'eBook', 'Course', 'Notes', 'Video'].indexOf(it.type) !== -1 ? it.type : 'Other', description: stripTags(it.description, 300), access: (it.access === 'Free' || it.access === 'Premium') ? it.access : '', link: https(it.link) });
       });
       if(!out.length) return;
@@ -2100,7 +2129,7 @@
     }
     /* An "Admin" link appears in the menu ONLY for a signed-in owner account (the server says who is an owner). Everyone else never sees it. The admin page checks the owner again on the server, so this link is only a shortcut. */
     function addAdmin(){
-      window.HL_ADMIN_ = true; try{ window.dispatchEvent(new Event('hl-admin')); }catch(e){}
+      window.HL_ADMIN_ = true; try{ localStorage.setItem('hl:myexams', JSON.stringify({ e: 'all', o: 1, t: Date.now() })); }catch(e0){} try{ window.dispatchEvent(new Event('hl-admin')); }catch(e){}
       if(document.getElementById('admLi')) return;
       var more = ul.querySelectorAll('li.more'), x = document.createElement('li'); x.className = 'more'; x.id = 'admLi';
       var l = document.createElement('a'); l.href = 'admin.html'; l.textContent = 'Admin'; x.appendChild(l);

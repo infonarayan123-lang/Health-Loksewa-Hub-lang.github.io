@@ -52,9 +52,26 @@
   window.hlWebRelease = function(){   /* the student signs out here: let go of the note, but only if it names THIS device */
     stop(); return call('GET').then(function(r){ if(who(r) === SID) return call('DELETE'); }).then(function(){}, function(){});
   };
+  /* MY EXAMS: which exam(s) this account is registered for. One small read of the student's own record, at most every 10 minutes. */
+  function myExams(){
+    try{ if(sessionStorage.getItem('hl:own')) return; }catch(e){}
+    var au = A(), uid = au && au.uid(); if(!uid) return; var old = null; try{ old = JSON.parse(localStorage.getItem('hl:myexams') || 'null'); }catch(e){}
+    if(old && old.o) return; if(old && old.u === uid && Date.now() - old.t < 600000) return;
+    au.token().then(function(tk){
+      if(!tk) return; return fetch(FSU + encodeURIComponent(uid) + '?mask.fieldPaths=selectedPosts&mask.fieldPaths=premium&mask.fieldPaths=premiumExams&mask.fieldPaths=premiumExpiresAt', { headers: { Authorization: 'Bearer ' + tk } }).then(function(r){ return r.ok ? r.json() : null; });
+    }).then(function(r){
+      if(!r || sessionStorage.getItem('hl:own')) return;
+      var f = r.fields || {}, run = function(t){ if(!t) return true; var ms = Date.parse(/^\d{4}-\d\d-\d\d$/.test(t) ? t + 'T23:59:59+05:45' : t); return isFinite(ms) && Date.now() < ms; }, sv = function(k){ return f[k] && f[k].stringValue || ''; }, ks = [];
+      var sel = f.selectedPosts && f.selectedPosts.arrayValue && f.selectedPosts.arrayValue.values && f.selectedPosts.arrayValue.values[0] && f.selectedPosts.arrayValue.values[0].stringValue || '';
+      if(f.premium && f.premium.booleanValue === true && run(sv('premiumExpiresAt'))) sv('premiumExams').split(';').forEach(function(x){ var i = x.indexOf('='); if(i > 0 && run(x.slice(i + 1))) ks.push(x.slice(0, i)); });
+      var e = ks.indexOf('*') !== -1 ? 'all' : (ks.join(',') || sel || 'all'), was = old && old.u === uid ? old.e : 'all';
+      localStorage.setItem('hl:myexams', JSON.stringify({ u: uid, e: e, t: Date.now() }));
+      if(e !== was && d.querySelector('#libList, #examShelves, #docHubSec, #featured') && !sessionStorage.getItem('hl:myx')){ sessionStorage.setItem('hl:myx', '1'); location.reload(); }   /* the list on this page was drawn before we knew the exam: draw it again, once */
+    }).catch(function(){});
+  }
   function whenReady(fn, n){ if(A()){ fn(); return; } if((n || 0) > 40) return; setTimeout(function(){ whenReady(fn, (n || 0) + 1); }, 600); }
   d.addEventListener('visibilitychange', function(){ if(started && d.visibilityState === 'visible') check(); });
-  function init(){ goHide(!!name); if(name) whenReady(function(){ ensure().then(begin); }); }
+  function init(){ goHide(!!name); if(name) whenReady(function(){ ensure().then(begin); myExams(); }); }
   if(d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
   if(name) show(name);
   var btn = d.getElementById('siBtn'); if(!btn) return;
@@ -82,8 +99,8 @@
   var was = btn.textContent.trim();
   new MutationObserver(function(){
     var now = btn.textContent.trim(), inNow = /^Hi, /.test(now), inWas = /^Hi, /.test(was);
-    if(inNow){ show(now.slice(4)); if(!inWas){ whenReady(function(){ claim().then(begin); }); var go = pendingGo(); var nd = d.getElementById('mdNeed'); if(nd && nd.parentNode) nd.parentNode.removeChild(nd); if(go){ setTimeout(function(){ location.href = go; }, 900); } else if(page !== 'dashboard.html'){ setTimeout(function(){ location.href = 'dashboard.html'; }, 900); } } }
-    else { remove(); goHide(false); stop(); }
+    if(inNow){ show(now.slice(4)); if(!inWas){ whenReady(function(){ claim().then(begin); myExams(); }); var go = pendingGo(); var nd = d.getElementById('mdNeed'); if(nd && nd.parentNode) nd.parentNode.removeChild(nd); if(go){ setTimeout(function(){ location.href = go; }, 900); } else if(page !== 'dashboard.html'){ setTimeout(function(){ location.href = 'dashboard.html'; }, 900); } } }
+    else { remove(); goHide(false); stop(); try{ localStorage.removeItem('hl:myexams'); sessionStorage.removeItem('hl:myx'); }catch(e){} }
     was = now;
   }).observe(btn, { childList: true, characterData: true, subtree: true });
 })();

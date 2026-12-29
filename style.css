@@ -2499,4 +2499,11 @@ main section>.wrap>h2+.plan{margin-top:16px}
 .adm-more{border:1px solid rgba(10,20,36,.16);border-radius:10px;padding:10px 12px;margin:0 0 12px}.adm-more summary{cursor:pointer;font-weight:750;min-height:28px}.adm-more .adm-field{margin-top:12px}
 .adm-field[hidden]{display:none !important}
 .pp-tick{display:grid;gap:8px}.pp-tick[hidden]{display:none}.pp-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.88rem;min-height:28px}.pp-top b{padding:3px 10px;border-radius:999px;background:#0F766E;color:#fff;font-weight:700;font-size:.84rem}.pp-top b.none{background:transparent;color:inherit;padding:3px 0;font-weight:600}.pp-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pp-row label{display:flex !important;align-items:center;gap:10px;min-height:46px;margin:0 !important;padding:8px 12px;border:1px solid rgba(10,20,36,.25);border-radius:10px;cursor:pointer;font-weight:650;font-size:.92rem}.pp-row label.on{border-color:#0F766E;box-shadow:inset 0 0 0 1px #0F766E}.pp-row input{width:20px !important;height:20px !important;min-height:0 !important;flex:none;margin:0;padding:0;accent-color:#0F766E}
+/* cover box: while the first page is loading it shows the shelf name on a calm colour, not an empty white box */
+main:not(#_) .docitem .dthumb{background:var(--t-blue);position:relative;border-color:var(--t-line)}
+main:not(#_) .docitem .dthumb:not(.ready)::before{content:attr(data-ph);position:absolute;inset:44px 10px 10px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:.95rem;line-height:1.35;color:var(--t-sub);overflow:hidden}
+main:not(#_) .dprice strong{color:var(--t-ink,var(--ink)) !important}
+.ex-tick .pp-row{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+:root[data-theme="dark"] main:not(#_) .strip .stat{background:var(--t-plain) !important}
+main:not(#_)>section.pagehero .btn-primary,main:not(#_)>section.hero .btn-primary{color:#06101F}
 /* END EVEN BOXES */
