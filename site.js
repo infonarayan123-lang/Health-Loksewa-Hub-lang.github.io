@@ -1,6 +1,11 @@
 /* Health Loksewa website: shared script for every page. No libraries. Everything shown from your Google Sheet is drawn as plain text only. */
 (function(){
   'use strict';
+  /* Google Play app: the shop pages of the website never open inside it (Google rule). Legal, help and account pages do. */
+  try{ if(sessionStorage.getItem('hl_play') === '1'){
+    if(!/(privacy|terms|content-policy|delete|trust|contact|faqs|about|admin)/.test(location.pathname)){ location.replace('/app/'); return; }
+    var hp = document.createElement('style'); hp.textContent = 'a[href*="premium"],a[href*="products"]{display:none !important}'; document.head.appendChild(hp);
+  } }catch(e){}
   /* ======= EASY SETTINGS: change these when you have your own domain ======= */
   var SITE = {
     mail:     'healthloksewa026@gmail.com',   /* used by "Found a mistake? Tell us" under the shared question; the Contact page uses App Settings */
