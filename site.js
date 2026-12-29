@@ -469,7 +469,7 @@
     (Array.isArray(list) ? list : []).slice(0, 1000).forEach(function(it){
       if(out.length >= 800 || !it || typeof it !== 'object') return;
       var title = txt(it.title, 160), link = https(it.link); if(!title || !link) return;
-      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', price: Math.max(0, Math.min(9999999, parseInt(it.price, 10) || 0)), offer: Math.max(0, Math.min(9999999, parseInt(it.offer, 10) || 0)), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes' ? 'Yes' : 'No', days: Math.max(0, Math.min(3650, parseInt(it.days, 10) || 0)), paper: (it.paper === 'First Paper' || it.paper === 'Second Paper') ? it.paper : '', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
+      out.push({ title: title, link: link, exam: txt(it.exam, 80), section: txt(it.section, 40) || 'Library', group: txt(it.group, 60), subgroup: txt(it.subgroup, 60), date: isoDate(it.date), note: txt(it.note, 200), access: it.access === 'Premium' ? 'Premium' : 'Free', price: Math.max(0, Math.min(9999999, parseInt(it.price, 10) || 0)), offer: Math.max(0, Math.min(9999999, parseInt(it.offer, 10) || 0)), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes' ? 'Yes' : 'No', days: Math.max(0, Math.min(3650, parseInt(it.days, 10) || 0)), paper: (it.paper === 'First Paper' || it.paper === 'Second Paper' || it.paper === 'Both Papers') ? it.paper : '', image: /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,80}$/.test(String(it.image || '')) ? String(it.image) : '' });
     });
     return out;
   }
@@ -911,7 +911,7 @@
       libState.note = '';
       var toks = qTokens(libState.q);
       if(!toks.length){
-        var base = libAll.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ var d = x.d; return (libState.sec === 'All' || d.section === libState.sec) && (libState.acc === 'All' || (libState.acc === 'Premium') === (d.access === 'Premium')) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.pp === 'All' || paperOf(d) === libState.pp) && (libState.letter === 'All' || firstLetter(d.title) === libState.letter); });
+        var base = libAll.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ var d = x.d; return (libState.sec === 'All' || d.section === libState.sec) && (libState.acc === 'All' || (libState.acc === 'Premium') === (d.access === 'Premium')) && (libState.exam === 'All' || libCats(d).indexOf(libState.exam) !== -1) && (libState.pp === 'All' || paperOf(d) === libState.pp || paperOf(d) === 'Both Papers') && (libState.letter === 'All' || firstLetter(d.title) === libState.letter); });
         var so = libState.sort;
         base.sort(function(x, y){
           if(so === 'az') return String(x.d.title).toLowerCase() < String(y.d.title).toLowerCase() ? -1 : (String(x.d.title).toLowerCase() > String(y.d.title).toLowerCase() ? 1 : x.i - y.i);
@@ -944,12 +944,12 @@
       return r;
     };
     /* v811: First Paper / Second Paper buttons under the exam buttons. A document's paper = its Paper box in Admin, the Past papers shelf = First Paper, the Second Paper shelf = Second Paper. Hidden while no document of the chosen exam has a paper. */
-    var paperOf = function(d){ if(d.paper === 'First Paper' || d.paper === 'Second Paper') return d.paper; var sc = String(d.section || '').toLowerCase(); return sc === 'second paper' ? 'Second Paper' : (sc === 'past papers' ? 'First Paper' : ''); };
+    var paperOf = function(d){ if(d.paper === 'First Paper' || d.paper === 'Second Paper' || d.paper === 'Both Papers') return d.paper; var sc = String(d.section || '').toLowerCase(); return sc === 'second paper' ? 'Second Paper' : (sc === 'past papers' ? 'First Paper' : ''); };
     var libPapers = function(){
       var box = document.getElementById('libPapers'), exBox0 = document.getElementById('libExams'); if(!exBox0) return;
       if(!box){ box = el('div', 'toolbar libexams'); box.id = 'libPapers'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'First Paper or Second Paper'); exBox0.parentNode.insertBefore(box, exBox0.nextSibling); }
       var n = { 'First Paper': 0, 'Second Paper': 0 }, tot = 0;
-      libAll.forEach(function(d){ if(libState.exam !== 'All' && libCats(d).indexOf(libState.exam) === -1) return; if(libState.sec !== 'All' && d.section !== libState.sec) return; if(libState.acc !== 'All' && (libState.acc === 'Premium') !== (d.access === 'Premium')) return; if(libState.letter !== 'All' && firstLetter(d.title) !== libState.letter) return; tot++; var k = paperOf(d); if(k) n[k]++; });
+      libAll.forEach(function(d){ if(libState.exam !== 'All' && libCats(d).indexOf(libState.exam) === -1) return; if(libState.sec !== 'All' && d.section !== libState.sec) return; if(libState.acc !== 'All' && (libState.acc === 'Premium') !== (d.access === 'Premium')) return; if(libState.letter !== 'All' && firstLetter(d.title) !== libState.letter) return; tot++; var k = paperOf(d); if(k === 'Both Papers'){ n['First Paper']++; n['Second Paper']++; } else if(k) n[k]++; });
       clear(box);
       if(!(n['First Paper'] + n['Second Paper'])){ box.hidden = true; libState.pp = 'All'; return; }
       box.hidden = false; if(libState.pp !== 'All' && !n[libState.pp]) libState.pp = 'All';
