@@ -35,7 +35,7 @@
     { group: 'Plans and prices', items: [ ['Premium Features', 'Premium features', 'Features listed for Premium.'], ['Pricing', 'Pricing', 'Plan prices shown in the app.'] ] },
     { group: 'Calculators and portals', items: [ ['WebPortalLinks', 'Portal links', 'Official portal links.'], ['NewsPortalSources', 'News sources', 'News sources used by the app.'], ['TaxSlabs', 'Tax slabs', 'Tax slabs.'], ['TaxDeductionLimits', 'Tax deduction limits', 'Tax deduction limits.'], ['SalaryScale', 'Salary scale', 'Salary scale.'], ['SalaryAllowances', 'Salary allowances', 'Salary allowances.'], ['PayrollRates', 'Payroll rates', 'Payroll rates.'] ] }
   ];
-  var SECTIONS = [['start', 'Start here'], ['overview', 'Control Center'], ['library', 'Library'], ['details', 'Contact details'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['students', 'Students and Premium'], ['log', 'Activity']];
+  var SECTIONS = [['start', 'Start here'], ['overview', 'Control Center'], ['library', 'Library'], ['details', 'Contact details'], ['website', 'Website'], ['app', 'App'], ['uploads', 'Uploads'], ['premium', 'Premium control'], ['students', 'Students and Premium'], ['log', 'Activity']];
   var TITLE_KEYS = ['Title', 'Name', 'Text', 'Question', 'Label', 'Key', 'Holiday', 'Day'];
   var META_KEYS = ['Date', 'Category', 'Section', 'Group', 'Start', 'End', 'Order', 'Price', 'Source'];
   var LONG_RE = /^(summary|body|note|answer|description|text|explanation|about|details|question|quote|story|content|message)$/i;
@@ -190,9 +190,10 @@
   function showSection(name, tabKey){
     state.section = name; buildSections(); bumpIdle();
     $('admStart').hidden = name !== 'start'; $('admOverview').hidden = name !== 'overview'; $('admContent').hidden = !(name === 'website' || name === 'app' || name === 'library'); $('admLog').hidden = name !== 'log'; $('admUploads').hidden = name !== 'uploads'; $('admLibrary').hidden = name !== 'library'; $('admDetails').hidden = name !== 'details';
-    var sdp = $('admStudents'); if(sdp) sdp.hidden = name !== 'students';
+    var sdp = $('admStudents'); if(sdp) sdp.hidden = name !== 'students'; var pcp = $('admPremium'); if(pcp) pcp.hidden = name !== 'premium';
     if(name === 'start') buildStart();
     else if(name === 'students') buildStudents();
+    else if(name === 'premium') buildPremium();
     else if(name === 'overview') loadOverview();
     else if(name === 'uploads') buildUploads();
     else if(name === 'details') buildDetails();
@@ -219,9 +220,19 @@
   function num(n){ return (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('en-US') : '–'; }
 
   /* ---------- Students and Premium (owner): same backend calls as the app (adminFindUsers, adminSetPremium, adminPremiumEnding) ---------- */
+  var premBuilt = false;
+  function buildPremium(){   /* the same panel as in the app (premctl.js) */
+    var box = $('admPremBox'); if(premBuilt) return; premBuilt = true; clear(box);
+    var bar = function(){ var n = document.querySelector('.appbar'), h = n && getComputedStyle(n).display !== 'none' ? n.offsetHeight : 0; box.style.setProperty('--pc-bottom', (h ? h + 6 : 0) + 'px'); }; bar(); window.addEventListener('resize', bar);   /* Save stays above the phone menu */
+    var pj = document.createElement('script'); pj.src = 'premctl.js'; pj.onerror = function(){ premBuilt = false; box.textContent = 'Premium control could not load. Please check your internet and open it again.'; };
+    pj.onload = function(){ var c = window.HLPremCtl(box, { api: api, confirm: function(t){ return window.confirm(t); }, toast: function(t, bad){ toast(t, bad); }, go: function(w){ showSection(w === 'pay' ? 'students' : 'library'); window.scrollTo(0, 0); } }); window.addEventListener('beforeunload', function(e){ if(c.dirty()){ e.preventDefault(); e.returnValue = ''; } }); };
+    document.head.appendChild(pj);
+  }
   var stuBuilt = false;
   function buildStudents(){
     var box = $('admStuBox'); if(stuBuilt) return; stuBuilt = true; clear(box);
+    var pd = el('div'); pd.id = 'admPayDesk'; pd.style.marginBottom = '26px'; box.appendChild(pd);
+    var pj = document.createElement('script'); pj.src = 'paydesk.js'; pj.onerror = function(){ pd.textContent = 'Payments could not load. Please open Admin again.'; }; pj.onload = function(){ window.HLPayDesk(pd, { api: api, ticks: function(i){ examTicks(i, true); }, upload: function(f){ return shrinkPicture(f, 1400, 560000).then(function(u){ return api({ action: 'adminUploadImage', dataUrl: u, name: String(f.name || 'qr').slice(0, 60), tab: 'Pricing' }); }).then(function(d){ if(!d || !d.ok) throw new Error(errorText(d)); return d.url; }); }, confirm: function(t){ return window.confirm(t); }, toast: toast, owner: ROLE === 'owner' }); }; document.head.appendChild(pj);
     var how = el('ol', 'adm-help'); ['Type at least 3 letters of the student\'s email, name or phone, then press Find.', 'Tick the exam(s) the student paid for. The student sees only these.', 'Choose how many months and type a short reason (for example "paid by eSewa, proof seen").', 'Press Give Premium, Add months, Save exams only or Remove Premium. The student sees it the next time the app opens.'].forEach(function(t){ how.appendChild(el('li', null, t)); }); box.appendChild(how);
     var form = el('form', 'adm-form'), w = el('div', 'adm-field'), l = el('label', null, 'Student email, name or phone'), q = el('input'); q.type = 'text'; q.maxLength = 80; q.placeholder = 'for example: ram@gmail.com'; q.autocomplete = 'off'; l.setAttribute('for', 'stuQ'); q.id = 'stuQ'; w.appendChild(l); w.appendChild(q); form.appendChild(w);
     var go = el('button', 'btn btn-primary', 'Find'); go.type = 'submit'; form.appendChild(go); box.appendChild(form);
@@ -299,6 +310,7 @@
     ['Change contact details', 'Phone, email, address, PAN.', 'details', null],
     ['Edit FAQs', 'Questions students ask.', 'website', 'Site FAQs'],
     ['Study packs and prices', 'Premium packs on the website.', 'website', 'Site Products'],
+    ['Premium control', 'Payments on or off, free or payable, plans and prices.', 'premium', null],
     ['See recent activity', 'Who changed what, and when.', 'log', null]
   ];
   function ccAllowed(sec, tab){ return ROLE !== 'editor' || (EDITOR_SECTIONS.indexOf(sec) !== -1 && (!tab || tabOk(tab))); }
@@ -336,6 +348,7 @@
     var items = [];
     if(d && d.openReports > 0) items.push(['bad', d.openReports + ' student report' + (d.openReports === 1 ? '' : 's') + ' waiting', 'Open the Admin Center inside the app to read and close them.']);
     if(d && d.featuresOff > 0) items.push(['warn', d.featuresOff + ' feature' + (d.featuresOff === 1 ? ' is' : 's are') + ' switched off for students', 'Fine if you did it on purpose. Check in the app: Admin Center > Features.']);
+    api({ action: 'adminPayRequests', op: 'list' }).then(function(q){ if(!q || !q.ok || !q.pending) return; var it = el('article', 'adm-item adm-todo adm-todo-bad'), m = el('div', 'adm-main'), b = el('button', 'btn btn-primary btn-sm', 'Check payments'); m.appendChild(el('h4', null, q.pending + (q.pending === 1 ? ' payment is waiting' : ' payments are waiting'))); m.appendChild(el('p', 'adm-help', 'A student paid and sent the transaction number. Check your wallet or bank, then press Approve.')); b.type = 'button'; b.addEventListener('click', function(){ showSection('students'); buildStudents(); }); m.appendChild(b); it.appendChild(m); box.insertBefore(it, box.firstChild); var none = box.querySelector('.adm-empty'); if(none) none.remove(); });
     var pay = (d && d.payments) || {};
     if(pay.esewa && pay.esewa !== 'live' || pay.khalti && pay.khalti !== 'live') items.push(['info', 'Automatic payments are not live', 'Manual payment still works. This is as you decided.']);
     function draw(){

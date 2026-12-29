@@ -2506,4 +2506,6 @@ main:not(#_) .dprice strong{color:var(--t-ink,var(--ink)) !important}
 .ex-tick .pp-row{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
 :root[data-theme="dark"] main:not(#_) .strip .stat{background:var(--t-plain) !important}
 main:not(#_)>section.pagehero .btn-primary,main:not(#_)>section.hero .btn-primary{color:#06101F}
+.pm-paybox{max-width:620px;padding:20px;border-radius:16px;background:var(--pbx-bg,#fff);border:1px solid var(--t-line)}
+.dvw-wallbox:has(.pbx){background:var(--pbx-bg,#fff);color:var(--t-ink);border-top:0}
 /* END EVEN BOXES */

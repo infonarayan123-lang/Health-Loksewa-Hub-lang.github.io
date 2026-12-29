@@ -749,50 +749,26 @@
       var h = off('reader_highlighter'); [v.hl, v.col, v.un, v.clr].forEach(function(b){ b.hidden = h; });
     });
   }
+  /* THE PREMIUM SHEET (paybox.js, the same file as in the app): why it is locked, the plans, where to pay (online / offline) and "I have paid". Used by every locked document and by premium.html. */
+  var PAY_EXAMS = [['pho', 'Public Health Officer'], ['ha', 'Health Assistant'], ['sn', 'Staff Nurse'], ['ahw', 'AHW'], ['anm', 'ANM'], ['ha_license', 'HA Licence'], ['bph_license', 'BPH Licence']];
+  function payOpts(x){
+    return getPremCfg().then(function(c){
+      c = c || {}; var f = String(c.premium_features || '').split(/\n+/).map(function(t){ return txt(t, 160); }).filter(Boolean), my = null; try{ my = JSON.parse(localStorage.getItem('hl:myexams') || 'null'); }catch(e){}
+      var o = { api: function(b){ return authToken().then(function(tk){ if(!tk) return { error: 'auth' }; return rawPost(Object.assign({ idToken: tk }, b)); }).then(function(d){ if(!d) throw new Error('net'); return d; }); }, exams: PAY_EXAMS, exam: my && my.e && my.e !== 'all' ? String(my.e).split(',')[0] : 'pho', feats: f.length ? f : ['Every Premium note and PDF for your exam', 'All question sets, mock tests and past papers', 'Second Paper material', 'Higher daily limits on the AI tools'],
+        contact: { wa: c.premium_whatsapp, vb: c.premium_viber, em: c.premium_email }, email: '', autoPay: function(){ location.href = SITE.appUrl + (SITE.appUrl.indexOf('?') < 0 ? '?' : '&') + 'go=premium'; }, dark: function(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }, signIn: function(){ if(viewer && !viewer.root.hidden) closeViewer(); var b = document.getElementById('siTop') || document.getElementById('siBtn'); if(b) b.click(); } };
+      Object.keys(x || {}).forEach(function(k){ o[k] = x[k]; }); return o;
+    });
+  }
+  var payP = null;
+  function payLib(){ if(!payP) payP = window.HLPay ? Promise.resolve(window.HLPay) : new Promise(function(res, rej){ var sc = document.createElement('script'); sc.src = 'paybox.js'; sc.onload = function(){ res(window.HLPay); }; sc.onerror = function(){ payP = null; rej(new Error('net')); }; document.head.appendChild(sc); }); return payP; }
+  function payMount(host, x){ return Promise.all([payLib(), payOpts(x)]).then(function(r){ return r[0].mount(host, r[1]); }); }
   function showWall(d, info, code){
     var v = viewer, w = v.wall; clear(w); v.pages.hidden = true; v.tools.hidden = true; v.sr.hidden = true; v.tpanel.hidden = true; vMsg(''); w.hidden = false;
-    var box = el('div', 'dvw-wallbox'); box.appendChild(el('span', 'dvw-tag', info && info.extra ? 'Paid separately' : 'Premium'));
-    box.appendChild(el('h3', null, (info && info.title) || d.title));
-    if(info && info.extra) box.appendChild(el('p', 'dvw-note', 'This document is not part of Premium. It has its own fee. After you pay, we unlock it for your account.'));
-    var price = info && info.extra ? info.price : 0, offer = info && info.extra ? info.offer : 0;   /* only a document that is paid separately has its own price */
-    if(price || offer){
-      var pr = el('p', 'dvw-price');
-      if(offer){ var was = el('s', 'dvw-was', 'Rs ' + price); pr.appendChild(was); pr.appendChild(document.createTextNode(' ')); pr.appendChild(el('strong', null, 'Rs ' + offer)); if(info.offerEnd) pr.appendChild(el('span', 'dvw-end', ' offer ends ' + niceDate(info.offerEnd))); }
-      else pr.appendChild(el('strong', null, 'Rs ' + price));
-      box.appendChild(pr);
-    }
-    if(code === 'auth') box.appendChild(el('p', 'dvw-note', 'Already a Premium student? Sign in first, then open this document again.'));
-    var feats = el('ul', 'dvw-feat'), howto = el('ol', 'dvw-how'), contact = el('div', 'dvw-contact');
-    box.appendChild(el('h4', null, 'What Premium gives')); box.appendChild(feats); var plansH = el('h4', null, 'Our Premium plans'), plansUl = el('ul', 'dvw-feat'); plansH.hidden = true; plansUl.hidden = true; box.appendChild(plansH); box.appendChild(plansUl); box.appendChild(el('h4', null, 'How to get it')); box.appendChild(howto); box.appendChild(contact);
-    var signBtn = null;
-    if(code === 'auth'){ signBtn = el('button', 'btn btn-primary', 'Sign in'); signBtn.type = 'button'; signBtn.addEventListener('click', function(){ var b = document.getElementById('siTop') || document.getElementById('siBtn'); closeViewer(); if(b) b.click(); }); box.appendChild(signBtn); }
-    w.appendChild(box);
-    /* v815: our Premium plans and discounts, read from the same Pricing tab the app uses. Hidden while no plan is set. */
-    rawGet('action=pricingPlans', 15000).then(function(pl){
-      var rows = Array.isArray(pl) ? pl : [], n = 0;
-      rows.forEach(function(p){
-        var fin = Math.max(0, Math.floor(Number(p.finalPrice) || 0)), base = Math.max(0, Math.floor(Number(p.basePrice) || 0)), dis = Math.max(0, Math.floor(Number(p.discountPercent) || 0)), mo = Math.max(1, Math.floor(Number(p.months) || 1));
-        if(!(fin > 0) || n >= 6) return; n++;
-        plansUl.appendChild(el('li', null, (txt(p.label, 60) || (mo + (mo === 1 ? ' month' : ' months'))) + ': Rs ' + fin + (dis > 0 && base > fin ? ' (was Rs ' + base + ', ' + dis + '% off)' : '')));
-      });
-      if(n){ plansH.hidden = false; plansUl.hidden = false; }
-    }).catch(function(){});
-    getPremCfg().then(function(c){
-      var lines = function(t){ return String(t || '').split(/\n+/).map(function(x){ return txt(x, 160); }).filter(Boolean).slice(0, 10); };
-      var f = lines(c.premium_features); if(!f.length) f = ['Read every Premium note and PDF in our own reader', 'Premium Second Paper material', 'Higher daily limits on the AI tools', 'New material added all the time'];
-      f.forEach(function(x){ feats.appendChild(el('li', null, x)); });
-      var h = lines(c.premium_howto); if(!h.length) h = ['Send us a message with the name of the material.', 'We tell you how to pay.', 'Send the payment proof. We switch Premium on for your account.'];
-      h.forEach(function(x){ howto.appendChild(el('li', null, x)); });
-      var msg = 'Hello, I want Premium access for: ' + ((info && info.title) || d.title) + (offer ? ' (Rs ' + offer + ')' : price ? ' (Rs ' + price + ')' : '');
-      var wa = String(c.premium_whatsapp || '').replace(/[^0-9]/g, ''), vb = String(c.premium_viber || '').replace(/[^0-9]/g, ''), em = String(c.premium_email || '');
-      var mk = function(label, href){ var a = el('a', 'btn btn-ghost', label); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; contact.appendChild(a); };
-      if(/^\d{8,15}$/.test(wa)) mk('WhatsApp', 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg));
-      if(/^\d{8,15}$/.test(vb)) mk('Viber', 'viber://chat?number=%2B' + vb);
-      if(/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,}$/.test(em)) mk('Email', 'mailto:' + em + '?subject=' + encodeURIComponent('Premium: ' + ((info && info.title) || d.title)) + '&body=' + encodeURIComponent(msg));
-      if(!contact.children.length) contact.appendChild(el('p', 'dvw-note', 'Open the Health Loksewa app, Profile, Premium, to see how to get access.'));
-      var allp = el('a', 'btn btn-ghost', 'See all Premium plans'); allp.href = 'premium.html'; contact.appendChild(allp);
-      contact.appendChild(el('p', 'dvw-note', 'Safety: we never ask for your password, verification code (OTP) or wallet PIN. If anyone asks for them in our name, do not share them.'));
-    });
+    var box = el('div', 'dvw-wallbox'), sep = !!(info && info.extra); w.appendChild(box); box.appendChild(el('p', null, 'Loading\u2026'));
+    var ks = docExams(d), key = { hal: 'ha_license', bph: 'bph_license' }, x = { doc: { fid: driveIdOf(d.link), title: (info && info.title) || d.title, extra: sep }, signedIn: code === 'auth' ? false : true,
+      why: sep ? { en: 'This document has its own fee and is not part of Premium.', ne: 'यो document को छुट्टै शुल्क छ, Premium भित्र पर्दैन।' } : { en: 'This document opens with Premium for its exam.', ne: 'यो document यसको परीक्षाको Premium बाट खुल्छ।' } };
+    if(ks.length && !(myExams() || []).some(function(k){ return ks.indexOf(k) !== -1; })) x.exam = key[ks[0]] || ks[0];
+    payMount(box, x).catch(function(){ clear(box); box.appendChild(el('p', null, 'Could not load. Please check your internet and open the document again.')); });
   }
   /* SPEED: the first part of a free document is fetched as soon as a student points at / touches its card, pdf.js is loaded in idle time, and a fetched part is kept in memory, so opening is usually instant. Premium parts are never cached (they need the student's sign-in). */
   var PC = {}, PCK = [], DOCS_CACHE = 'hl-docs-v1', DOC_TTL = 6 * 3600e3, DOC_MAXB = 9e6;
@@ -2178,7 +2154,7 @@
     });
     return changed ? out : null;
   }
-  window.HLSite = { SITE: SITE, https: https, email: email, txt: txt, niceDate: niceDate, DEFAULT_LINKS: DEFAULT_LINKS, cleanNews: cleanNews, cleanLinks: cleanLinks, cleanDocs: cleanDocs, cleanQotd: cleanQotd, calc: CALC, netFail: netFail, u: { qNorm: qNorm, qTokens: qTokens, qFuzzy: qFuzzy, el: el, clear: clear, all: all, txt: txt, stripTags: stripTags, isoDate: isoDate, niceDate: niceDate, https: https, getJSON: getJSON, getNews: getNews, getDocs: getDocs, cleanNews: cleanNews, cleanDocs: cleanDocs } };
+  window.HLSite = { payMount: payMount, SITE: SITE, https: https, email: email, txt: txt, niceDate: niceDate, DEFAULT_LINKS: DEFAULT_LINKS, cleanNews: cleanNews, cleanLinks: cleanLinks, cleanDocs: cleanDocs, cleanQotd: cleanQotd, calc: CALC, netFail: netFail, u: { qNorm: qNorm, qTokens: qTokens, qFuzzy: qFuzzy, el: el, clear: clear, all: all, txt: txt, stripTags: stripTags, isoDate: isoDate, niceDate: niceDate, https: https, getJSON: getJSON, getNews: getNews, getDocs: getDocs, cleanNews: cleanNews, cleanDocs: cleanDocs } };
 })();
 
 

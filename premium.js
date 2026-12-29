@@ -21,18 +21,20 @@
       if(mo > 1) c.appendChild(el('p', 'muted', 'About Rs ' + Math.floor(fin / mo) + ' per month'));
       box.appendChild(c);
     });
+    if(r[1] && r[1].freeUntil && /^\d{4}-\d\d-\d\d$/.test(r[1].freeUntil)){ var fo = el('p', 'pm-free', 'Premium is free for everybody until ' + new Date(r[1].freeUntil + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + '. Sign in and start.'); fo.style.cssText = 'font-weight:700;margin:0 0 14px'; box.parentNode.insertBefore(fo, box); if(!shown) $('pmPlansSec').hidden = false; }
+    var shut = !!(r[1] && r[1].payOpen === false);   // the owner closed buying in Premium control
     if(shown){ $('pmPlansSec').hidden = false; any = true; if(maxOff) $('pmOffer').textContent = 'Limited offer: up to ' + maxOff + '% off.'; }
     var f = lines(st.premium_features); if(!f.length) f = ['Read every Premium note and PDF in our own reader', 'Premium Second Paper material', 'Higher daily limits on the AI tools', 'New material added all the time'];
     f.forEach(function(x){ $('pmFeat').appendChild(el('li', null, x)); }); $('pmFeatSec').hidden = false; any = true;
     var adminEn = lines(st.premium_howto, 8), adminNe = lines(st.premium_howto_ne, 8), admin = [];   // steps typed in Admin (App > Premium) replace the standard steps; Nepali and English each have their own box
     var T = {
-      ne: { h: 'Premium कसरी लिने?', intro: 'हाल payment manual रूपमा हुन्छ: plan छान्नुहोस्, हामीलाई सन्देश पठाउनुहोस्, हामीले बताएको तरिकाले payment गरेर रसिद पठाउनुहोस्। हामी तपाईंको account मा Premium खोलिदिन्छौं।',
-        steps: [['आफ्नो account बनाउनुहोस्', 'App वा website मा आफ्नो इमेलबाट साइन अप गर्नुहोस्। Premium यही account मा खुल्छ।'], ['आफ्नो plan छान्नुहोस्', 'माथिको plan र छुट हेरेर आफ्नो plan छान्नुहोस्।'], ['सन्देश पठाउनुहोस् र payment गर्नुहोस्', 'तलका बटन थिचेर हामीलाई सन्देश पठाउनुहोस्। हामी payment कसरी गर्ने बताउँछौं। रसिदको फोटो वा screenshot यी विवरणसहित पठाउनुहोस्:'], ['हामी Premium खोलिदिन्छौं', 'हामी तपाईंको payment जाँच गरेर तपाईंको account मा Premium खोल्छौं।'], ['Premium प्रयोग गर्नुहोस्', 'Sign out गरेर फेरि Sign in गर्नुहोस्। Premium notes र PDF हाम्रो reader मा खुल्छन्।']],
+      ne: { h: 'Premium कसरी लिने?', intro: 'Sign in गर्नुहोस्, परीक्षा र plan छान्नुहोस्, भुक्तानी गर्नुहोस् र transaction नम्बर पठाउनुहोस्। हामी रकम जाँचेर तपाईंको account मा Premium खोल्छौं।',
+        steps: [['आफ्नो account बनाउनुहोस्', 'App वा website मा आफ्नो इमेलबाट साइन अप गर्नुहोस्। Premium यही account मा खुल्छ।'], ['आफ्नो plan छान्नुहोस्', 'माथिको plan र छुट हेरेर आफ्नो plan छान्नुहोस्।'], ['भुक्तानी गरेर जानकारी दिनुहोस्', 'माथिको बाकसमा देखिएको ठाउँमा भुक्तानी गर्नुहोस्, अनि transaction नम्बर त्यहीँ लेखेर पठाउनुहोस्। केही अप्ठ्यारो परे यी विवरणसहित सन्देश पठाउनुहोस्:'], ['हामी Premium खोलिदिन्छौं', 'हामी तपाईंको payment जाँच गरेर तपाईंको account मा Premium खोल्छौं।'], ['Premium प्रयोग गर्नुहोस्', 'App बन्द गरेर फेरि खोल्नुहोस्। Premium notes र PDF हाम्रो reader मा खुल्छन्।']],
         send: ['तपाईंको पूरा नाम', 'साइन अप गर्दा प्रयोग गरेको इमेल', 'तपाईंले छानेको plan'],
         note: 'App मा, Chrome, Edge, Safari वा Firefox को हालको संस्करणमा चल्छ। किन्नुअघि free sample खोलेर आफ्नो डिभाइसमा चल्छ कि जाँच्नुहोस्।',
         trust: 'हामी तपाईंको password, verification code (OTP) वा wallet PIN कहिल्यै माग्दैनौं।' },
-      en: { h: 'How to get Premium', intro: 'For now payment is manual: choose a plan, message us, pay the way we tell you and send the receipt. We switch Premium on for your account.',
-        steps: [['Create your account', 'Sign up in the app or on the website with your email. Premium is switched on for this account.'], ['Choose your plan', 'Look at the plans and discounts above and choose one.'], ['Message us and pay', 'Press a button below to message us. We tell you how to pay. Send a photo or screenshot of the receipt with these details:'], ['We switch Premium on', 'We check your payment and switch Premium on for your account.'], ['Start using Premium', 'Sign out and sign in again. Premium notes and PDFs open in our reader.']],
+      en: { h: 'How to get Premium', intro: 'Sign in, choose your exam and a plan, pay, and send the transaction number. We check the money and open Premium for your account.',
+        steps: [['Create your account', 'Sign up in the app or on the website with your email. Premium is switched on for this account.'], ['Choose your plan', 'Look at the plans and discounts above and choose one.'], ['Pay and tell us', 'Pay to the place shown in the box above, then type the transaction number there. If you have any problem, message us with these details:'], ['We switch Premium on', 'We check your payment and switch Premium on for your account.'], ['Start using Premium', 'Close the app and open it again. Premium notes and PDFs open in our reader.']],
         send: ['Your full name', 'The email you signed up with', 'The plan you chose'],
         note: 'Works in the app and in the latest Chrome, Edge, Safari or Firefox. Before you pay, open a free sample to check that it runs on your device.',
         trust: 'We never ask for your password, verification code (OTP) or wallet PIN.' } };
@@ -61,6 +63,10 @@
     }
     Array.prototype.forEach.call(document.querySelectorAll('.pm-lang button'), function(b){ b.addEventListener('click', function(){ lang = b.getAttribute('data-lang'); try{ localStorage.setItem('hl_pm_lang', lang); }catch(e){} drawSteps(); }); });
     drawSteps();
-    $('pmHowSec').hidden = false; $('pmNone').hidden = true;
+    $('pmHowSec').hidden = shut; $('pmNone').hidden = true;
+    /* the same Premium sheet as in the app: choose, pay, tell us */
+    var pay = $('pmPay'), box = null, mountPay = function(){ if(pay && H && H.payMount) H.payMount(pay, { feats: [], signedIn: localStorage.getItem('hl:auth') ? true : false }).then(function(b){ box = b; }, function(){ pay.textContent = 'Could not load. Please check your internet and open this page again.'; }); };
+    mountPay(); Array.prototype.forEach.call(document.querySelectorAll('.pm-lang button'), function(b){ b.addEventListener('click', function(){ if(box) box.draw(); }); });
+    var was = !!localStorage.getItem('hl:auth'); setInterval(function(){ var now = !!localStorage.getItem('hl:auth'); if(now !== was){ was = now; mountPay(); } }, 1500);   /* signed in on this page: show the plans at once */
   });
 })();
