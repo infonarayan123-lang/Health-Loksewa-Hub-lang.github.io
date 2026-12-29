@@ -753,9 +753,9 @@
   var PAY_EXAMS = [['pho', 'Public Health Officer'], ['ha', 'Health Assistant'], ['sn', 'Staff Nurse'], ['ahw', 'AHW'], ['anm', 'ANM'], ['ha_license', 'HA Licence'], ['bph_license', 'BPH Licence']];
   function payOpts(x){
     return getPremCfg().then(function(c){
-      c = c || {}; var f = String(c.premium_features || '').split(/\n+/).map(function(t){ return txt(t, 160); }).filter(Boolean), my = null; try{ my = JSON.parse(localStorage.getItem('hl:myexams') || 'null'); }catch(e){}
-      var o = { api: function(b){ return authToken().then(function(tk){ if(!tk) return { error: 'auth' }; return rawPost(Object.assign({ idToken: tk }, b)); }).then(function(d){ if(!d) throw new Error('net'); return d; }); }, exams: PAY_EXAMS, exam: my && my.e && my.e !== 'all' ? String(my.e).split(',')[0] : 'pho', feats: f.length ? f : ['Every Premium note and PDF for your exam', 'All question sets, mock tests and past papers', 'Second Paper material', 'Higher daily limits on the AI tools'],
-        contact: { wa: c.premium_whatsapp, vb: c.premium_viber, em: c.premium_email }, email: '', autoPay: function(){ location.href = SITE.appUrl + (SITE.appUrl.indexOf('?') < 0 ? '?' : '&') + 'go=premium'; }, dark: function(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }, signIn: function(){ if(viewer && !viewer.root.hidden) closeViewer(); var b = document.getElementById('siTop') || document.getElementById('siBtn'); if(b) b.click(); } };
+      c = c || {}; var steps = function(t){ return String(t || '').split(/\n+/).map(function(x){ return txt(x, 200); }).filter(Boolean).slice(0, 8); }, f = String(c.premium_features || '').split(/\n+/).map(function(t){ return txt(t, 160); }).filter(Boolean), my = null; try{ my = JSON.parse(localStorage.getItem('hl:myexams') || 'null'); }catch(e){}
+      var o = { api: function(b){ return authToken().then(function(tk){ if(!tk) return { error: 'auth' }; return rawPost(Object.assign({ idToken: tk }, b)); }).then(function(d){ if(!d) throw new Error('net'); return d; }); }, exams: PAY_EXAMS, exam: my && my.e && my.e !== 'all' ? String(my.e).split(',')[0] : 'pho', feats: f.length ? f : null, how: { en: steps(c.premium_howto), ne: steps(c.premium_howto_ne) },
+        contact: { wa: c.premium_whatsapp, vb: c.premium_viber, em: c.premium_email || c.contact_email || SITE.mail }, email: '', autoPay: function(){ location.href = SITE.appUrl + (SITE.appUrl.indexOf('?') < 0 ? '?' : '&') + 'go=premium'; }, dark: function(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }, signIn: function(){ if(viewer && !viewer.root.hidden) closeViewer(); var b = document.getElementById('siTop') || document.getElementById('siBtn'); if(b) b.click(); } };
       Object.keys(x || {}).forEach(function(k){ o[k] = x[k]; }); return o;
     });
   }
@@ -2154,7 +2154,7 @@
     });
     return changed ? out : null;
   }
-  window.HLSite = { payMount: payMount, SITE: SITE, https: https, email: email, txt: txt, niceDate: niceDate, DEFAULT_LINKS: DEFAULT_LINKS, cleanNews: cleanNews, cleanLinks: cleanLinks, cleanDocs: cleanDocs, cleanQotd: cleanQotd, calc: CALC, netFail: netFail, u: { qNorm: qNorm, qTokens: qTokens, qFuzzy: qFuzzy, el: el, clear: clear, all: all, txt: txt, stripTags: stripTags, isoDate: isoDate, niceDate: niceDate, https: https, getJSON: getJSON, getNews: getNews, getDocs: getDocs, cleanNews: cleanNews, cleanDocs: cleanDocs } };
+  window.HLSite = { payMount: payMount, payLib: payLib, SITE: SITE, https: https, email: email, txt: txt, niceDate: niceDate, DEFAULT_LINKS: DEFAULT_LINKS, cleanNews: cleanNews, cleanLinks: cleanLinks, cleanDocs: cleanDocs, cleanQotd: cleanQotd, calc: CALC, netFail: netFail, u: { qNorm: qNorm, qTokens: qTokens, qFuzzy: qFuzzy, el: el, clear: clear, all: all, txt: txt, stripTags: stripTags, isoDate: isoDate, niceDate: niceDate, https: https, getJSON: getJSON, getNews: getNews, getDocs: getDocs, cleanNews: cleanNews, cleanDocs: cleanDocs } };
 })();
 
 
