@@ -2038,13 +2038,13 @@
   (function(){
     var KEY = 'hl:fs', SIZES = [100, 115, 130], LABELS = ['Normal text', 'Large text', 'Larger text'], SHORT = ['A', 'A+', 'A++'], cur = 100;
     try{ var v = Number(localStorage.getItem(KEY)); if(SIZES.indexOf(v) !== -1) cur = v; }catch(e){}
-    document.documentElement.style.fontSize = cur + '%';
+    document.documentElement.style.fontSize = cur + '%'; document.documentElement.style.setProperty('--fs', String(cur / 100));
     var foot = document.querySelector('footer .wrap'); if(!foot) return;
     var box = el('div', 'textsize'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Text size'); box.appendChild(el('span', null, 'Text size'));
     SIZES.forEach(function(sz, i){
       var b = el('button', 'tsbtn', SHORT[i]); b.type = 'button'; b.setAttribute('aria-label', LABELS[i]); b.setAttribute('aria-pressed', sz === cur ? 'true' : 'false'); b.setAttribute('data-size', String(sz));
       b.addEventListener('click', function(){
-        cur = sz; document.documentElement.style.fontSize = cur + '%'; window.dispatchEvent(new Event('hl-fit')); try{ localStorage.setItem(KEY, String(cur)); }catch(e){}
+        cur = sz; document.documentElement.style.fontSize = cur + '%'; document.documentElement.style.setProperty('--fs', String(cur / 100)); window.dispatchEvent(new Event('hl-fit')); try{ localStorage.setItem(KEY, String(cur)); }catch(e){}
         all('.tsbtn').forEach(function(x){ x.setAttribute('aria-pressed', Number(x.getAttribute('data-size')) === cur ? 'true' : 'false'); });
       });
       box.appendChild(b);

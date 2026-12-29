@@ -82,8 +82,8 @@
     if(e) return 'Something went wrong (' + String(e).slice(0, 40) + '). Please try again.';
     return 'Something went wrong. Please try again.';
   }
-  function api(payload){
-    var tokP = Promise.resolve(window.HLAuth ? window.HLAuth.token() : ''), slow = new Promise(function(r){ setTimeout(function(){ r('__slow'); }, 20000); });   /* never wait for the sign-in forever */
+  function api(payload, fresh){   /* fresh = ask Google for a brand-new sign-in pass instead of the remembered one */
+    var tokP = Promise.resolve(window.HLAuth ? window.HLAuth.token(fresh === true) : ''), slow = new Promise(function(r){ setTimeout(function(){ r('__slow'); }, 20000); });   /* never wait for the sign-in forever */
     return Promise.race([tokP, slow]).then(function(tk){
       if(tk === '__slow') return { error: 'network' };
       token = tk || '';
@@ -121,18 +121,23 @@
   var NF_TEXT = 'We could not find this page. It may have moved, or the address may be wrong.';
   function gateMessage(t){ $('admGateText').textContent = t; }
   /* Until the server confirms an owner account, this page looks like an ordinary "page not found". Nothing says it is an admin page, and a non-owner account learns nothing. */
+  /* An account that the server already confirmed as owner in this tab may see the true reason in plain words. Everyone else still sees only "Page not found". */
+  function knownOwner(){
+    try{ var o = sessionStorage.getItem('hl:own'); if(!o) return false; var u = window.HLAuth && window.HLAuth.uid ? window.HLAuth.uid() : ''; return u ? u === o : !!localStorage.getItem('hl:auth'); }catch(e){ return false; }
+  }
+  function ownerNote(title, text, btn, busy){ $('admGateTitle').textContent = title; gateMessage(text); document.title = title + ' | Health Loksewa'; var b = $('admSignIn'); b.textContent = btn; b.disabled = !!busy; b.className = 'btn btn-primary'; $('admHome').className = 'btn btn-ghost'; }
   function showNotFound(){
     clearTimeout(idleT); clearInterval(polling);
     state.rows = []; state.q = ''; state.picked = {}; ['admList', 'admLogList', 'admStats', 'admRecent'].forEach(function(i){ var l = $(i); if(l) clear(l); });
     if(!$('admModal').hidden) closeModal();
     $('admHero').hidden = true; $('admMain').hidden = true; $('admGate').hidden = false;
     $('admGateTitle').textContent = 'Page not found'; gateMessage(NF_TEXT); document.title = 'Page not found | Health Loksewa';
-    var b = $('admSignIn'); b.textContent = 'Staff sign-in'; b.disabled = false;
+    $('admHome').className = 'btn btn-primary'; var b = $('admSignIn'); b.textContent = 'Staff sign-in'; b.className = 'adm-quiet'; b.disabled = false;
   }
   /* The page locks itself (nothing from the Sheet stays on screen) when: you press Sign out, you were signed out elsewhere, the sign-in
      stops being accepted, or 15 minutes pass with no use. Unlocking always asks the server again whether this is an owner account. */
   var IDLE_MS = 15 * 60 * 1000, idleT = null;
-  function lockPage(why){ showNotFound(); }
+  function lockPage(why){ var own = knownOwner(); showNotFound(); if(own && why) ownerNote('Admin is locked', why, 'Open Admin'); }
   function bumpIdle(){ clearTimeout(idleT); if(!$('admMain').hidden) idleT = setTimeout(function(){ lockPage('Locked after 15 minutes of no use, to keep the website safe. Press the button to continue.'); }, IDLE_MS); }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function(ev){ document.addEventListener(ev, bumpIdle, { passive: true }); });
   setInterval(function(){ if(!$('admMain').hidden && window.HLAuth && window.HLAuth.uid && !window.HLAuth.uid()) lockPage('You were signed out. Please sign in again.'); }, 20000);
@@ -149,15 +154,19 @@
     $('admOut').addEventListener('click', function(){
       var a = window.HLAuth; Promise.resolve(a && a.signOut ? a.signOut() : null).then(function(){ try{ localStorage.removeItem('hl:auth'); }catch(e){} lockPage('Signed out. Press the button to sign in again.'); }, function(){ lockPage('Signed out.'); });
     });
-    loadAuth().then(function(a){ try{ a.init(); }catch(e){} waitForSignIn(); }, function(){});
+    if(knownOwner()) ownerNote('Opening Admin', 'Please wait. We are checking your sign-in.', 'Try again', true);
+    loadAuth().then(function(a){ try{ a.init(); }catch(e){} waitForSignIn(); setTimeout(function(){ if($('admMain').hidden && $('admSignIn').disabled && !(a.uid && a.uid()) && knownOwner()) ownerNote('Please sign in', 'Your sign-in on this browser has ended. Sign in again to open Admin.', 'Sign in'); }, 9000); },
+      function(){ if(knownOwner()) ownerNote('Admin could not open', 'The sign-in program did not load. Check your internet and try again.', 'Try again'); });
   }
 
 
   /* ---------- owner check, then the editor ---------- */
-  function enter(){
-    gateMessage('Please wait…'); $('admSignIn').disabled = true;
-    api({ action: 'adminContentRead', tab: TABS[0].tab }).then(function(d){
+  function enter(again){
+    if(knownOwner()) ownerNote('Opening Admin', 'Please wait. We are checking your sign-in.', 'Try again', true); else { gateMessage('Please wait…'); $('admSignIn').disabled = true; }
+    api({ action: 'adminContentRead', tab: TABS[0].tab }, again === true).then(function(d){
       if(!d || !d.ok){
+        if(again !== true && (!d || d.error !== 'notAdmin')){ setTimeout(function(){ enter(true); }, 1200); return; }   /* one quiet second try with a brand-new sign-in pass: an old pass or a slow server must not look like "Page not found" */
+        if(knownOwner()){ showNotFound(); ownerNote('Admin could not open', errorText(d), 'Try again'); return; }
         if(d && (d.error === 'notAdmin' || d.error === 'auth')){ showNotFound(); return; }   /* a non-owner sees nothing */
         showNotFound(); gateMessage('We could not check this right now. Please try again in a minute.'); return;
       }
