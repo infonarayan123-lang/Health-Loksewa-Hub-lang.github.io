@@ -3375,6 +3375,11 @@ body.high-contrast .link-card:not(#_), body.high-contrast #setSelectList .set-ca
   .screen .dash-grid{ grid-template-columns:repeat(5,minmax(0,1fr)); }
 }
 </style>
+<style id="hlProCss">
+/* v828: paid member card: one calm gold, no shine */
+#profileScreen .profile-status-row.is-pro:not(#_):not(#_){ background:#EBD699 !important; border:0 !important; box-shadow:none !important; }
+</style>
+<style id="hlPpCss">.pp-tick{color:var(--ink-on-elevated)}.pp-tick{display:grid;gap:8px}.pp-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.88rem;min-height:28px}.pp-top b{padding:3px 10px;border-radius:999px;background:#0F766E;color:#fff;font-weight:700;font-size:.84rem}.pp-top b.none{background:transparent;color:inherit;padding:3px 0;font-weight:600}.pp-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pp-row label{display:flex !important;align-items:center;gap:10px;min-height:46px;margin:0 !important;padding:8px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;color:var(--ink-on-elevated);font-weight:650;font-size:.92rem}.pp-row label.on{border-color:#0F766E;box-shadow:inset 0 0 0 1px #0F766E}.pp-row input{width:20px !important;height:20px !important;min-height:0 !important;flex:none;margin:0;padding:0;accent-color:#0F766E}</style>
 <style id="hlPlayCss">
 /* v826: Google Play version only */
 html.hl-play #upgradePlanTitle,
@@ -3409,6 +3414,7 @@ html.hl-play .hl-chip[data-go=goToHealthCalc],
 html.hl-play label:has(#hlConsentHealth),
 html.hl-play #headerStatusLine{ display:none !important; }
 html.hl-play .hl-native-only{ display:block; }
+html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
 </style>
 </head>
 <body>
@@ -18045,7 +18051,7 @@ window.hlEnsurePrivacyConsent = function(){
       + '<li style="' + li + '"><b>Your study:</b> progress, scores, bookmarks and notes, so you can continue where you stopped.</li>'
       + '<li style="' + li + '"><b>What other students can see:</b> your name and points on the leaderboard, and your posts in Study Groups you join.</li>'
       + '<li style="' + li + '"><b>AI features:</b> the text you type is sent to AI services (Groq, Google Gemini, OpenRouter) to create an answer. Your name and email are not sent.</li>'
-      + '<li style="' + li + '"><b>Payments:</b> handled by eSewa or Khalti. We never see your wallet password or PIN.</li>'
+      + '<li data-web style="' + li + '"><b>Payments:</b> handled by eSewa or Khalti. We never see your wallet password or PIN.</li>'
       + '<li style="' + li + '"><b>Your control:</b> you can delete your account and all your data anytime in Profile &gt; Account &amp; Privacy &gt; Delete Account.</li>'
       + '</ul>'
       + '<div style="display:flex; gap:8px; margin-bottom:16px;">'
@@ -25719,8 +25725,8 @@ safeOn('menuRateUs', 'click', async () => {
 
 safeOn('menuPrivacyPolicy', 'click', () => {
   openLegalInfo('Privacy Policy', `
-    <p style="color:var(--ink-soft); font-size:12px;">Last updated: October 2026</p>
-    <p>Health Loksewa ("the App") is an educational app for Nepal Loksewa health service exam preparation. This policy explains, in simple words, what information the App collects, why, who can see it, and how you can delete it.</p>
+    <p style="color:var(--ink-soft); font-size:12px;">Last updated: December 2026</p>
+    <p>Health Loksewa ("the App") is an educational app for Nepal Loksewa health service exam preparation. It is an independent app and is not run by, or connected to, the Public Service Commission or any government body. This policy explains, in simple words, what information the App collects, why, who can see it, and how you can delete it.</p>
 
     <h3>1. Information you give us</h3>
     <ul>
@@ -25733,6 +25739,7 @@ safeOn('menuPrivacyPolicy', 'click', () => {
     <ul>
       <li>Your Premium status and its start and end dates.</li>
       <li>Daily usage counts for features with free limits (for example AI messages, Mock Tests and Past Question papers).</li>
+      <li><b>Anonymous usage numbers:</b> once a day the App sends numbers that are not linked to your name, e-mail or account: that the App was opened, how often each screen was opened, error messages, and, for each question, how many times it was answered and how many times wrongly. They only help us find mistakes and improve the questions. They use a random code made on your phone, never your account.</li>
       <li>The date you last opened the App (used only to send study reminders), and a record that you accepted this policy.</li>
       <li><b>My Devices:</b> the type of device and browser you use (for example "Android, Chrome") and when it was last active, so you can see and log out your devices.</li>
       <li>A notification token, if you turn notifications on, so we can send the notifications you chose.</li>
@@ -25743,41 +25750,44 @@ safeOn('menuPrivacyPolicy', 'click', () => {
     <h3>3. What other students can see</h3>
     <ul>
       <li>Your name, points and accuracy on the <b>Leaderboard</b>, and your scores in Tournaments and Battles.</li>
-      <li>In <b>Study Groups</b> you join: your name, your posts, replies and shared notes (visible to that group's members).</li>
+      <li><b>Top Learners on our website (optional, off by default):</b> only if you turn it on in Leaderboard, our website shows your <b>first name</b>, your points for the week and your place, and nothing else. Your choice is kept as an anonymous code, not as your name or e-mail. You can turn it off any time and it disappears from the website within seconds.</li>
+      <li>In <b>Study Groups</b> you join: your name, your posts, replies and shared notes (visible to that group's members). If you add a profile photo, it stays on your phone. A small copy is shown to your group members only if you turn that on.</li>
       <li>Flash card decks you choose to <b>publish to the Community</b>, with the creator name you type.</li>
     </ul>
 
     <h3>4. Information kept only on your phone</h3>
     <ul>
       <li>Your notes, bookmarks, mistakes, flash cards, study timer and similar study tools.</li>
-      <li><b>Mood and health logs</b> (daily mood check-in, blood pressure, sugar, heart rate, blood oxygen, sleep, water, habits, gratitude notes) are saved only if you allow "Mood and health tracking". They stay on your phone and are not sent to our servers or to AI. You can turn this off anytime, and delete these entries anytime with Profile &gt; Account &amp; Privacy &gt; Delete my health data.</li>
-      <li><b>How much is kept on your phone:</b> the most recent 200 mood check-ins; the most recent 50 each of blood pressure, sugar, heart rate and blood oxygen readings; the most recent 30 sleep entries; the most recent 60 gratitude notes; the most recent 200 wrong questions. When a new entry is saved beyond these limits, the oldest is removed. The water and habit trackers keep small daily records until you delete them.</li>
+      <li data-web><b>Website version only (not in the Google Play app):</b> <b>mood and health logs</b> (daily mood check-in, blood pressure, sugar, heart rate, blood oxygen, sleep, water, habits, gratitude notes) are saved only if you allow "Mood and health tracking". They stay on your phone and are not sent to our servers or to AI. You can turn this off anytime, and delete these entries anytime with Profile &gt; Account &amp; Privacy &gt; Delete my health data.</li>
+      <li><b>How much is kept on your phone:</b> the most recent 200 wrong questions.<span data-web> On the website version also: the most recent 200 mood check-ins, 50 each of blood pressure, sugar, heart rate and blood oxygen readings, 30 sleep entries and 60 gratitude notes.</span> When a new entry is saved beyond these limits, the oldest is removed.<span data-web> The water and habit trackers keep small daily records until you delete them.</span></li>
+      <li><b>Camera, microphone and files:</b> used only when you tap a button that needs them, for example to scan a page, record a voice note or attach a picture to your own note. These stay on your phone. If you use voice typing, your phone's browser turns your speech into text.</li>
     </ul>
 
     <h3>5. AI features</h3>
     <p>The AI Assistant, Notes AI, AI flash card generation, AI answer checking, and the "Ask AI" buttons send the text you type or choose (for example a question, a note or a news headline) to AI services to create an answer: <b>Groq</b>, <b>Google Gemini</b> and <b>OpenRouter</b> (OpenRouter may pass it to the AI model it selects). Your name, email and account details are not sent. We keep only a simple usage record (which service and feature was used, and whether it worked), not your text and not linked to your account. Please do not type private or sensitive personal information into AI features. AI answers can contain mistakes; always check important facts.</p>
 
     <h3>6. Payments</h3>
-    <p>Premium payments are made through <b>eSewa</b> or <b>Khalti</b>. We receive only the confirmation and amount needed to turn on Premium. We never see or store your wallet password, PIN or card details.</p>
+    <p>The Google Play version of the App does not sell anything and does not ask for any payment.</p>
+    <p data-web><b>Website version only:</b> Premium payments are made through <b>eSewa</b> or <b>Khalti</b>. We receive only the information needed to confirm the payment and turn on Premium. We never see or store your wallet password, PIN or card details.</p>
 
     <h3>7. Services we use</h3>
     <ul>
       <li><b>Google Firebase</b>: login, account storage and notifications.</li>
       <li><b>Google Sheets and Apps Script</b>: the App's study content and its server. Content is backed up weekly.</li>
       <li><b>Groq, Google Gemini, OpenRouter</b>: AI features (see section 5).</li>
-      <li><b>eSewa and Khalti</b>: payments.</li>
+      <li data-web><b>eSewa and Khalti</b>: payments on the website version only.</li>
       <li><b>YouTube</b>: video lessons and live classes play from YouTube, which has its own privacy policy.</li>
       <li><b>News websites</b>: the News Portal shows headlines from public news websites; opening an article takes you to that website.</li>
     </ul>
     <p>We do not use advertising or tracking services, and we never sell or rent your information.</p>
 
     <h3>8. How long we keep information</h3>
-    <p>We keep your account information (including Premium dates and daily usage counts) while your account exists. When you delete your account, it is removed as described below. If you start a payment and do not finish it, a temporary reference to that attempt (your account ID and the amount) stays on our server until it is cleared. Published deck contents, deck ratings, "helpful" votes and the AI usage record are not linked to your account and may remain after you delete it. Information on your phone stays until you delete it, delete your account, or remove the App.</p>
+    <p>We keep your account information (including Premium dates and daily usage counts) while your account exists. When you delete your account, it is removed as described below.<span data-web> On the website version, if you start a payment and do not finish it, a temporary reference to that attempt (your account ID and the amount) stays on our server until it is cleared.</span> Published deck contents, deck ratings, "helpful" votes and the AI usage record are not linked to your account and may remain after you delete it. Information on your phone stays until you delete it, delete your account, or remove the App.</p>
 
     <h3>9. Your choices and rights</h3>
     <ul>
       <li>Change your name, reset your password, and turn notifications on or off in your Profile.</li>
-      <li>Turn "Mood and health tracking" on or off, and delete those entries, in Profile &gt; Account &amp; Privacy.</li>
+      <li data-web><b>Website version only (not in the Google Play app):</b> turn "Mood and health tracking" on or off, and delete those entries, in Profile &gt; Account &amp; Privacy.</li>
       <li><b>Delete your account yourself</b> in Profile &gt; Account &amp; Privacy &gt; Delete Account. This removes your profile, devices, blocked-users list, the reports you sent, Leaderboard entry, Tournament and Battle scores, your Study Group posts, replies and shared notes, your group memberships and join requests, and the data saved for your account on that phone. Groups you created are handed over to another member (or deleted if you were the only member).</li>
       <li>Community flash card decks you published are not linked to your account. If you want one removed, contact us.</li>
     </ul>
@@ -26630,7 +26640,7 @@ function hlUpdateVersionLine_(){
   try{
     const native = typeof hlIsNative_ === 'function' && hlIsNative_();
     const admin = typeof hlAdminModeOn_ === 'function' && hlAdminModeOn_();
-    document.getElementById('appVersionLine').textContent = `Health Loksewa v${APP_VERSION} · build ${HL_APP_VERSION_} · ${native ? 'Android app' : 'Website'}` + (admin ? ' · Admin view ON (protections off)' : '');
+    document.getElementById('appVersionLine').textContent = `Health Loksewa v${APP_VERSION} · build ${HL_APP_VERSION_} · ${native ? 'Android app' : (window.HL_PLAY_ ? 'Google Play version' : 'Website')}` + (admin ? ' · Admin view ON (protections off)' : '');
   }catch(e){}
 }
 window.hlUpdateVersionLine_ = hlUpdateVersionLine_;
@@ -26662,6 +26672,23 @@ window.hlUpdateVersionLine_ = hlUpdateVersionLine_;
     location.reload();
   }
   btn.addEventListener('click', () => { mode === 'update' ? update() : check(); });
+  // v828: a phone that keeps the app open updates by itself. It looks when the app opens or comes back to the front (at most every 10 minutes) and
+  // reloads ONLY while a main page is showing (never during a test, reading or typing). Each new version is tried once, so it can never loop.
+  const SAFE = ['homeScreen', 'learnScreen', 'practiceScreen', 'progressScreen', 'profileScreen']; let last = 0;
+  async function auto(){
+    try{
+      if(document.visibilityState !== 'visible' || busy || mode === 'update' || Date.now() - last < 600000) return; last = Date.now();
+      const r = await fetch('service-worker.js?u=' + Date.now(), { cache:'no-store' }); if(!r.ok) return;
+      const m = (await r.text()).match(/CACHE_NAME\s*=\s*'pho-loksewa-(v\d+)'/); if(!m || num(m[1]) <= num(HL_APP_VERSION_)) return;
+      msg.textContent = 'A new version is available.'; btn.textContent = 'Download new version'; mode = 'update';
+      const tried = localStorage.getItem('hl_auto_upd'); if(tried === m[1]) return;
+      const act = document.querySelector('.screen.active'), f = document.activeElement;
+      if(!act || SAFE.indexOf(act.id) === -1 || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))){ mode = 'check'; last = 0; return; }
+      localStorage.setItem('hl_auto_upd', m[1]); if(localStorage.getItem('hl_auto_upd') !== m[1]) return;
+      update();
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange', auto); window.addEventListener('pageshow', () => setTimeout(auto, 6000)); setInterval(auto, 900000);
 })();
 
 document.getElementById('appVersionLine').textContent = `Health Loksewa v${APP_VERSION}`;
@@ -27598,6 +27625,7 @@ function updateQotdStreakAndCountdownDisplay(){
 // v653: the Question of the day follows the exam the student is preparing for (first post chosen in Profile). No post chosen = PHO.
 function hlQotdPost_(){ try{ const a = getSelectedPosts(); return (a && a[0]) ? String(a[0]) : 'pho'; }catch(e){ return 'pho'; } }
 async function loadQuestionOfDay(){
+  for(let i = 0; i < 40 && window.__hlSeenUid === undefined && !window.currentUser; i++) await new Promise(r => setTimeout(r, 100));   // v829: wait (at most 4 seconds) until the app knows who is signed in, so the question is for THIS student's exam
   // Real fix: this previously used .toISOString(), which is always UTC regardless of the
   // device's real timezone — meaning "today" here would flip over at 5:45am Nepal time, not at
   // actual local midnight, and could mismatch the backend's own day boundary (which correctly
@@ -27608,7 +27636,7 @@ async function loadQuestionOfDay(){
   let answeredData = null;
   try{ answeredData = JSON.parse(localStorage.getItem(answeredKey) || 'null'); }catch(e){}
 
-  const hlPost = hlQotdPost_();
+  const hlPost = hlQotdPost_(); window.HL_QOTD_FOR_ = hlPost;
   if(answeredData && (answeredData.post || 'pho') !== hlPost) answeredData = null;   // the student changed exam today: show that exam's question
   if(answeredData){
     paintQotdAnswered(answeredData);
@@ -27624,6 +27652,7 @@ async function loadQuestionOfDay(){
     const res = await fetch(`${SHEET_API_URL}?action=questionOfDay&post=${encodeURIComponent(hlPost)}`, { signal: controller.signal });
     clearTimeout(timeoutId);
     const q = await res.json();
+    if(hlQotdPost_() !== hlPost) return;   // v828: the exam was changed while this was loading
     if(!q || !q.Question || !String(q.OptionA == null ? '' : q.OptionA).trim() || !String(q.OptionB == null ? '' : q.OptionB).trim()){   // v728: a question with no answer options is never shown
       document.getElementById('qotdCardContent').innerHTML = 'Updating soon — questions for your exam are being added.';
       return;
@@ -30125,7 +30154,7 @@ function renderPastQuestionsList(){
   }
   const PP = ['First Paper', 'Second Paper'];
   const namesOf = pp => papers.filter(n => (map[n] === 'Second Paper' ? 'Second Paper' : 'First Paper') === pp);
-  const pdfsOf = pp => pdfs.filter(d => hlPqDocPaper_(d) === pp);
+  const pdfsOf = pp => pdfs.filter(d => hlPqDocPaper_(d) === pp || hlPqDocPaper_(d) === 'Both Papers');
   const cnt = {}; PP.forEach(pp => { cnt[pp] = namesOf(pp).length + pdfsOf(pp).length; });
   const opts = PP.filter(pp => cnt[pp] > 0 || adm);
   if(opts.indexOf(HL_PQ_PAPER_) === -1) HL_PQ_PAPER_ = opts[0] || 'First Paper';
@@ -32605,20 +32634,21 @@ function hlCommunityRulesHtml_(){
 }
 function hlTermsHtml_(){
   return '<div data-hl-nolang>' + `
-    <p style="color:var(--ink-soft); font-size:12px;">Last updated: October 2026</p>
+    <p style="color:var(--ink-soft); font-size:12px;">Last updated: December 2026</p>
     <p>These Terms are between you and Health Loksewa ("we", "us"), the operator of this app. By using the app you agree to them. If you do not agree, please do not use the app.</p>
     <h3>1. What this app is</h3>
-    <p>Health Loksewa is an independent study app for Nepal Loksewa health service exams. It is not run by, or connected to, the Public Service Commission or any government body.</p>
+    <p>Health Loksewa is an independent study app for Nepal Loksewa health service exams. It is not run by, or connected to, the Public Service Commission or any government body. For official notices, syllabus and results, please use <a href="https://psc.gov.np" target="_blank" rel="noopener">psc.gov.np</a> and, for licence exams, <a href="https://nhpc.gov.np" target="_blank" rel="noopener">nhpc.gov.np</a>.</p>
     <h3>2. Study help, not advice</h3>
     <p>Questions, notes, answers and explanations are for exam preparation. We work to keep them accurate, but mistakes can happen, so check important facts in official sources. Nothing in the app is medical advice, and we cannot promise any exam result.</p>
     <h3>3. Who can use the app</h3>
     <p>You must be at least 13 years old. If you are under 18, please use the app with the permission of a parent or guardian.</p>
     <h3>4. Your account</h3>
     <p>Give correct information, keep your password private, and do not let others use your account. You are responsible for what happens under your account. You can delete your account at any time in Profile &gt; Account &amp; Privacy &gt; Delete Account.</p>
-    <h3>5. Premium and payments</h3>
-    <p>Premium unlocks extra features for the period shown when you buy it. Prices are shown in Nepali rupees. Payments are handled by eSewa or Khalti; we never see your wallet password or PIN. Premium is for your own use and cannot be shared or resold.</p>
-    <p>Payments are normally not refundable once Premium has been activated. If you were charged but Premium did not turn on, or you were charged twice, email us with your payment reference and we will fix it or refund the extra payment.</p>
-    <p>We may change prices or features for future purchases. Changes do not affect a period you have already paid for.</p>
+    <h3>5. Premium</h3>
+    <p>Premium opens extra study features for a set period. It is for your own use and cannot be shared or resold. The Google Play version of the app does not sell anything and does not ask for any payment.</p>
+    <p data-web><b>Website version only:</b> Prices are shown in Nepali rupees. Payments are handled by eSewa or Khalti; we never see your wallet password or PIN.</p>
+    <p data-web>Payments are normally not refundable once Premium has been activated. If you were charged but Premium did not turn on, or you were charged twice, email us with your payment reference and we will fix it or refund the extra payment.</p>
+    <p data-web>We may change prices or features for future purchases. Changes do not affect a period you have already paid for.</p>
     <h3>6. Community features and your content</h3>
     <p>Study Groups, discussions, shared notes, published flash card decks and Battles are for students. What you post stays yours, but you allow us to store it and show it to other users inside the app. You are responsible for what you post.</p>
     <p>You must follow the <b>Community Rules</b> (Profile &gt; Support and About &gt; Community Rules). We may remove content, warn you, or suspend or remove accounts that break them, without notice. Sexual exploitation or endangerment of children is never allowed: we will remove it, close the account, and report it to the authorities where the law requires. You can report content and people, and block people, inside the app.</p>
@@ -32627,7 +32657,7 @@ function hlTermsHtml_(){
     <h3>8. Using the app fairly</h3>
     <p>Do not try to break, overload or get into the app without permission, copy its questions or notes in bulk, use automated tools to collect content, or resell the content. The questions, notes and design are protected, and you may use them for your own study only.</p>
     <h3>9. Other services</h3>
-    <p>The app relies on services from others (such as Google Firebase, AI providers, eSewa, Khalti and YouTube). Their own terms and policies apply to those services.</p>
+    <p>The app relies on services from others (such as Google Firebase, AI providers and YouTube<span data-web>, and eSewa and Khalti for payments on the website</span>). Their own terms and policies apply to those services.</p>
     <h3>10. Ending your use</h3>
     <p>You may stop using the app at any time. We may suspend or end access if these Terms or the Community Rules are broken, or if needed to keep the app and its students safe.</p>
     <h3>11. No guarantees, and limits on our responsibility</h3>
@@ -33428,7 +33458,7 @@ function hlLibClean_(list){
   (Array.isArray(list) ? list : []).slice(0, 1000).forEach(it => {
     if(!it || typeof it !== 'object' || !it.title || !ok(it.link)) return;
     const m = String(it.link).match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d|open\?[^#]*\bid=|uc\?[^#]*\bid=)\/?([A-Za-z0-9_-]{15,80})/);
-    out.push({ title: String(it.title).slice(0, 160), link: String(it.link), fid: m ? m[1] : '', exam: String(it.exam || '').slice(0, 80), section: String(it.section || 'Library').slice(0, 40), group: String(it.group || '').slice(0, 60), subgroup: String(it.subgroup || '').slice(0, 60), note: String(it.note || '').slice(0, 200), premium: it.access === 'Premium', price: Math.max(0, parseInt(it.price, 10) || 0), offer: Math.max(0, parseInt(it.offer, 10) || 0), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes', days: Math.max(0, Math.min(3650, parseInt(it.days, 10) || 0)), paper: (it.paper === 'First Paper' || it.paper === 'Second Paper') ? it.paper : '', image: String(it.image || '') });
+    out.push({ title: String(it.title).slice(0, 160), link: String(it.link), fid: m ? m[1] : '', exam: String(it.exam || '').slice(0, 80), section: String(it.section || 'Library').slice(0, 40), group: String(it.group || '').slice(0, 60), subgroup: String(it.subgroup || '').slice(0, 60), note: String(it.note || '').slice(0, 200), premium: it.access === 'Premium', price: Math.max(0, parseInt(it.price, 10) || 0), offer: Math.max(0, parseInt(it.offer, 10) || 0), offerEnd: /^\d{4}-\d{2}-\d{2}$/.test(String(it.offerEnd || '')) ? String(it.offerEnd) : '', extra: it.extra === 'Yes', days: Math.max(0, Math.min(3650, parseInt(it.days, 10) || 0)), paper: (it.paper === 'First Paper' || it.paper === 'Second Paper' || it.paper === 'Both Papers') ? it.paper : '', image: String(it.image || '') });
   });
   return out;
 }
@@ -33496,7 +33526,7 @@ function hlLibInSel_(d){ const q = HL_LIB_.q.toLowerCase(); return (HL_LIB_.sel 
 function hlLibPapers_(){
   const box = document.getElementById('hlLibPapers'); if(!box) return; box.textContent = '';
   const docs = (HL_LIB_.docs || []).filter(d => hlLibInSel_(d) && (HL_LIB_.acc === 'All' || (HL_LIB_.acc === 'Premium') === !!d.premium)), n = { 'First Paper': 0, 'Second Paper': 0 };
-  docs.forEach(d => { const k = hlLibPaperOf_(d); if(n[k] != null) n[k]++; });
+  docs.forEach(d => { const k = hlLibPaperOf_(d); if(k === 'Both Papers'){ n['First Paper']++; n['Second Paper']++; } else if(n[k] != null) n[k]++; });
   let admin = false; try{ admin = typeof hlAdminModeOn_ === 'function' && hlAdminModeOn_(); }catch(e){}
   if(!(n['First Paper'] + n['Second Paper']) && !admin){ box.style.display = 'none'; HL_LIB_.pp = 'All'; return; }
   box.style.display = '';
@@ -33512,7 +33542,7 @@ function hlLibDraw_(keep){
   hlGridCss_(); list.className = 'hl-ggrid'; list.textContent = '';
   if(!HL_LIB_.docs){ cnt.textContent = 'Loading…'; more.style.display = 'none'; return; }
   if(!keep) hlLibPapers_();
-  const res = HL_LIB_.docs.filter(d => hlLibInSel_(d) && (HL_LIB_.acc === 'All' || (HL_LIB_.acc === 'Premium') === !!d.premium) && (HL_LIB_.pp === 'All' || hlLibPaperOf_(d) === HL_LIB_.pp));
+  const res = HL_LIB_.docs.filter(d => hlLibInSel_(d) && (HL_LIB_.acc === 'All' || (HL_LIB_.acc === 'Premium') === !!d.premium) && (HL_LIB_.pp === 'All' || hlLibPaperOf_(d) === HL_LIB_.pp || hlLibPaperOf_(d) === 'Both Papers'));
   res.slice(0, HL_LIB_.shown).forEach(d => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-gcard' + (d.premium ? ' hl-prem' : '') + (d.premium && d.extra ? ' hl-sep' : '');
     const th = document.createElement('span'); th.className = 'hl-gth'; th.textContent = (String(d.section || d.title).trim().charAt(0) || 'D').toUpperCase(); b.appendChild(th);
@@ -34506,7 +34536,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v827'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v831'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -36885,6 +36915,8 @@ async function hlOpenContentManager_(screenId, tabIndex, opts){
 
   let cmRows = [];
   function showEditor(headers, rowObj, prefill){
+    if(rowObj && /^site documents$/i.test(tab)){ if(!modal.querySelector('.hlCmDel')) showList(); hlOpenAddDoc_({ row: rowObj, headers: headers, done: (t) => { hlCmRefreshScreen_(screenId); showList(t); } }); return; }
+    if(!rowObj && !prefill && /^site documents$/i.test(tab)){ hlOpenAddDoc_({ headers: headers, done: (t) => { hlCmRefreshScreen_(screenId); showList(t); } }); return; }   // v831: the same form as Add
     const isNew = !rowObj;
     const vals = rowObj ? rowObj.values : (prefill || {});
     const dlVals = (h) => { const s = new Set(); cmRows.forEach(r => { const v = String((r.values || {})[h] || '').trim(); if(v && v.length < 80) s.add(v); }); return [...s].slice(0, 100); };
@@ -37318,57 +37350,121 @@ async function hlAddCategoryName_(name){
     await hlCmPost_({ action: 'adminContentSave', tab: 'App Settings', post: '', values: { Key: 'library_categories', Value: name, Note: 'Extra Library category buttons, separated by commas.' } });
   }
 }
-function hlOpenAddDoc_(){
-  let modal = document.getElementById('hlAdminEditModal'); if(modal) modal.remove();
-  modal = document.createElement('div'); modal.id = 'hlAdminEditModal';
+// v831: ONE form for adding AND editing a Library document (same questions, words and choices as the website Admin). ed = { row, headers, done } when editing.
+// v831: tick First Paper, Second Paper or both; what is ticked shows above
+function hlPaperTicks_(sel, must){
+    var NONE = Array.prototype.filter.call(sel.options, function(o){ return !o.value || /^no particular/i.test(o.value); })[0], NAMES = ['First Paper', 'Second Paper'];
+    var box = document.createElement('div'), top = document.createElement('div'), row = document.createElement('div'), ticks = [];
+    box.className = 'pp-tick'; top.className = 'pp-top'; row.className = 'pp-row'; top.setAttribute('role', 'status'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Which paper is it for?');
+    function chosen(){ return sel.value === 'Both Papers' ? NAMES.slice() : NAMES.indexOf(sel.value) !== -1 ? [sel.value] : []; }
+    function draw(){
+      var c = chosen(); ticks.forEach(function(t){ t.checked = c.indexOf(t.value) !== -1; t.parentNode.classList.toggle('on', t.checked); });
+      top.textContent = ''; var l = document.createElement('span'); l.textContent = 'Chosen:'; top.appendChild(l);
+      (c.length ? c : ['No particular paper']).forEach(function(n){ var b = document.createElement('b'); b.textContent = n; if(!c.length) b.className = 'none'; top.appendChild(b); });
+    }
+    NAMES.forEach(function(n){
+      var lab = document.createElement('label'), t = document.createElement('input'); t.type = 'checkbox'; t.value = n; lab.appendChild(t); lab.appendChild(document.createTextNode(n)); row.appendChild(lab); ticks.push(t);
+      t.addEventListener('change', function(){
+        var on = ticks.filter(function(x){ return x.checked; }).map(function(x){ return x.value; });
+        if(!on.length && must){ t.checked = true; return; }   /* here one paper is needed, so the last tick stays */
+        sel.value = on.length === 2 ? 'Both Papers' : on.length ? on[0] : (NONE ? NONE.value : ''); draw(); sel.dispatchEvent(new Event('change'));
+      });
+    });
+    box.appendChild(top); box.appendChild(row); sel.style.display = 'none'; sel.setAttribute('aria-hidden', 'true'); sel.tabIndex = -1; sel.parentNode.insertBefore(box, sel); draw();
+  }
+function hlOpenAddDoc_(ed){
+  if(!ed || !ed.headers) ed = null;
+  const row = ed && ed.row, v0 = row ? row.values : {}, H = {}; if(ed) ed.headers.forEach(h => { H[String(h).toLowerCase()] = h; });
+  const get = k => { const h = H[k.toLowerCase()]; return h === undefined || v0[h] == null ? '' : String(v0[h]).trim(); }, yes = x => /^(yes|y|true|1)$/i.test(x);
+  const ID = ed ? 'hlDocFormModal' : 'hlAdminEditModal', KEEP = '__keep', ALLX = 'All exams (general)';
+  let modal = document.getElementById(ID); if(modal) modal.remove();
+  modal = document.createElement('div'); modal.id = ID;
   modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
   const T = 'color:var(--ink-on-elevated);', S = 'color:var(--ink-soft-on-elevated);';
   const F = 'padding:9px; border:1.5px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); font-size:14px; width:100%; box-sizing:border-box; max-width:100%;';
   const L = 'display:block; margin:12px 0 4px; font-size:12.5px; font-weight:700; ' + T;
-  const opts = a => a.map(x => '<option value="' + hlEsc(x) + '">' + hlEsc(x) + '</option>').join('');
+  const opts = a => a.map(x => { const o = Array.isArray(x) ? x : [x, x]; return '<option value="' + hlEsc(o[0]) + '">' + hlEsc(o[1]) + '</option>'; }).join('');
+  const box = (id, label, ctl, help) => '<div id="' + id + 'W"><label style="' + L + '" for="' + id + '">' + hlEsc(label) + '</label>' + ctl + (help ? '<div style="font-size:12px; line-height:1.5; margin-top:4px; ' + S + '">' + hlEsc(help) + '</div>' : '') + '</div>';
+  const inp = (id, ph, max, type) => '<input id="' + id + '" type="' + (type || 'text') + '" maxlength="' + (max || 200) + '" placeholder="' + hlEsc(ph || '') + '" style="' + F + '">';
+  const sel = (id, a) => '<select id="' + id + '" style="' + F + '">' + opts(a) + '</select>';
+  let ex0 = get('Group') || get('Post') || get('Exam'); if(/^all$/i.test(ex0)) ex0 = ALLX;
+  const exKnown = HL_ADD_EXAMS_.concat([ALLX]).indexOf(ex0) !== -1;
+  const shelves = row ? HL_ADD_SHELVES_.filter(x => x[1] === 'Site Documents') : HL_ADD_SHELVES_, sh0 = get('Section'), shM = row ? shelves.find(x => x[2].toLowerCase() === sh0.toLowerCase()) : null;
+  const pp0 = /^both/i.test(get('Paper')) ? 'Both Papers' : get('Paper'), days0 = String(parseInt(get('AccessDays'), 10) || ''), dayO = [['', 'For life'], ['30', '30 days'], ['90', '3 months (90 days)'], ['180', '6 months (180 days)'], ['365', '1 year (365 days)']]; if(days0 && !dayO.some(o => o[0] === days0)) dayO.push([days0, days0 + ' days']);
+  const hasOld = !!(get('Price') || get('OfferPrice')), oldT = 'Rs ' + (get('Price') || '0') + (get('OfferPrice') ? ', discount Rs ' + get('OfferPrice') : '') + (get('OfferEnd') ? ' until ' + get('OfferEnd').slice(0, 10) : '');
   modal.innerHTML = '<div style="background:var(--panel-elevated); border-radius:14px; padding:14px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto;">'
-    + '<div style="font-size:15px; font-weight:800; ' + T + '">Add a document</div>'
-    + '<ol style="margin:6px 0 4px; padding-left:18px; font-size:12px; line-height:1.6; ' + S + '"><li>Choose the exam and the shelf.</li><li>Type the title and choose the file (it is kept in your Google Drive).</li><li>Choose Free or Premium. For Premium type the price: students see it only after they tap Premium.</li><li>Press Save. It shows in the app Library and on the website Library by itself.</li></ol>'
-    + '<label style="' + L + '" for="adCat">1. Category (exam)</label><select id="adCat" style="' + F + '">' + opts(HL_ADD_EXAMS_.concat(['All exams (general)'])) + '<option value="__new">+ Create a new category</option></select>'
-    + '<div id="adNewW" style="display:none;"><label style="' + L + '" for="adNew">New category name</label><input id="adNew" type="text" maxlength="60" placeholder="For example: Nursing Council Rules" style="' + F + '"></div>'
-    + '<label style="' + L + '" for="adShelf">2. Shelf</label><select id="adShelf" style="' + F + '">' + opts(HL_ADD_SHELVES_.map(x => x[0])) + '</select>'
-    + '<label style="' + L + '" for="adTitle">3. Title</label><input id="adTitle" type="text" maxlength="200" placeholder="For example: PHO Model Question Bank 2083" style="' + F + '">'
-    + '<div id="adSecW" style="display:none;"><label style="' + L + '" for="adSec">Section or topic (Second Paper notes only)</label><input id="adSec" type="text" maxlength="120" style="' + F + '"></div>'
-    + '<label style="' + L + '" for="adLink">File</label><input id="adLink" type="text" maxlength="1000" placeholder="Choose a file below, or paste a link that starts with https://" style="' + F + '">'
-    + '<div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" id="adPick" style="margin:0; padding:8px 12px;">Choose a file</button><span id="adUp" style="font-size:12px; ' + S + '">PDF, Word, Excel, PowerPoint or picture, up to 40 MB.</span><input type="file" id="adFile" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp"></div>'
-    + '<label style="' + L + '" for="adAcc">4. Free or Premium</label><select id="adAcc" style="' + F + '"><option>Free</option><option>Premium</option></select>'
-    + '<div id="adPriceW" style="display:none;"><label style="' + L + '" for="adPrice">Price (Rs)</label><input id="adPrice" type="text" inputmode="numeric" maxlength="6" placeholder="For example: 199" style="' + F + '"></div>'
-    + '<label style="' + L + '" for="adDl">Can students download it?</label><select id="adDl" style="' + F + '"><option>No</option><option>Yes</option></select>'
-    + '<label style="' + L + '" for="adNote">Short note (optional)</label><input id="adNote" type="text" maxlength="300" style="' + F + '">'
-    + '<div id="adMsg" style="margin-top:10px; font-size:12.5px; font-weight:700; min-height:16px;"></div>'
-    + '<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"><button type="button" id="adSave" style="margin:0; flex:1; min-width:140px;">Save to the Library</button><button type="button" id="adClose" style="margin:0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">Close</button></div></div>';
+    + '<div style="font-size:15px; font-weight:800; ' + T + '">' + (row ? 'Edit document' : 'Add a document') + '</div>'
+    + (row ? '' : '<ol style="margin:6px 0 4px; padding-left:18px; font-size:12px; line-height:1.6; ' + S + '"><li>Choose the exam and the shelf.</li><li>Type the title and choose the file (it is kept in your Google Drive).</li><li>Choose Free or Premium. For Premium, choose "Included in Premium" (nothing more to type) or "Paid separately" (type the price).</li><li>Press Save. It shows in the app Library and on the website Library by itself.</li></ol>')
+    + box('adCat', '1. Category (exam)', sel('adCat', (row && !exKnown ? [[KEEP, ex0 || 'Not chosen yet']] : []).concat(HL_ADD_EXAMS_, [ALLX, ['__new', '+ Create a new category']])))
+    + box('adNew', 'New category name', inp('adNew', 'For example: Nursing Council Rules', 60))
+    + box('adShelf', '2. Shelf', sel('adShelf', (row && !shM ? [[KEEP, sh0 || 'Not chosen yet']] : []).concat(shelves.map(x => x[0]))))
+    + box('adTitle', '3. Title', inp('adTitle', 'For example: PHO Model Question Bank 2083'))
+    + box('adSec', 'Section or topic (Second Paper notes only)', inp('adSec', '', 120))
+    + box('adLink', 'File link', inp('adLink', 'Choose a file below, or paste a link that starts with https://', 1000)
+      + '<div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" id="adPick" style="margin:0; padding:8px 12px;">Choose a file</button><span id="adUp" style="font-size:12px; ' + S + '">PDF, Word, Excel, PowerPoint or picture, up to 40 MB.</span><input type="file" id="adFile" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp"></div>')
+    + box('adPaper', 'Which paper is it for? Tick one or both', sel('adPaper', [['', 'No particular paper'], 'First Paper', 'Second Paper', ['Both Papers', 'Both Papers (First and Second)']].concat(pp0 && ['First Paper', 'Second Paper', 'Both Papers'].indexOf(pp0) < 0 ? [pp0] : [])))
+    + box('adAcc', '4. Free or Premium', sel('adAcc', ['Free', 'Premium']))
+    + box('adType', 'Is it included in Premium, or paid separately?', sel('adType', [['inc', 'Included in Premium'], ['sep', 'Paid separately (extra payment, even for Premium students)']]), 'Included in Premium: students with Premium open it. Paid separately: even Premium students pay for this one.')
+    + box('adPrice', 'Price (Rs). Required for a document that is paid separately', inp('adPrice', 'Price in Rs, for example 199', 12))
+    + box('adOffer', 'Discount price (Rs, optional)', inp('adOffer', 'Optional. Discount price, for example 150', 12))
+    + box('adOfferEnd', 'Discount ends on (optional)', inp('adOfferEnd', '', 10, 'date'))
+    + box('adDays', 'How long can a student use it after paying?', sel('adDays', dayO))
+    + box('adKeep', 'This document has a saved price: ' + oldT, sel('adKeep', [['keep', 'Keep it (students see this price on the card)'], ['clear', 'Remove the price (it is included in Premium)']]), 'A document that is included in Premium does not need its own price. If students must pay for it, choose "Paid separately" above.')
+    + box('adDl', 'Can students download it?', sel('adDl', ['No', 'Yes']))
+    + box('adNote', 'Short note (optional)', inp('adNote', 'One short line (optional)', 300))
+    + (row ? box('adVis', 'Show it to students?', sel('adVis', [['Yes', 'Yes, show it'], ['No', 'No, hide it']])) + '<details style="margin-top:12px;"><summary style="cursor:pointer; font-size:12.5px; font-weight:700; ' + T + '">More settings (date, order)</summary>' + box('adDate', 'Date (newest first in the Library)', inp('adDate', '', 10, 'date')) + box('adOrder', 'Order in the list (1 = first)', inp('adOrder', '1', 6)) + '</details>' : '')
+    + '<div id="adMsg" role="status" style="margin-top:10px; font-size:12.5px; font-weight:700; min-height:16px;"></div>'
+    + '<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"><button type="button" id="adSave" style="margin:0; flex:1; min-width:140px;">' + (row ? 'Save' : 'Save to the Library') + '</button><button type="button" id="adClose" style="margin:0; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">' + (row ? 'Cancel' : 'Close') + '</button></div></div>';
   document.body.appendChild(modal);
-  const $ = s => modal.querySelector(s), say = (t, bad) => { const m = $('#adMsg'); m.style.color = bad ? '#c53030' : '#0f766e'; m.textContent = t; };
-  $('#adClose').onclick = () => modal.remove();
+  const $ = q => modal.querySelector(q), show = (id, on) => { $('#' + id + 'W').style.display = on ? '' : 'none'; }, say = (t, bad) => { const m = $('#adMsg'); m.style.color = bad ? '#c53030' : '#0f766e'; m.textContent = t; if(bad) m.scrollIntoView({ block:'nearest' }); };
+  const secondShelf = () => { const x = shelves.find(y => y[0] === $('#adShelf').value); return !!x && x[1] !== 'Site Documents'; };
+  const sync = () => { const p = $('#adAcc').value === 'Premium' && !secondShelf(), sp = p && $('#adType').value === 'sep'; show('adNew', $('#adCat').value === '__new'); show('adSec', !row && $('#adShelf').value.indexOf('Second Paper: notes') === 0); show('adPaper', !secondShelf()); show('adType', p); ['adPrice', 'adOffer', 'adOfferEnd', 'adDays'].forEach(k => show(k, sp)); show('adKeep', !!row && p && !sp && hasOld); };
+  if(row){
+    const d10 = k => /^\d{4}-\d{2}-\d{2}/.test(get(k)) ? get(k).slice(0, 10) : '', prem = /^(premium|paid)$/i.test(get('Access'));
+    $('#adCat').value = exKnown ? ex0 : KEEP; $('#adShelf').value = shM ? shM[0] : KEEP; $('#adTitle').value = get('Title'); $('#adLink').value = get('Link'); $('#adPaper').value = pp0;
+    $('#adAcc').value = prem ? 'Premium' : 'Free'; $('#adType').value = prem && yes(get('Extra')) ? 'sep' : 'inc'; $('#adPrice').value = get('Price'); $('#adOffer').value = get('OfferPrice'); $('#adOfferEnd').value = d10('OfferEnd'); $('#adDays').value = days0;
+    $('#adDl').value = yes(get('Download')) ? 'Yes' : 'No'; $('#adNote').value = get('Note'); $('#adVis').value = /^(no|false|0|hide|hidden)$/i.test(get('Visible')) ? 'No' : 'Yes'; $('#adDate').value = d10('Date'); $('#adOrder').value = get('Order');
+  }
+  hlPaperTicks_($('#adPaper'));
+  sync(); ['#adCat', '#adShelf', '#adAcc', '#adType'].forEach(q => $(q).addEventListener('change', sync));
+  let savedAny = false;
+  $('#adClose').onclick = () => { modal.remove(); if(savedAny && ed && ed.done) ed.done('Added.'); };
   hlCmPost_({ action: 'adminContentRead', tab: 'App Settings', post: '' }).then(d => {
-    if(!d || !d.ok) return; const row = (d.rows || []).find(r => r.values && r.values.Key === 'library_categories'); if(!row) return;
-    String(row.values.Value || '').split(',').map(x => x.trim()).filter(x => x && HL_ADD_EXAMS_.indexOf(x) < 0).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('#adCat').insertBefore(o, $('#adCat').lastChild); });
+    if(!d || !d.ok) return; const rw = (d.rows || []).find(r => r.values && r.values.Key === 'library_categories'); if(!rw) return;
+    String(rw.values.Value || '').split(',').map(x => x.trim()).filter(x => x && x !== ex0 && HL_ADD_EXAMS_.indexOf(x) < 0).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('#adCat').insertBefore(o, $('#adCat').lastChild); });
   }).catch(() => {});
-  $('#adCat').onchange = () => { $('#adNewW').style.display = $('#adCat').value === '__new' ? '' : 'none'; };
-  $('#adShelf').onchange = () => { $('#adSecW').style.display = $('#adShelf').value.indexOf('Second Paper: notes') === 0 ? '' : 'none'; };
-  $('#adAcc').onchange = () => { $('#adPriceW').style.display = $('#adAcc').value === 'Premium' ? '' : 'none'; };
   $('#adPick').onclick = () => $('#adFile').click();
   $('#adFile').onchange = async () => {
     const f = $('#adFile').files && $('#adFile').files[0]; if(!f) return;
-    $('#adUp').textContent = 'Uploading ' + f.name + '...'; $('#adPick').disabled = true;
-    try{ const url = await hlUploadFile_(f, 'Site Documents', (t) => { $('#adUp').textContent = t; }); $('#adLink').value = url; $('#adUp').textContent = 'Uploaded: ' + f.name; if(!$('#adTitle').value.trim()) $('#adTitle').value = f.name.replace(/\.[A-Za-z0-9]+$/, '').replace(/[_-]+/g, ' ').slice(0, 200); }
+    $('#adUp').textContent = 'Uploading ' + f.name + '...'; $('#adPick').disabled = true; $('#adSave').disabled = true;
+    try{ const url = await hlUploadFile_(f, 'Site Documents', (t) => { $('#adUp').textContent = t; }); $('#adLink').value = url; $('#adUp').textContent = 'Uploaded: ' + f.name + '. Now press Save.'; if(!$('#adTitle').value.trim()) $('#adTitle').value = f.name.replace(/\.[A-Za-z0-9]+$/, '').replace(/[_-]+/g, ' ').slice(0, 200); }
     catch(e){ $('#adUp').textContent = ''; say(hlPicErr_(e) || String(e && e.message || 'Could not upload.').slice(0, 200), true); }
-    $('#adPick').disabled = false; $('#adFile').value = '';
+    $('#adPick').disabled = false; $('#adSave').disabled = false; $('#adFile').value = '';
   };
   $('#adSave').onclick = async () => {
     const isNew = $('#adCat').value === '__new', exam = isNew ? $('#adNew').value.trim().replace(/[,;]/g, ' ') : $('#adCat').value;
-    const shelf = HL_ADD_SHELVES_.find(x => x[0] === $('#adShelf').value), title = $('#adTitle').value.trim(), link = $('#adLink').value.trim(), prem = $('#adAcc').value === 'Premium', price = $('#adPrice').value.trim();
+    const shelf = shelves.find(x => x[0] === $('#adShelf').value), title = $('#adTitle').value.trim(), link = $('#adLink').value.trim(), prem = $('#adAcc').value === 'Premium' && !secondShelf(), sep = prem && $('#adType').value === 'sep', price = $('#adPrice').value.trim(), offer = $('#adOffer').value.trim();
     if(isNew && exam.length < 3){ say('Please type the name of the new category (at least 3 letters).', true); return; }
-    if(!title || !/^https:\/\//.test(link)){ say('Please type a title and choose a file (or paste a link that starts with https://).', true); return; }
-    if(prem && !/^\d{1,6}$/.test(price)){ say('For Premium, type the price as a number, for example 199.', true); return; }
+    if(!title || !/^https?:\/\//.test(link)){ say('Please type a title and choose a file (or paste a link that starts with https://).', true); return; }
+    if(sep && !(/^\d{1,6}(\.\d+)?$/.test(price) && parseFloat(price) > 0)){ say('For a document that is paid separately, type the price as a number, for example 199.', true); return; }
+    if(sep && offer && (!/^\d{1,6}(\.\d+)?$/.test(offer) || parseFloat(offer) >= parseFloat(price))){ say('The discount price must be a number smaller than the price.', true); return; }
     $('#adSave').disabled = true; say('Saving...', false);
+    const money = { Access: $('#adAcc').value, Extra: sep ? 'Yes' : 'No', Download: $('#adDl').value }, blank = { Price: '', OfferPrice: '', OfferEnd: '', AccessDays: '' };
+    if(sep) Object.assign(money, { Price: price, OfferPrice: offer, OfferEnd: offer ? $('#adOfferEnd').value : '', AccessDays: $('#adDays').value });
+    else if(!row || !prem || $('#adKeep').value === 'clear') Object.assign(money, blank);
+    const examV = exam === ALLX ? 'All' : (HL_ADD_EXAMS_.indexOf(exam) !== -1 ? exam : '');
     try{
-      const vals = { Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date().toISOString().slice(0, 10), Note: $('#adNote').value.trim(), Order: '1', Visible: 'Yes', Access: prem ? 'Premium' : 'Free', Price: prem ? price : '', Download: $('#adDl').value, Exam: (HL_ADD_EXAMS_.indexOf(exam) !== -1 ? exam : ''), Post: exam, Topic: $('#adSec').value.trim() };
+      if(row){
+        const vals = Object.assign({ Title: title, Link: link, Paper: $('#adPaper').value, Note: $('#adNote').value.trim(), Visible: $('#adVis').value, Date: $('#adDate').value, Order: $('#adOrder').value.trim() }, money);
+        if(exam !== KEEP && exam !== ex0) Object.assign(vals, { Group: exam, Post: exam, Exam: examV });
+        if(shelf && shelf !== shM) Object.assign(vals, { Section: shelf[2], Subgroup: shelf[2] });
+        const values = {}; Object.keys(vals).forEach(k => { const h = H[k.toLowerCase()]; if(h !== undefined) values[h] = vals[k]; });
+        const r = await hlCmPost_({ action: 'adminContentSave', tab: 'Site Documents', post: '', row: row.row, original: row.values, values });
+        if(!r || !r.ok) throw new Error(hlCmErrorText_(r));
+        if(isNew) await hlAddCategoryName_(exam);
+        modal.remove(); if(ed.done) ed.done(r.changed && !r.changed.length ? 'Nothing changed.' : 'Saved.'); return;
+      }
+      const vals = Object.assign({ Title: title, Link: link, Section: shelf[2], Group: exam, Subgroup: shelf[2], Date: new Date(Date.now() + 20700000).toISOString().slice(0, 10), Note: $('#adNote').value.trim(), Order: '1', Visible: 'Yes', Paper: $('#adPaper').value || (shelf[0] === 'Past papers' ? 'First Paper' : ''), Exam: examV, Post: exam, Topic: $('#adSec').value.trim() }, money);
       if(shelf[1] !== 'Site Documents'){ vals.Section = $('#adSec').value.trim() || 'Second Paper'; vals.Group = ''; }
       const d = await hlCmPost_({ action: 'adminContentRead', tab: shelf[1], post: '' });
       if(!d || !d.ok) throw new Error(hlCmErrorText_(d));
@@ -37377,8 +37473,8 @@ function hlOpenAddDoc_(){
       const r = await hlCmPost_({ action: 'adminContentSave', tab: shelf[1], post: '', values });
       if(!r || !r.ok) throw new Error(hlCmErrorText_(r));
       if(isNew) await hlAddCategoryName_(exam);
-      say('Saved. It shows in the Library within a few minutes.', false);
-      ['#adTitle', '#adLink', '#adNote', '#adPrice', '#adSec'].forEach(s => { $(s).value = ''; }); $('#adUp').textContent = 'PDF, Word, Excel, PowerPoint or picture, up to 40 MB.';
+      savedAny = true; say('Saved. It shows in the Library within a few minutes.', false);
+      ['#adTitle', '#adLink', '#adNote', '#adPrice', '#adOffer', '#adOfferEnd', '#adSec'].forEach(q => { $(q).value = ''; }); $('#adUp').textContent = 'PDF, Word, Excel, PowerPoint or picture, up to 40 MB.';
     }catch(e){ say(String(e && e.message || 'Could not save. Please try again.').slice(0, 200), true); }
     $('#adSave').disabled = false;
   };
@@ -40356,6 +40452,26 @@ if ('serviceWorker' in navigator) {
     if(go) go();
     return r;
   };
+})();
+</script>
+<script>
+/* v829: everything on Home that depends on the exam (daily question, exam countdown) follows the exam of the student who is signed in now.
+   It is checked when Home opens and every 2 seconds while Home is showing (a quick look at saved data: no internet used). */
+(function(){
+  let slides = null;
+  const chk = () => {
+    try{
+      if(!homeScreen.classList.contains('active') || document.visibilityState !== 'visible') return;
+      const now = hlQotdPost_(), who = (window.currentUser && window.currentUser.uid) || '';
+      if(window.HL_QOTD_FOR_ && window.HL_QOTD_FOR_ !== now) loadQuestionOfDay();
+      const k = who + '|' + (getSelectedPosts()[0] || '');
+      if(slides !== null && slides !== k){ computeUpcomingExams(); examSlideIndex = 0; paintExamSlide(); startExamSlideshow(); }
+      slides = k;
+    }catch(e){}
+  };
+  slides = (() => { try{ return '|' + (getSelectedPosts()[0] || ''); }catch(e){ return null; } })();
+  try{ new MutationObserver(chk).observe(homeScreen, { attributes:true, attributeFilter:['class'] }); }catch(e){}
+  setInterval(chk, 2000);
 })();
 </script>
 </body>
