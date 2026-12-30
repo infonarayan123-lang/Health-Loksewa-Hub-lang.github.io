@@ -2823,6 +2823,7 @@ button,input,select,textarea{font-family:var(--hl-font)}
 
   /* v778: Progress shows only progress; these five live in Practice (same buttons, no duplicates) */
   #progressScreen #goToBookmarks, #progressScreen #goToStudyGroups, #progressScreen #goToNotes, #progressScreen #goToReminder, #progressScreen #goToRevision{ display:none !important; }
+#offlinePackScreen #offBody{display:grid;gap:12px;margin-top:12px}.off-sub{display:block;margin:0;font-size:13px;line-height:1.5;color:var(--ink-soft)}#offlinePackScreen .off-card{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}#offlinePackScreen .off-big{font-size:18px;color:var(--ink)}#offlinePackScreen .off-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#offlinePackScreen .off-head,#offlinePackScreen .off-line{flex-wrap:nowrap;justify-content:space-between}#offlinePackScreen .off-t{flex:1;min-width:0;color:var(--ink);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}#offlinePackScreen .off-t b{display:block;font-weight:700}#offlinePackScreen .off-line{padding:8px 0;border-top:1px solid var(--line)}#offlinePackScreen .off-line .off-t{font-size:13.5px}#offlinePackScreen #offBody button{margin:0;min-height:42px}#offlinePackScreen .off-row button{width:auto;flex:none;padding:8px 16px;font-size:13.5px}#offlinePackScreen .off-row button:disabled{opacity:.6}#offlinePackScreen .off-row button[aria-pressed=true]{background:#0F766E;border-color:#0F766E;color:#fff}#offlinePackScreen .off-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}#offlinePackScreen .off-bar i{display:block;height:100%;background:#0F766E;border-radius:99px;transition:width .2s}#offlinePackScreen .off-note{margin:0;font-size:13.5px;font-weight:650;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}#offlinePackScreen .off-note[hidden]{display:none}#offlinePackScreen summary{min-height:42px;display:flex;align-items:center;cursor:pointer;font-size:13.5px;font-weight:650;color:var(--ink)}
 </style>
 <style id="spStyle">
 .sp-tabs{ display:flex; gap:8px; margin:6px 0 12px; }
@@ -8351,7 +8352,7 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
       <div class="section-title">Subject-wise MCQs — choose a subject</div>
       <div class="sp-sub" id="subjectPickSub"></div>
       <div id="subjectPickList"></div>
-      <button class="calc-btn" id="subjectPickOfflineBtn" style="margin-top:14px; width:100%; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">⬇ Save MCQs for offline</button>
+      <button class="calc-btn" id="subjectPickOfflineBtn" style="margin-top:14px; width:100%; background:var(--panel); color:var(--ink); border:1.5px solid var(--line);">Save for offline study</button>
       <button class="calc-btn" id="subjectPickAdminAdd" style="display:none; margin-top:14px; width:100%;">➕ Add questions to this exam (admin)</button>
     </div>
   </div>
@@ -8422,18 +8423,11 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
   </div>
 
   <div class="screen" id="offlinePackScreen">
-    <div class="back-link" data-back="subjectPick">← Back to Subjects</div>
+    <div class="back-link" id="offBack" role="button" tabindex="0">← Back</div>
     <div class="home-body">
-      <div class="section-title">Save MCQs for offline</div>
-      <div class="sp-sub"><span>Exam:</span> <b id="offPostName"></b></div>
-      <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px;">Download the Sets once while you have internet. Later, the Sets open with no internet. Your progress and answers are saved as usual. Only the Subject-wise MCQ Sets are saved. Every download counts in your hourly question limit (about 30 Sets in one hour), so a big exam may need two or three days.</p>
-      <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 10px;">A Past Question paper that you have already opened once is also kept, so you can open it again without internet.</p>
-      <div id="offSummary" style="font-size:12.5px; color:var(--ink); margin-bottom:10px;"></div>
-      <button class="calc-btn" id="offAllBtn" style="margin:0 0 10px; width:100%;">Download all subjects</button>
-      <button class="calc-btn" id="offStopBtn" style="display:none; margin:0 0 10px; width:100%; background:#c53030;">Stop</button>
-      <div id="offNote" style="font-size:12.5px; color:var(--ink); margin-bottom:10px; min-height:16px;"></div>
-      <div id="offList"></div>
-      <button class="calc-btn" id="offDelBtn" style="display:none; margin-top:10px; width:100%; background:var(--panel); color:#c53030; border:1.5px solid var(--line);">Remove downloads of this exam</button>
+      <div class="section-title">Save for offline study</div>
+      <p class="off-sub">Save while you have internet. Then read the notes and practise the questions here without internet. Everything stays inside this app; no file is given.</p>
+      <div id="offBody"></div>
     </div>
   </div>
 
@@ -9654,6 +9648,7 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
       const data = snap.data();
       if(onSeen) onSeen();   // the record exists and was read: this answer may be remembered
       if(window.hlExamSync_ && auth.currentUser && auth.currentUser.uid === user.uid) window.hlExamSync_(data, data.premium === true && window.hlPremRunning_(data.premiumExpiresAt));
+      if(window.hlKeepSoon_) window.hlKeepSoon_();   // v840: saved material follows Premium
 
       if(data.premium === true){
         const expiresAt = data.premiumExpiresAt;
@@ -10070,9 +10065,15 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
      this small module script imports it and exposes it as window.pdfjsLib for the main
      (non-module) app script to use, powering the PDF Annotation feature. -->
 <script type="module">
-  import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.min.mjs';
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
-  window.pdfjsLib = pdfjsLib;
+  // v840: the PDF engine is kept in this folder (hl-lib-pdf.js, hl-lib-pdf-worker.js); the internet copy is only the reserve
+  const CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/';
+  const load = async () => {
+    if(window.pdfjsLib) return; let m = null, own = false;
+    try{ m = await import('./hl-lib-pdf.js'); own = true; }catch(e){ try{ m = await import(CDN + 'pdf.min.mjs'); }catch(e2){ return; } }   // no internet: tried again when it is back
+    m.GlobalWorkerOptions.workerSrc = own ? new URL('hl-lib-pdf-worker.js', location.href).href : CDN + 'pdf.worker.min.mjs'; window.pdfjsLib = m;
+    if(own) fetch('hl-lib-pdf-worker.js', { method: 'HEAD' }).then(r => { if(r.status === 404) m.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.mjs'; }).catch(() => {});
+  };
+  load(); window.addEventListener('online', load); window.hlPdfLoad_ = load;
 </script>
 
 <!-- v749/v750: the 5 helper scripts (date converter 3.4.2, Tesseract 5.1.1, jsPDF 2.5.1, QRCode 1.0.0, Three.js r128) are now kept in this folder as hl-lib-*.js, so no outside website can change the code that runs inside the app. -->
@@ -21104,10 +21105,10 @@ async function hlSnBody_(n){
   try{
     const res = await postJsonWithTimeout({ action: 'studyNoteBody', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), id: String(n.Id) });
     d = await res.json();
-  }catch(err){ if(cached) return cached; const kp = n.Locked ? await hlKeepGet_('note', n.Id) : null; if(kp){ try{ return JSON.parse(new TextDecoder().decode(kp.bytes)); }catch(e2){} } alert('Could not open this note right now. Please check your internet and try again.'); return null; }
+  }catch(err){ if(cached) return cached; const kp = await hlKeepJson_('note', n.Id); if(kp) return kp; alert(await hlKeepLate_('note', n.Id) || 'Could not open this note right now. Please check your internet and try again.'); return null; }
   if(d && d.ok === true && typeof d.body === 'string'){
     const full = { title: String(d.title || n.Title), body: d.body, updated: String(d.updated || ''), source: String(d.source || ''), hasPdf: d.hasPdf === true };
-    if(n.Locked){ hlSn_.unlocked[n.Id] = full; if(hlKeepOn_()) hlKeepUntil_(true, false).then(u => hlKeepPut_('note', n.Id, full.title, true, false, new TextEncoder().encode(JSON.stringify(full)), u)).catch(() => {}); } else hlSnCachePut_(n.Id, full);
+    if(n.Locked){ hlSn_.unlocked[n.Id] = full; if(hlKeepOn_()) hlKeepPutJson_('note', n.Id, full.title, true, full, hlSpExamKeys_(n.Exam)).catch(() => {}); } else hlSnCachePut_(n.Id, full);
     return full;
   }
   if(d && d.error === 'limit'){
@@ -22901,61 +22902,104 @@ safeOn('pgShareWeekBtn', 'click', async (e) => {
 });
 
 // ---------- v670: Offline MCQ packs. The sets of one exam are downloaded once and kept on the phone (IndexedDB), so a Set opens with no internet. ----------
-let hlOffDbP_ = null;
-function hlOffDb_(){
-  if(hlOffDbP_) return hlOffDbP_;
-  hlOffDbP_ = new Promise((res, rej) => { if(!window.indexedDB){ rej(new Error('noidb')); return; } const r = indexedDB.open('hl_offline_sets', 1); r.onupgradeneeded = e => { const db = e.target.result; if(!db.objectStoreNames.contains('sets')) db.createObjectStore('sets'); }; r.onsuccess = e => res(e.target.result); r.onerror = () => rej(r.error); });
-  hlOffDbP_.catch(() => { hlOffDbP_ = null; }); return hlOffDbP_;
-}
+// ---------- v840: SAVE FOR OFFLINE STUDY. One place for everything of the student's exam: documents, study notes, Second Paper, question sets, past papers. All of it goes into the locked storage (see hlKeep...):
+// it opens only inside this app, only for this account, and closes by itself when Premium ends. The older question downloads (hl_offline_sets) were not locked; they are moved here once. ----------
 const hlOffKey_ = (post, subject, n) => post + '|' + subject + '|' + n;
-async function hlOffPut_(key, val){ const db = await hlOffDb_(); return new Promise((res, rej) => { const tx = db.transaction('sets', 'readwrite'); tx.objectStore('sets').put(val, key); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('quota')); }); }
-async function hlOffGetKey_(key){ try{ const db = await hlOffDb_(); return await new Promise((res, rej) => { const rq = db.transaction('sets', 'readonly').objectStore('sets').get(key); rq.onsuccess = () => res(rq.result && Array.isArray(rq.result.q) ? rq.result.q : null); rq.onerror = () => rej(rq.error); }); }catch(e){ return null; } }
-async function hlOffGet_(post, subject, n){ try{ const db = await hlOffDb_(); return await new Promise((res, rej) => { const rq = db.transaction('sets', 'readonly').objectStore('sets').get(hlOffKey_(post, subject, n)); rq.onsuccess = () => res(rq.result && Array.isArray(rq.result.q) ? rq.result.q : null); rq.onerror = () => rej(rq.error); }); }catch(e){ return null; } }
-async function hlOffAll_(){ try{ const db = await hlOffDb_(); return await new Promise((res, rej) => { const out = []; const rq = db.transaction('sets', 'readonly').objectStore('sets').openCursor(); rq.onsuccess = e => { const c = e.target.result; if(!c){ res(out); return; } out.push({ key: c.key, b: (c.value && c.value.b) || 0, t: (c.value && c.value.t) || 0 }); c.continue(); }; rq.onerror = () => rej(rq.error); }); }catch(e){ return []; } }
-async function hlOffDel_(keys){ try{ const db = await hlOffDb_(); await new Promise((res, rej) => { const tx = db.transaction('sets', 'readwrite'), st = tx.objectStore('sets'); keys.forEach(k => st.delete(k)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }catch(e){} }
-const hlOff_ = { post: '', rows: [], stop: false, busy: false };
-function hlOffMB_(b){ if(!b) return '0 KB'; return b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB'; }
-async function hlOffOpen_(){
-  hlOff_.post = currentMcqPost; showScreen(offlinePackScreen);
-  const p = MCQ_POSTS.find(x => x.key === currentMcqPost); document.getElementById('offPostName').textContent = p ? p.label : currentMcqPost;
-  document.getElementById('offNote').textContent = ''; document.getElementById('offList').innerHTML = '<div style="font-size:12.5px; color:var(--ink-soft);">Loading…</div>';
-  const list = await hlPostCounts_(hlOff_.post); if(hlOff_.post !== currentMcqPost) return;
-  if(!list){ document.getElementById('offList').innerHTML = '<div style="font-size:12.5px; color:#c53030;">The list could not be loaded. Please check your internet and open this screen again.</div>'; return; }
-  hlOff_.rows = list.filter(s => s && s.name && Number(s.count) > 0 && s.name !== 'All Subjects (Mixed)').map(s => ({ name: s.name, count: Number(s.count), sets: Math.max(1, Math.ceil(Number(s.count) / SET_SIZE)) }));
-  await hlOffPaint_();
+function hlOffPart_(key){ const p = key.indexOf('paper|') === 0, id = p ? key.slice(6) : key, a = id.split('|'); return { kind: p ? 'paper' : 'set', id, post: a[0], prem: p ? hlKeepPremEnd_([a[0]]) > 0 : (parseInt(a[a.length - 1], 10) || 1) > hlAccess_().freeSets, title: p ? a.slice(1).join('|') : a.slice(1, -1).join('|') + ' — Set ' + a[a.length - 1] }; }
+async function hlOffPut_(key, val){ if(!hlKeepCan_() || !hlKeepUid_()) return; const p = hlOffPart_(key); return hlKeepPutJson_(p.kind, p.id, p.title, p.prem, val.q, [p.post]); }
+async function hlOffGetKey_(key){ const p = hlOffPart_(key), q = await hlKeepJson_(p.kind, p.id); if(Array.isArray(q) && q.length) return q; return hlOffOld_(key); }
+async function hlOffGet_(post, subject, n){ return hlOffGetKey_(hlOffKey_(post, subject, n)); }
+function hlOffOldDb_(){ return new Promise(res => { try{ if(localStorage.getItem('hl_off_moved') === '1'){ res(null); return; } const r = indexedDB.open('hl_offline_sets', 1); r.onupgradeneeded = () => { if(!r.result.objectStoreNames.contains('sets')) r.result.createObjectStore('sets'); }; r.onsuccess = () => res(r.result); r.onerror = () => res(null); }catch(e){ res(null); } }); }
+async function hlOffOld_(key){ const p = hlOffPart_(key); if(p.prem && !hlKeepPremEnd_([p.post])) return null; const db = await hlOffOldDb_(); if(!db) return null; return new Promise(res => { try{ const q = db.transaction('sets', 'readonly').objectStore('sets').get(key); q.onsuccess = () => { db.close(); res(q.result && Array.isArray(q.result.q) ? q.result.q : null); }; q.onerror = () => { db.close(); res(null); }; }catch(e){ db.close(); res(null); } }); }
+async function hlOffMove_(){   // once, with internet: old downloads go into the locked storage (Premium ones only while Premium runs), then the old store is deleted
+  try{
+    if(localStorage.getItem('hl_off_moved') === '1' || !hlKeepCan_() || !hlKeepUid_()) return; const db = await hlOffOldDb_(); if(!db) return;
+    const keys = await new Promise((res, rej) => { const q = db.transaction('sets', 'readonly').objectStore('sets').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); });
+    for(const k of keys){ const p = hlOffPart_(String(k)); if(p.prem && !hlKeepPremEnd_([p.post])) continue; const v = await new Promise((res, rej) => { const q = db.transaction('sets', 'readonly').objectStore('sets').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); if(v && Array.isArray(v.q) && !(await hlKeepHas_(p.kind, p.id))) await hlOffPut_(String(k), v); }
+    db.close(); indexedDB.deleteDatabase('hl_offline_sets'); localStorage.setItem('hl_off_moved', '1');
+    const f = hlAccess_().freeSets; Object.keys(localStorage).forEach(k => { const m = /^hl_set_cache_.*_(\d+)$/.exec(k); if(m && +m[1] > f) localStorage.removeItem(k); });
+  }catch(e){}
 }
-async function hlOffPaint_(){
-  const all = await hlOffAll_(), pre = hlOff_.post + '|', mine = all.filter(a => a.key.indexOf(pre) === 0), saved = {}; let bytes = 0; mine.forEach(a => { const s = a.key.slice(pre.length, a.key.lastIndexOf('|')); saved[s] = (saved[s] || 0) + 1; bytes += a.b; });
-  const tot = hlOff_.rows.reduce((a, r) => a + r.sets, 0), got = hlOff_.rows.reduce((a, r) => a + Math.min(r.sets, saved[r.name] || 0), 0);
-  document.getElementById('offSummary').innerHTML = '<span>Saved on this phone:</span> <b>' + got + '</b> <span>of</span> <b>' + tot + '</b> <span>sets</span> · <b>' + hlOffMB_(bytes) + '</b>';
-  document.getElementById('offList').innerHTML = hlOff_.rows.map((r, i) => { const s = Math.min(r.sets, saved[r.name] || 0), full = s >= r.sets;
-    return '<div style="display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:8px; background:var(--panel); border:1.5px solid var(--line); border-radius:12px;"><div style="flex:1; min-width:0;"><div style="font-size:13.5px; font-weight:700; color:var(--ink);">' + hlEsc(r.name) + '</div><div style="font-size:12px; color:var(--ink-soft);"><span>' + s + '</span> <span>of</span> <span>' + r.sets + '</span> <span>sets saved</span>' + (full ? ' <span>✓</span>' : '') + '</div></div><button type="button" class="calc-btn" data-offdl="' + i + '" style="margin:0; width:auto; padding:8px 12px; font-size:12px;' + (full ? ' background:var(--panel); color:var(--ink); border:1.5px solid var(--line);' : '') + '">' + (full ? 'Update' : 'Download') + '</button></div>'; }).join('') || '<div style="font-size:12.5px; color:var(--ink-soft);">No questions are ready for this exam yet.</div>';
-  document.querySelectorAll('[data-offdl]').forEach(b => b.onclick = () => hlOffRun_([hlOff_.rows[+b.dataset.offdl]]));
-  document.getElementById('offAllBtn').style.display = hlOff_.rows.length ? 'block' : 'none'; document.getElementById('offDelBtn').style.display = mine.length ? 'block' : 'none';
-}
-async function hlOffRun_(rows){
-  if(hlOff_.busy) return; if(!navigator.onLine){ document.getElementById('offNote').textContent = 'You are offline. Connect to the internet to download.'; return; }
-  hlOff_.busy = true; hlOff_.stop = false; const note = document.getElementById('offNote'), stopB = document.getElementById('offStopBtn'); stopB.style.display = 'block'; document.querySelectorAll('[data-offdl],#offAllBtn,#offDelBtn').forEach(b => b.disabled = true);
-  const total = rows.reduce((a, r) => a + r.sets, 0); let done = 0, fail = '';
-  outer: for(const r of rows){
-    for(let n = 1; n <= r.sets; n++){
-      if(hlOff_.stop) break outer; note.textContent = r.name + ' — ' + n + ' / ' + r.sets + '  (' + (done + 1) + ' / ' + total + ')';
-      let pool = null;
-      for(let t = 0; t < 2 && !pool; t++){ try{ const res = await fetchWithTimeout(`${SHEET_API_URL}?action=setQuestions&subject=${encodeURIComponent(r.name)}&setNumber=${n}&setSize=${SET_SIZE}&post=${hlOff_.post}&use=offline`), j = await res.json(); if(Array.isArray(j) && j.length) pool = j; else break; }catch(e){ if(e && e.hlRefusal){ fail = 'limit'; break; } await new Promise(q => setTimeout(q, 800)); } }
-      if(fail === 'limit') break outer;
-      if(!pool){ if(n > Math.ceil(r.count / SET_SIZE)) break; fail = 'net'; break outer; }
-      try{ await hlOffPut_(hlOffKey_(hlOff_.post, r.name, n), { t: Date.now(), b: JSON.stringify(pool).length, q: pool }); }catch(e){ fail = 'space'; break outer; }
-      done++; await new Promise(q => setTimeout(q, 150));
-    }
+const hlOff_ = { post: '', groups: [], stop: false, busy: false, back: null, open: false, run: 0 };
+function hlOffPost_(){ const p = hlPaidExams_(), s = getSelectedPosts()[0] || currentMcqPost || 'pho'; return p && p[0] !== '*' && !p.includes(s) ? p[0] : s; }
+function hlOffCentre_(post){ const cur = document.querySelector('.screen.active'); hlOff_.back = cur && cur !== offlinePackScreen ? cur : hlOff_.back || homeScreen; hlOff_.post = post || hlOffPost_(); if(!hlOff_.busy) hlOff_.note = ''; showScreen(offlinePackScreen); hlOffLoad_(); }
+function hlOffOpen_(){ hlOffCentre_(currentMcqPost); }
+async function hlOffGroups_(post){   // everything of this exam that this student may save now
+  const get = u => fetchWithTimeout(SHEET_API_URL + u).then(r => r.json()).catch(() => null), ls = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }, put = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+  let st = { source: 'none' }; try{ st = await window.getAccessStatus(); }catch(e){} const paid = hlKeepPremEnd_([post]) > 0 || !!st.offer, sets = paid || st.source === 'trial', keep = hlKeepOn_(), map = { ha_license: 'hal', bph_license: 'bph' }, lk = map[post] || post;
+  const [sd, sn, sp, cnt, pq] = await Promise.all([keep && get('?action=siteDocuments'), keep && get('?action=studyNotes'), keep && get('?action=secondPaper'), sets && hlPostCounts_(post), paid && get('?action=subjects&list=pastquestions&post=' + encodeURIComponent(post))]);
+  if(sd && Array.isArray(sd.docs)){ HL_LIB_.docs = hlLibClean_(sd.docs); put('hl_cache_sitedocs', sd.docs.slice(0, 300)); } if(sn && Array.isArray(sn.notes)){ hlSn_.data = hlSnNorm_(sn); put('hl_cache_studynotes', sn); } if(sp && Array.isArray(sp.syllabus)){ hlSp_.data = hlSpNorm_(sp); put('hl_cache_secondpaper', sp); }
+  const docs = HL_LIB_.docs || hlLibClean_(ls('hl_cache_sitedocs')), notes = (hlSn_.data || hlSnNorm_(ls('hl_cache_studynotes') || {})).notes || [], S = hlSp_.data || hlSpNorm_(ls('hl_cache_secondpaper') || {}), all = { sd, sn, sp, cnt, pq }, G = [];
+  const forMe = cell => { const k = hlSpExamKeys_(cell); return !k.length || k.includes('*') || k.includes(post); }, okDoc = d => { const c = hlLibCats_(d).filter(k => HL_LIB_EXAMS_.some(x => x[0] === k)); return !c.length || c.includes(lk); };
+  if(keep){
+    const D = docs.filter(d => d.fid && !d.extra && okDoc(d)), ex = [post];
+    G.push({ k: 'docs', name: 'Documents', more: paid ? 0 : D.filter(d => d.premium).length, items: D.filter(d => paid || !d.premium).map(d => ({ kind: 'siteDoc', id: d.fid, title: d.title, save: async () => { const b = await hlRdrBytesNet_('siteDoc', { Id: d.fid, Access: d.premium ? 'Premium' : 'Free' }); if(b[0] !== 37 || b[1] !== 80) throw new Error('kind'); await hlKeepSave_('siteDoc', d.fid, d.title, d.premium, false, b, ex); } })) });
+    const N = notes.filter(n => forMe(n.Exam)); G.push({ k: 'notes', name: 'Study notes', more: paid ? 0 : N.filter(n => n.Locked).length, items: N.filter(n => paid || !n.Locked).map(n => ({ kind: 'note', id: n.Id, title: n.Title, save: async () => { const d = await hlOffPost1_({ action: 'studyNoteBody', id: String(n.Id) }); await hlKeepPutJson_('note', n.Id, d.title || n.Title, n.Locked, { title: String(d.title || n.Title), body: String(d.body || ''), updated: String(d.updated || ''), source: String(d.source || ''), hasPdf: d.hasPdf === true }, ex); } })) });
+    const P = []; let pm = 0;
+    ['pdfs', 'sectionNotes', 'solutions', 'notes', 'questions'].forEach(kind => (S[kind] || []).filter(hlSpVisible_).forEach(r => {
+      const lock = hlSpLocked_(r), pdf = /^(pdfs|sectionNotes|solutions)$/.test(kind); if(!r.Id || !(lock || (pdf && /drive\.google\.com/i.test(String(r.Link || ''))))) return; if(lock && !paid){ pm++; return; }
+      P.push({ kind: pdf ? kind : 'spf', id: pdf ? r.Id : kind + ':' + r.Id, title: r.Title || r.Topic || 'Second Paper', save: async () => {
+        let link = r.Link; if(lock){ const f = await hlSpFields_(kind, r); await hlKeepPutJson_('spf', kind + ':' + r.Id, r.Title || r.Topic, true, f, ex); link = f.Link; }
+        if(pdf && /drive\.google\.com/i.test(String(link || ''))) await hlKeepSave_(kind, r.Id, r.Title || r.Topic, lock, false, await hlRdrBytesNet_(kind, { Id: r.Id, Access: lock ? 'Premium' : 'Free' }), ex);
+      } });
+    })); G.push({ k: 'second', name: 'Second Paper', more: pm, items: P });
   }
-  hlOff_.busy = false; stopB.style.display = 'none'; document.querySelectorAll('[data-offdl],#offAllBtn,#offDelBtn').forEach(b => b.disabled = false);
-  note.textContent = fail === 'space' ? 'The phone has no more free space. ' + done + ' sets were saved. Remove some downloads or free some space.' : fail === 'limit' ? 'You have loaded many questions in a short time, so the app must rest. ' + done + ' sets were saved. Please tap Download again after about an hour.' : fail === 'net' ? 'The internet stopped. ' + done + ' sets were saved. Tap Download again to continue.' : hlOff_.stop ? 'Stopped. ' + done + ' sets were saved.' : 'Done. ' + done + ' sets are saved on your phone.';
-  await hlOffPaint_();
+  const T = [], subs = []; if(sets && Array.isArray(cnt)) cnt.filter(s => s && s.name && Number(s.count) > 0 && s.name !== 'All Subjects (Mixed)').forEach(s => { const n = Math.max(1, Math.ceil(Number(s.count) / SET_SIZE)), its = []; for(let i = 1; i <= n; i++) its.push({ kind: 'set', id: hlOffKey_(post, s.name, i), title: s.name + ', Set ' + i, save: () => hlOffSet_(post, s.name, i) }); subs.push({ name: s.name, items: its }); T.push(...its); });
+  G.push({ k: 'sets', name: 'Question sets', items: T, subs, more: sets ? 0 : 1 });
+  const names = paid ? (Array.isArray(pq) ? pq.map(r => r && r.name).filter(Boolean) : PAST_QUESTIONS_BY_POST[post] || []) : []; if(Array.isArray(pq) && names.length) put('hl_cache_pastquestions_' + post, names);
+  G.push({ k: 'papers', name: 'Past question papers', more: paid ? 0 : 1, items: names.map(nm => ({ kind: 'paper', id: post + '|' + nm, title: nm, save: async () => { const q = await hlOffPost1_({ action: 'pastQuestionPaper', paperName: nm, post }); if(!Array.isArray(q) || !q.length) throw new Error('empty'); await hlOffPut_('paper|' + post + '|' + nm, { q }); } })) });
+  return { groups: G, paid, sets, net: Object.keys(all).some(k => all[k]) };
 }
-safeOn('offAllBtn', 'click', () => hlOffRun_(hlOff_.rows));
-safeOn('offStopBtn', 'click', () => { hlOff_.stop = true; });
-safeOn('offDelBtn', 'click', async () => { if(hlOff_.busy) return; if(!confirm('Remove the downloaded MCQs of this exam from your phone? You can download them again later.')) return; const pre = hlOff_.post + '|', all = await hlOffAll_(); await hlOffDel_(all.filter(a => a.key.indexOf(pre) === 0).map(a => a.key)); document.getElementById('offNote').textContent = 'Removed.'; hlOffPaint_(); });
+async function hlOffPost1_(b){ const d = await hlRdrPost_(Object.assign({ idToken: window.getAiAuthToken ? await window.getAiAuthToken().catch(() => '') : '' }, b)); if(!d) throw new Error('net'); if(!Array.isArray(d) && d.ok !== true) throw new Error(d.error === 'rateLimited' ? 'rate' : d.error || 'fail'); return d; }
+async function hlSpFields_(kind, r){ const d = await hlOffPost1_({ action: 'secondPaperUnlock', kind, id: String(r.Id || '') }), f = {}; Object.keys(d.fields || {}).forEach(k => { f[k] = String(d.fields[k] == null ? '' : d.fields[k]); }); return f; }
+async function hlOffSet_(post, name, n){
+  for(let t = 0; ; t++){
+    try{ const res = await fetchWithTimeout(`${SHEET_API_URL}?action=setQuestions&subject=${encodeURIComponent(name)}&setNumber=${n}&setSize=${SET_SIZE}&post=${post}&use=offline`), j = await res.json(); if(!Array.isArray(j) || !j.length) throw new Error('empty'); return await hlOffPut_(hlOffKey_(post, name, n), { q: j }); }
+    catch(e){ if(e && e.hlRefusal) throw new Error('rate'); if(e && ['empty', 'space'].includes(e.message)) throw e; if(t) throw new Error('net'); await new Promise(q => setTimeout(q, 800)); }
+  }
+}
+async function hlOffLoad_(){
+  const run = ++hlOff_.run, box = document.getElementById('offBody'); hlOff_.groups = []; hlOff_.info = null; box.textContent = ''; const p = document.createElement('p'); p.className = 'off-sub'; p.textContent = 'Loading…'; box.appendChild(p);
+  const g = await hlOffGroups_(hlOff_.post); if(run !== hlOff_.run) return; hlOff_.groups = g.groups; hlOff_.info = g; hlOffPaint_();
+}
+async function hlOffPaint_(note){
+  const box = document.getElementById('offBody'), I = hlOff_.info; if(!box || !I) return; const all = await hlKeepAll_(), now = Date.now(), has = {}, size = {}; let bytes = 0; all.forEach(r => { bytes += r.size || 0; if(r.until > now){ has[r.kind + ':' + r.id] = r; } });
+  const el = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }, btn = (c, x, f) => { const b = el('button', c, x); b.type = 'button'; b.addEventListener('click', f); return b; }, day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const miss = its => its.filter(i => !has[i.kind + ':' + i.id]), full = hlOff_.groups.flatMap(g => g.items), left = miss(full), busy = hlOff_.busy; box.textContent = '';
+  const ex = hlPaidExams_(); if(ex && ex[0] !== '*' && ex.length > 1){ const r = el('div', 'off-row'); ex.forEach(k => { const b = btn('btn-secondary', hlExamLabel_(k), () => { if(!hlOff_.busy) hlOffCentre_(k); }); b.setAttribute('aria-pressed', k === hlOff_.post ? 'true' : 'false'); r.appendChild(b); }); box.appendChild(r); }
+  else box.appendChild(el('p', 'off-sub', 'Exam: ' + hlExamLabel_(hlOff_.post)));
+  const c = el('div', 'off-card'); c.appendChild(el('b', 'off-big', full.length ? (full.length - left.length) + ' of ' + full.length + ' saved' : 'Nothing to save yet')); c.appendChild(el('span', 'off-sub', 'Space used on this phone: ' + hlOffMB_(bytes)));
+  if(I.paid){ const e = hlKeepPremEnd_([hlOff_.post]); if(e && isFinite(e)) c.appendChild(el('span', 'off-sub', 'Your Premium runs until ' + day(e) + '. Then the saved Premium material closes by itself. If you renew, it opens again.')); c.appendChild(el('span', 'off-sub', 'Connect to the internet at least ' + hlKeepDaysText_() + '. If you do not, the saved Premium material closes until you connect.')); }
+  { const u = all.filter(r => r.premium && r.until > now).map(r => r.until); if(u.length) c.appendChild(el('b', 'off-t', 'Opens without internet until ' + day(Math.min(...u)))); }
+  if(full.length){ const pr = el('div', 'off-bar'), i = el('i'); i.style.width = Math.round((full.length - left.length) * 100 / full.length) + '%'; pr.appendChild(i); c.appendChild(pr); }
+  const nt = el('p', 'off-note', note || hlOff_.note || ''); nt.id = 'offNote'; nt.setAttribute('role', 'status'); nt.hidden = !nt.textContent; c.appendChild(nt);
+  if(busy) c.appendChild(btn('btn-secondary', 'Stop', () => { hlOff_.stop = true; hlOffSay_('Stopping…'); })); else if(left.length) c.appendChild(btn('calc-btn', left.length === full.length ? 'Save everything (' + left.length + ')' : 'Save the rest (' + left.length + ')', () => hlOffRun_(left)));
+  box.appendChild(c); if(!I.net) box.appendChild(el('p', 'off-sub', 'You are not connected now. What you saved still opens.'));
+  hlOff_.groups.forEach(g => {
+    if(!g.items.length && !g.more) return; const w = el('div', 'off-card'), r = el('div', 'off-row off-head'), t = el('div', 'off-t'), m = miss(g.items), sz = g.items.reduce((a, i) => a + ((has[i.kind + ':' + i.id] || {}).size || 0), 0);
+    t.appendChild(el('b', null, g.name)); t.appendChild(el('span', 'off-sub', g.items.length ? (g.items.length - m.length) + ' of ' + g.items.length + ' saved' + (sz ? ', ' + hlOffMB_(sz) : '') : 'Opens with Premium.')); r.appendChild(t);
+    if(g.items.length){ const b = btn('btn-secondary', m.length ? 'Save' : 'Saved', () => hlOffRun_(m)); b.disabled = busy || !m.length; b.setAttribute('aria-label', (m.length ? 'Save ' : 'Saved: ') + g.name); r.appendChild(b); } w.appendChild(r);
+    if(g.items.length && g.more) w.appendChild(el('span', 'off-sub', g.more + ' more with Premium.'));
+    if(g.subs && g.subs.length > 1){ const d = el('details'); d.open = hlOff_.open; d.addEventListener('toggle', () => { hlOff_.open = d.open; }); d.appendChild(el('summary', null, 'Choose one subject')); g.subs.forEach(s => { const q = miss(s.items), l = el('div', 'off-row off-line'), z = el('div', 'off-t'); z.appendChild(el('span', null, s.name)); z.appendChild(el('span', 'off-sub', (s.items.length - q.length) + ' of ' + s.items.length + ' sets')); l.appendChild(z); const b = btn('btn-secondary', q.length ? 'Save' : 'Saved', () => hlOffRun_(q)); b.disabled = busy || !q.length; b.setAttribute('aria-label', (q.length ? 'Save ' : 'Saved: ') + s.name); l.appendChild(b); d.appendChild(l); }); w.appendChild(d); }
+    box.appendChild(w);
+  });
+  if(!I.paid && !hlPayStore_()) box.appendChild(btn('btn-secondary', 'See what Premium gives', () => hlOpenBuy_({})));
+  if(all.length && !busy) box.appendChild(btn('btn-secondary off-del', 'Remove everything saved on this phone', async () => { if(!confirm('Remove all saved study material from this phone? You can save it again when you have internet.')) return; for(const r of await hlKeepAll_()) await hlKeepDel_(r.kind, r.id); hlOff_.note = 'Removed.'; hlOffPaint_(); hlKeepList_(); }));
+}
+function hlOffMB_(b){ return !b ? '0 KB' : hlKeepMB_(b); }
+function hlOffSay_(t){ hlOff_.note = t; const n = document.getElementById('offNote'); if(n){ n.textContent = t; n.hidden = !t; } }
+async function hlOffRun_(items){   // two at a time; the screen stays on; what is saved stays saved when it stops
+  if(hlOff_.busy || !items.length) return; if(navigator.onLine === false){ hlOffSay_('You are offline. Connect to the internet to save.'); return; }
+  hlOff_.busy = true; hlOff_.stop = false; hlOff_.note = 'Starting…'; let done = 0, skip = 0, next = 0, end = '', lock = null; try{ if(navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); }catch(e){} await hlOffPaint_();
+  const work = async () => { while(!hlOff_.stop && !end && next < items.length){ const it = items[next++]; hlOffSay_('Saving ' + Math.min(items.length, done + skip + 1) + ' of ' + items.length + ': ' + it.title);
+    try{ await it.save(); done++; }catch(e){ const m = String(e && e.message || ''); if(['full', 'space', 'busy', 'net', 'auth', 'rate'].includes(m)) end = end || m; else skip++; }
+    if((done + skip) % 8 === 0 && !end) await hlOffPaint_(); } };
+  await Promise.all([work(), work()]); hlOff_.busy = false; try{ if(lock) lock.release(); }catch(e){}
+  const W = { full: 'You already saved ' + HL_KEEP_MAX_ + ' documents. Remove some first.', space: 'The phone has no more free space. Free some space, then press Save again.', busy: 'Many documents were opened today. Please press Save again tomorrow.', net: 'The internet stopped. Press Save again to continue.', auth: 'Please sign in again, then press Save.', rate: 'You saved a lot in a short time, so the server needs a rest. Press Save again after one hour.' };
+  hlOff_.note = done + (done === 1 ? ' item' : ' items') + ' saved.' + (skip ? ' ' + skip + ' could not be saved.' : '') + (end ? ' ' + W[end] : hlOff_.stop ? ' Stopped.' : ''); hlOffPaint_(); hlKeepList_();
+}
 safeOn('subjectPickOfflineBtn', 'click', () => hlOffOpen_());
+safeOn('offBack', 'click', () => showScreen(hlOff_.back || homeScreen));
 
 // ---------- v669: Auto crop — finds the page in the photo, cuts away the table and straightens a slanted page ----------
 function hlScanFindPage_(img){
@@ -24909,6 +24953,7 @@ async function renderPremiumStatus(){
   const buyControls = ['pricingOfferBadge', 'pricingPlansWrap', 'esewaMethodCard', 'khaltiMethodCard'];
   if(isPaid){
     badge.innerHTML = `<div class="premium-active-badge">Premium Active — thank you for joining Health Loksewa!</div>`; { const p = hlPaidExams_(); if(p){ const l = document.createElement('p'); l.style.cssText = 'font-size:13px; line-height:1.6; margin:8px 2px 0; text-align:center; color:var(--ink);'; l.textContent = 'Your Premium is for: ' + p.map(hlExamLabel_).join(', '); badge.appendChild(l); } }
+    { const b = document.createElement('button'); b.type = 'button'; b.className = 'calc-btn'; b.style.cssText = 'width:100%;margin:12px 0 4px;'; b.textContent = 'Save for offline study'; b.addEventListener('click', () => hlOffCentre_()); badge.appendChild(b); }
     buyControls.forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; }); hlManualPay_();   // renew, or add another exam
   } else {
     buyControls.forEach(id => { const el = document.getElementById(id); if(el) el.style.display = ''; });
@@ -25058,7 +25103,7 @@ async function hlPayOpts_(x){
     api: async (b) => { const tok = window.getAiAuthToken ? await window.getAiAuthToken() : ''; const r = await postJsonWithTimeout(Object.assign({ idToken: tok }, b), 45000), d = await r.json(); if(b.action === 'payInfo' && d && (d.requests || []).some(q => q.status === 'approved')){ try{ if(window.hlInvalidateAccessStatus_) hlInvalidateAccessStatus_(); refreshPremiumStatus(); }catch(e){} } return d; },
     exams: (EXAM_TYPES || []).map(t => [t.key, t.label]), exam: getSelectedPosts()[0] || '', now: p ? p.map(hlExamLabel_) : [], feats: feats.length ? feats : null, how: { en: hlLines_(st.premium_howto), ne: hlLines_(st.premium_howto_ne) },
     contact: { wa: st.premium_whatsapp, vb: st.premium_viber, em: st.premium_email || hlSettingEmail_() }, ownerSetup: (() => { try{ return hlIsOwnerRaw_() && hlAdminModeOn_(); }catch(e){ return false; } })() ? () => hlOpenPayDesk_(true) : null, email: (window.currentUser && window.currentUser.email) || '', signedIn: true, dark: () => !document.body.classList.contains('light-mode'),
-    name: (window.currentUser && window.currentUser.displayName) || '',
+    name: (window.currentUser && window.currentUser.displayName) || '', offline: () => hlOffCentre_(),
     autoPay: async (way, i, p) => {   // the automatic eSewa / Khalti payment the app already has (only offered when the server says it is live)
       premiumBackTarget = homeScreen; showScreen(upgradeScreen); await ensurePricingPlansLoaded();
       const k = pricingPlansList.findIndex(x => Number(x.months) === p.months && Math.abs(Number(x.finalPrice) - p.price) <= 1); if(k < 0){ alert('The price has changed. Please open Premium again.'); return; }
@@ -30413,7 +30458,7 @@ async function startPastQuestionPaper(paperName){
       return;
     }
 
-    try{ hlOffPut_('paper|' + currentMcqPost + '|' + paperName, { t: Date.now(), b: JSON.stringify(pool).length, q: pool }); }catch(e){}
+    hlOffPut_('paper|' + currentMcqPost + '|' + paperName, { q: pool }).catch(() => {});
     quizQuestions = pool.map(q => ({ ...q, PastPaper: paperName }));
     currentIndex = 0;
     answers = new Array(quizQuestions.length).fill(null);
@@ -30433,6 +30478,7 @@ async function startPastQuestionPaper(paperName){
       quizQuestions = cp.map(q => ({ ...q, PastPaper: paperName })); currentIndex = 0; answers = new Array(quizQuestions.length).fill(null); secondsLeft = 75 * 60; currentMarksPerQuestion = 1;
       buildOmrStrip(); showScreen(quizScreen); startTimer(); renderQuestion(); return;
     }
+    if(navigator.onLine === false){ alert(await hlKeepLate_('paper', currentMcqPost + '|' + paperName) || 'No internet, and this paper is not saved on your phone. Connect to the internet, or save it first in "Save for offline study".'); return; }
     showDebugError('Could not load this paper.\n\nReal error: ' + friendlyFetchError(err));
   }
 }
@@ -30533,7 +30579,8 @@ function renderSetList(totalSets, exactCount, animate){
       const freeSets = hlAccess_().freeSets;
       if(setNum > freeSets){
         const isPremium = await refreshPremiumStatus();
-        if(!isPremium){
+        const late = !isPremium && navigator.onLine === false ? await hlKeepLate_('set', hlOffKey_(currentMcqPost, selectedSubject, setNum)) : ''; if(late){ alert(late); return; }
+        if(!isPremium && !(await hlKeepHas_('set', hlOffKey_(currentMcqPost, selectedSubject, setNum)))){   // v840: a saved set opens without internet until Premium ends
           if(await showPremiumLockModal(freeSets === 0 ? 'Sets are for Premium members. Upgrade to Premium to unlock every Set?' : (freeSets === 1 ? 'Set 1 of each subject is free. Upgrade to Premium to unlock every Set?' : 'Sets 1-' + freeSets + ' of each subject are free. Upgrade to Premium to unlock every Set?'))){
             premiumBackTarget = setSelectScreen;
             showScreen(upgradeScreen);
@@ -30721,7 +30768,7 @@ function generateCertificate(subject, totalSets){
 async function startSet(subject, setNumber, totalSets){
   const pracKey = subject + '#' + setNumber + '#' + (currentMcqPost || '');   // v732: practice allowance (same key shape as the server)
   try{
-    const pt = await hlPracTier_();
+    const pt = navigator.onLine === false && await hlKeepHas_('set', hlOffKey_(currentMcqPost, subject, setNumber)) ? 'owner' : await hlPracTier_();   // no internet and saved on the phone: opens
     if(pt !== 'owner'){ const pdn = hlPracDecide_('sets', pracKey, pt); if(!pdn.allowed){ await hlPracShowLimit_({ kind: 'sets', tier: pt, waitMs: pdn.waitMs, n: pdn.n, hours: pdn.hours }); return; } }
   }catch(e){}
   await showReadCarefullyReminder();
@@ -30748,7 +30795,7 @@ async function startSet(subject, setNumber, totalSets){
       return;
     }
 
-    try{ localStorage.setItem(cacheKey, JSON.stringify(pool)); }catch(e){}
+    if(setNumber <= hlAccess_().freeSets){ try{ localStorage.setItem(cacheKey, JSON.stringify(pool)); }catch(e){} } else hlOffPut_(hlOffKey_(currentMcqPost, subject, setNumber), { q: pool }).catch(() => {});   // v840: a Premium set is kept only in the locked storage
     try{ hlPracRecord_('sets', pracKey); }catch(e){}   // v732
     hideQuizLoading();
     pool = shuffle([...pool]); // vary display order each attempt
@@ -30757,13 +30804,14 @@ async function startSet(subject, setNumber, totalSets){
     if(err && err.hlPractice){ hideQuizLoading(); return; }   // v732: practice break: the message is already on screen; no saved copy is used to get around it
     // Network failed or we're offline — try the cached copy from a previous successful load
     let cachedPool = null;
-    try{ cachedPool = JSON.parse(localStorage.getItem(cacheKey) || 'null'); }catch(e){}
+    if(setNumber <= hlAccess_().freeSets){ try{ cachedPool = JSON.parse(localStorage.getItem(cacheKey) || 'null'); }catch(e){} }
     if(!cachedPool || !cachedPool.length){ try{ cachedPool = await hlOffGet_(currentMcqPost, subject, setNumber); }catch(e){} }
 
     hideQuizLoading();
     if(cachedPool && cachedPool.length > 0){
       alert((err && err.hlRefusal) ? 'Loading this Set from your last saved copy instead.' : 'You appear to be offline — loading this Set from your last saved copy instead.');
       launchQuiz(shuffle([...cachedPool]), subject, setNumber, totalSets);
+    } else if(navigator.onLine === false){ alert(await hlKeepLate_('set', hlOffKey_(currentMcqPost, subject, setNumber)) || 'No internet, and this set is not saved on your phone. Connect to the internet, or save it first in "Save for offline study".');
     } else {
       showDebugError('Could not load this set.\n\nReal error: ' + friendlyFetchError(err) + '\n\n(This Set hasn\'t been downloaded before, so it isn\'t available offline yet.)');
     }
@@ -33137,7 +33185,7 @@ async function hlSpUnlock_(kind, row, backScreen){   // -> the row with its prem
     try{
       const res = await postJsonWithTimeout({ action: 'secondPaperUnlock', idToken: (window.getAiAuthToken ? await window.getAiAuthToken() : ''), kind: kind, id: String(row.Id || '') });
       d = await res.json();
-    }catch(err){ alert('Could not open this right now. Please check your internet and try again.'); return null; }
+    }catch(err){ const sv = await hlKeepJson_('spf', kind + ':' + row.Id); if(sv) return Object.assign({}, row, sv); alert(await hlKeepLate_('spf', kind + ':' + row.Id) || 'Could not open this right now. Please check your internet and try again.'); return null; }
     if(d && d.ok === true && d.fields && typeof d.fields === 'object'){
       const f = {}; Object.keys(d.fields).forEach(k => { f[k] = String(d.fields[k] == null ? '' : d.fields[k]); });
       hlSp_.unlocked[key] = f;
@@ -33284,6 +33332,117 @@ function hlSpViewerUrl_(url){
 // ---------- v767: Second Paper PDF reader. Page arrows and page number, zoom + / -, light / soft / dark reading colours and full screen, drawn with the pdf.js the app already has.
 // The file's bytes come from the backend (action secondPaperPdf: login + the same Free / Premium check as secondPaperUnlock), in pieces, and are kept only in memory (the last 2 files). There is no download button.
 // When the reader cannot be used (old backend, PDF over 15 MB, link not on Google Drive, pdf.js missing) the old Google Drive viewer opens instead, exactly as before. ----
+/* Health Loksewa: a document that arrives in pieces (the same file in the app and on the website). The first answer has the start and the end of the PDF, so page 1 can be drawn;
+   the other pieces are asked for when a page needs them, plus a few pages ahead of the reader. Old server: the whole file, as before. */
+(function(w){
+  'use strict';
+  if(w.HLDocSrc) return;
+  var BL = 131072, MAXJ = 3;
+  function b64(t){ var s = atob(t), n = s.length, u = new Uint8Array(n); for(var i = 0; i < n; i++) u[i] = s.charCodeAt(i); return u; }
+  function err(c){ return new Error(c || 'fail'); }
+  /* o.first() -> the first answer (Promise of the server's JSON; null = no internet)   o.piece(body) -> one piece   o.hit = a first answer kept on this device */
+  function open(o){
+    var fromHit = !!o.hit;
+    return Promise.resolve(o.hit || o.first()).then(function(r){
+      if(!r) throw err('net');
+      if(r.ok !== true || typeof r.data !== 'string'){ var e = err(r.error); e.info = r.info; throw e; }
+      if(!r.tk) return { old: r };   /* a server without pieces */
+      return { src: make(o, r, fromHit), first: r };
+    });
+  }
+  function make(o, r, stale){
+    var size = r.size, mt = r.mt || 0, tk = r.tk, nb = Math.ceil(size / BL), have = new Uint8Array(nb), fly = new Uint8Array(nb), buf = new Uint8Array(size), left = nb;
+    var waits = [], jobs = 0, near = [0, 0], fails = 0, timer = 0, open_ = true, renew = null, dead = '';
+    var S = { size: size, buf: buf, onwait: null, onprog: null, onfull: null, bad: '' };
+    function put(from, u){   /* only whole blocks are marked as here */
+      buf.set(u, from); var a = Math.ceil(from / BL), z = from + u.length >= size ? nb : Math.floor((from + u.length) / BL);
+      for(var i = a; i < z; i++) if(!have[i]){ have[i] = 1; left--; }
+    }
+    function has(a, z){ for(var i = Math.floor(a / BL); i < Math.ceil(z / BL); i++) if(!have[i]) return false; return true; }
+    function settle(){
+      waits = waits.filter(function(x){ if(!has(x.a, x.z)) return true; x.ok(); return false; });
+      if(S.onprog) S.onprog(1 - left / nb);
+      if(!left && S.onfull){ var f = S.onfull; S.onfull = null; f(buf); }
+    }
+    function pick(){   /* the newest wish first (the page on the screen now), then the pages ahead, in order */
+      var i, x, st = -1, max = 0;
+      for(i = waits.length - 1; i >= 0 && st < 0; i--){ x = waits[i]; for(var b = Math.floor(x.a / BL); b < Math.ceil(x.z / BL); b++) if(!have[b] && !fly[b]){ st = b; max = Math.max(3, Math.min(8, Math.ceil(x.z / BL) - b)); break; } }
+      if(st < 0 && open_ && jobs < 2) for(i = near[0]; i < near[1]; i++) if(!have[i] && !fly[i]){ st = i; max = 4; break; }
+      if(st < 0) return null; var z = st; while(z < nb && z - st < max && !have[z] && !fly[z]) z++; return [st, z];
+    }
+    function pump(){
+      if(dead || timer || renew) return;
+      while(jobs < MAXJ){ var j = pick(); if(!j) return; run(j); }
+    }
+    function kill(code){ dead = S.bad = code; waits.forEach(function(x){ x.no(err(code)); }); waits = []; if(S.onwait) S.onwait(code); }
+    function again(j){ for(var i = j[0]; i < j[1]; i++) fly[i] = 0; }
+    function run(j){
+      jobs++; for(var i = j[0]; i < j[1]; i++) fly[i] = 1; var from = j[0] * BL, to = Math.min(size, j[1] * BL);
+      o.piece({ action: 'docPiece', tk: tk, from: from, to: to }).catch(function(){ return null; }).then(function(d){
+        jobs--; again(j); if(dead) return;
+        if(d && d.ok === true && typeof d.data === 'string'){ var u = b64(d.data); if(u.length === to - from){ fails = 0; if(S.onwait) S.onwait(''); put(from, u); settle(); pump(); return; } }
+        if(d && d.error === 'ticket'){ pass(); return; }
+        fails++; if(S.onwait) S.onwait('slow'); waits = waits.filter(function(x){ if(!x.once || fails < 3) return true; x.no(err('net')); return false; });
+        if(!timer && (open_ || waits.length)) timer = setTimeout(function(){ timer = 0; pump(); }, Math.min(15000, 1500 * fails));
+      });
+    }
+    function pass(){   /* the 30-minute pass is over: ask for a new one (the server checks Premium again) */
+      if(renew) return;
+      renew = Promise.resolve(o.first()).catch(function(){ return null; }).then(function(r){
+        renew = null; if(dead) return;
+        if(!r){ fails++; if(S.onwait) S.onwait('slow'); if(!timer) timer = setTimeout(function(){ timer = 0; pump(); }, Math.min(15000, 1500 * fails)); return; }
+        if(r.ok !== true || !r.tk){ kill(r.error || 'fail'); return; }
+        if(r.size !== size || (mt && r.mt && r.mt !== mt)){ kill('changed'); return; }
+        tk = r.tk; if(o.renewed) o.renewed(r); pump();
+      });
+    }
+    function need(a, z, once){ if(has(a, z)) return Promise.resolve(); if(dead) return Promise.reject(err(dead)); return new Promise(function(ok, no){ waits.push({ a: a, z: z, ok: ok, no: no, once: !!once }); pump(); }); }
+    put(0, b64(r.data)); if(r.tail) put(r.tailAt, b64(r.tail));   /* both start on a block edge */
+    S.need = need;
+    S.full = function(){ return !left; };
+    S.all = function(){ open_ = true; fails = 0; if(timer){ clearTimeout(timer); timer = 0; } return need(0, size, true).then(function(){ return buf; }); };
+    S.ahead = function(a, z){ near = [Math.max(0, Math.floor(a / BL)), Math.min(nb, Math.ceil(z / BL))]; pump(); };   /* the part of the file around the page being read */
+    S.wake = function(){ open_ = true; dead = dead === 'net' ? '' : dead; fails = 0; if(timer){ clearTimeout(timer); timer = 0; } pump(); };
+    S.sleep = function(){ open_ = false; near = [0, 0]; waits = waits.filter(function(x){ return x.once; }); S.onwait = null; };
+    /* what pdf.js needs to read a file that is not here completely */
+    S.task = function(lib){
+      var t = new lib.PDFDataRangeTransport(size, null), off = false; t.abort = function(){ off = true; };
+      t.requestDataRange = function(a, z){ S.need(a, z).then(function(){ if(!off) try{ t.onDataRange(a, buf.slice(a, z)); }catch(e){} }, function(){}); };
+      return lib.getDocument({ range: t, rangeChunkSize: 65536, disableAutoFetch: true, disableStream: true });
+    };
+    if(!left) setTimeout(settle, 0);
+    return S;
+  }
+  /* the point of the page under (cx, cy) stays under it when the pages change size */
+  function anchor(stage, els, p, cx, cy){
+    var s = stage.getBoundingClientRect(), x = s.left + cx, y = s.top + cy, i = p || 1;
+    while(i > 1 && els[i].getBoundingClientRect().top > y) i--; while(i < els.length - 1 && els[i].getBoundingClientRect().bottom < y) i++;
+    var r = els[i].getBoundingClientRect(); return { i: i, fx: (x - r.left) / Math.max(1, r.width), fy: (y - r.top) / Math.max(1, r.height), cx: cx, cy: cy };
+  }
+  function restore(stage, els, a){ var s = stage.getBoundingClientRect(), r = els[a.i].getBoundingClientRect(); stage.scrollTop += r.top + a.fy * r.height - s.top - a.cy; stage.scrollLeft += r.left + a.fx * r.width - s.left - a.cx; }
+  /* two fingers = zoom, two quick taps = bigger / fit again   g: { on(), zoom(), set(z, cx, cy) } */
+  function fingers(stage, pages, g){
+    var d0 = 0, z0 = 1, k = 1, cx = 0, cy = 0, tap = 0, tx = 0, ty = 0, moved = false;
+    var dist = function(e){ var a = e.touches[0], b = e.touches[1]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
+    stage.addEventListener('touchstart', function(e){
+      if(e.touches.length === 2 && g.on()){ var s = stage.getBoundingClientRect(); d0 = dist(e); z0 = g.zoom(); k = 1; cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - s.left; cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - s.top; var p = pages.getBoundingClientRect(); pages.style.transformOrigin = (s.left + cx - p.left) + 'px ' + (s.top + cy - p.top) + 'px'; tap = 0; }
+      else if(e.touches.length === 1){ moved = false; tx = e.touches[0].clientX; ty = e.touches[0].clientY; }
+    }, { passive: true });
+    stage.addEventListener('touchmove', function(e){
+      if(e.touches.length === 1 && Math.hypot(e.touches[0].clientX - tx, e.touches[0].clientY - ty) > 12) moved = true;
+      if(!d0 || e.touches.length !== 2) return; if(e.cancelable) e.preventDefault(); k = Math.max(0.5 / z0, Math.min(4 / z0, dist(e) / d0)); pages.style.transform = 'scale(' + k + ')';
+    }, { passive: false });
+    var end = function(e){
+      if(d0){ if(e.touches.length < 2){ d0 = 0; pages.style.transform = ''; pages.style.transformOrigin = ''; moved = true; if(Math.abs(k - 1) > 0.03) g.set(z0 * k, cx, cy); } return; }
+      if(e.type !== 'touchend' || moved || e.touches.length || !g.on()) return; var n = Date.now(), t = e.changedTouches[0];
+      if(n - tap < 320){ tap = 0; var s = stage.getBoundingClientRect(); g.set(g.zoom() > 1.05 ? 1 : 2, t.clientX - s.left, t.clientY - s.top); } else tap = n;
+    };
+    stage.addEventListener('touchend', end, { passive: true }); stage.addEventListener('touchcancel', end, { passive: true });
+  }
+  /* sharpness for one page: as sharp as the screen, but never so large that a phone runs out of memory */
+  function sharp(wd, ht){ return Math.min(Math.min(w.devicePixelRatio || 1, 2), Math.sqrt(7e6 / Math.max(1, wd * ht))); }
+  w.HLDocSrc = { open: open, anchor: anchor, restore: restore, fingers: fingers, sharp: sharp, b64: b64 };
+})(window);
 const HL_RDR_ = { doc: null, page: 1, total: 0, zoom: 1, theme: 'light', key: '', cache: {}, order: [], run: 0, task: null, sx: 0, sy: 0, built: false };
 function hlRdrCss_(){
   if(document.getElementById('hlRdrCss')) return;
@@ -33300,6 +33459,7 @@ function hlRdrCss_(){
     '#hlRdr .rd-msg{position:absolute;left:0;right:0;top:35%;padding:0 24px;font-weight:800;font-size:16px;color:inherit}#hlRdr .rd-note{flex:none;text-align:center;font-size:12px;padding:4px;background:#0A1424;color:#9fb0c8}' +
     '#hlRdr .rd-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}#hlRdr .rd-top{flex:0 0 auto;min-width:200px}#hlRdr .rd-grp{flex:0 0 auto}#hlRdr .rd-sr{flex:none;display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:#0A1424;color:#fff}#hlRdr .rd-sr.on{display:flex}#hlRdr #rdBm[aria-pressed=true]{color:#FACC15}#hlRdr .rd-bmc{display:inline-flex;align-items:center;gap:2px;border:1.5px solid rgba(255,255,255,.4);border-radius:999px;padding:0 4px 0 12px;min-height:34px}#hlRdr .rd-bmc button{min-width:34px;min-height:34px;font-size:14px}#hlRdr .rd-bmc .go{min-width:0;padding:0 6px}#hlRdr .rd-sr input{flex:1 1 140px;width:auto;min-width:0;text-align:left;padding:0 10px}#hlRdr .rd-sr span{font-size:13px;font-weight:700}#hlRdr #rdSv{position:absolute;pointer-events:none}#hlRdr .rd-tx{display:none;max-width:720px;margin:0 auto;background:#fff;color:#0A1424;border-radius:12px;padding:16px 18px;text-align:left;font-size:18px;line-height:1.8}#hlRdr .rd-tx p{margin:0 0 .9em}#hlRdr.t-soft .rd-tx{background:#F4ECD8;color:#3b2f1a}#hlRdr.t-dark .rd-tx{background:#111827;color:#E5E7EB}#hlRdr button.sel2,#hlRdr button[aria-pressed=true]{background:#1D4ED8}#hlRdr.t-soft{background:#E8DFC8;color:#3b2f1a}#hlRdr.t-soft canvas{filter:sepia(.45) saturate(.9) brightness(.96)}#hlRdr.t-dark{background:#0E1217;color:#dbe4f0}#hlRdr.t-dark canvas{filter:invert(.92) hue-rotate(180deg)}';
   st.textContent += '#hlRdr #rdSv,#hlRdr #rdInk{position:absolute;background:transparent !important;box-shadow:none !important;border-radius:0 !important;pointer-events:none}#hlRdr #rdSv{width:0;height:0}#hlRdr #rdInk.on{pointer-events:auto}#hlRdr #rdCanvas.rd-wait{display:none}#hlRdr .rd-msg{z-index:3;top:42%}#hlRdr #rdPre{display:none;margin:0 auto;max-width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 4px 0 rgba(15,23,42,.12),0 10px 24px rgba(15,23,42,.25);opacity:.9}#hlRdr .rd-bigmsg{font-size:15px}';
+  st.textContent += '#hlRdr .rd-stage{padding:8px 8px 32px;overflow-anchor:none;outline:none}#hlRdr .rd-pages{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:100%;width:max-content}#hlRdr .rd-pages[hidden]{display:none}#hlRdr .rd-pg{position:relative;flex:none;background:#fff;border-radius:3px;box-shadow:0 1px 3px rgba(15,23,42,.28);overflow:hidden}#hlRdr .rd-pg:not(.ok)::after{content:"Page " attr(data-p);position:absolute;left:0;right:0;top:min(45%,260px);text-align:center;font-size:14px;font-weight:700;color:#5B6B80}#hlRdr .rd-pg[data-bad]:not(.ok)::after{content:"Page " attr(data-p) " could not be drawn"}#hlRdr.t-soft .rd-pg{background:#F3EAD6}#hlRdr.t-dark .rd-pg{background:#171C23}#hlRdr.t-dark .rd-pg:not(.ok)::after{color:#A9B7C9}#hlRdr .rd-pg .rd-cv,#hlRdr .rd-pg .rd-pre{position:absolute;left:0;top:0;width:100%;height:100%;display:block;box-shadow:none;border-radius:0}#hlRdr .rd-pre{object-fit:cover;object-position:top}#hlRdr.t-soft .rd-pre{filter:sepia(.45) saturate(.9) brightness(.96)}#hlRdr.t-dark .rd-pre{filter:invert(.92) hue-rotate(180deg)}#hlRdr .rd-pg .rd-sv,#hlRdr .rd-pg .rd-ink{position:absolute;left:0;top:0;width:100%;height:100%;display:block;background:transparent;box-shadow:none;border-radius:0;filter:none;pointer-events:none}#hlRdr .rd-pages.hl-on .rd-ink{pointer-events:auto;touch-action:none;cursor:crosshair}#hlRdr .rd-note.bad{background:#92400E;color:#fff;font-weight:700}#hlRdr #rdPre2{display:none;width:min(900px,100%);margin:0 auto;border-radius:3px;box-shadow:0 1px 3px rgba(15,23,42,.28)}';
   document.head.appendChild(st);
 }
 function hlRdrBuild_(){
@@ -33314,7 +33474,7 @@ function hlRdrBuild_(){
     '<div class="rd-grp"><button type="button" id="rdHl" aria-label="Highlighter" aria-pressed="false">✎</button><button type="button" id="rdHc" aria-label="Highlighter colour">●</button><button type="button" id="rdHu" aria-label="Undo last highlight">↶</button><button type="button" id="rdHx" aria-label="Clear highlights on this page">Clear</button></div>' +
     '<div class="rd-grp"><button type="button" id="rdTl" aria-label="Light colours">☀</button><button type="button" id="rdTs" aria-label="Soft colours">▣</button><button type="button" id="rdTd" aria-label="Dark colours">☾</button></div></div>' +
     '<div class="rd-sr" id="rdSrRow"><input id="rdQ" type="search" maxlength="80" placeholder="Find a word or phrase" aria-label="Find in this PDF"><button type="button" id="rdQg">Find</button><button type="button" id="rdQp" aria-label="Previous match">‹</button><button type="button" id="rdQn" aria-label="Next match">›</button><span id="rdQc" aria-live="polite"></span></div>' +
-    '<div class="rd-stage" id="rdStage"><img id="rdPre" alt=""><canvas id="rdCanvas" class="rd-wait"></canvas><canvas id="rdSv"></canvas><canvas id="rdInk"></canvas><div class="rd-tx" id="rdTxBox"></div><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note">View only inside the app.</div>';
+    '<div class="rd-stage" id="rdStage" tabindex="-1"><div class="rd-pages" id="rdPages"></div><div class="rd-tx" id="rdTxBox"></div><div class="rd-msg" id="rdMsg"></div></div><div class="rd-note" id="rdNote">View only inside the app</div>';
   document.body.appendChild(d);
   const $ = id => document.getElementById(id);
   $('rdClose').addEventListener('click', hlRdrClose_); $('rdClose2').addEventListener('click', hlRdrClose_); $('rdOff').addEventListener('click', hlKeepTap_);
@@ -33327,18 +33487,18 @@ function hlRdrBuild_(){
   $('rdZi').addEventListener('click', () => hlRdrZoom_(HL_RDR_.zoom + 0.25));
   $('rdTl').addEventListener('click', () => hlRdrTheme_('light')); $('rdTs').addEventListener('click', () => hlRdrTheme_('soft')); $('rdTd').addEventListener('click', () => hlRdrTheme_('dark'));
   $('rdFull').addEventListener('click', () => { try{ if(document.fullscreenElement) document.exitFullscreen(); else if(d.requestFullscreen) d.requestFullscreen(); }catch(e){} });
-  $('rdCanvas').addEventListener('contextmenu', e => e.preventDefault());
+  $('rdPages').addEventListener('contextmenu', e => e.preventDefault());
   // v772: highlighter. Strokes are kept per page as positions 0-1 of the page (so they stay in place at any zoom) and saved on this phone only.
-  const ink = $('rdInk'), HCOLS = ['#FACC15', '#4ADE80', '#F472B6', '#38BDF8']; HL_RDR_.hc = 0; HL_RDR_.hOn = false; $('rdHc').style.color = HCOLS[0];
-  $('rdHl').addEventListener('click', () => { HL_RDR_.hOn = !HL_RDR_.hOn; $('rdHl').setAttribute('aria-pressed', HL_RDR_.hOn ? 'true' : 'false'); ink.classList.toggle('on', HL_RDR_.hOn); });
+  const pgs = $('rdPages'), HCOLS = ['#FACC15', '#4ADE80', '#F472B6', '#38BDF8']; HL_RDR_.hc = 0; HL_RDR_.hOn = false; $('rdHc').style.color = HCOLS[0];
+  $('rdHl').addEventListener('click', () => { HL_RDR_.hOn = !HL_RDR_.hOn; $('rdHl').setAttribute('aria-pressed', HL_RDR_.hOn ? 'true' : 'false'); pgs.classList.toggle('hl-on', HL_RDR_.hOn); });
   $('rdHc').addEventListener('click', () => { HL_RDR_.hc = (HL_RDR_.hc + 1) % HCOLS.length; $('rdHc').style.color = HCOLS[HL_RDR_.hc]; });
-  $('rdHu').addEventListener('click', () => { const a = hlRdrInk_(); if(a.length){ a.pop(); hlRdrInkSave_(); hlRdrInkDraw_(); } });
-  $('rdHx').addEventListener('click', () => { if(hlRdrInk_().length){ HL_RDR_.marks[HL_RDR_.page] = []; hlRdrInkSave_(); hlRdrInkDraw_(); } });
-  let curSt = null; const ipos = e => { const r = ink.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
-  ink.addEventListener('pointerdown', e => { if(!HL_RDR_.hOn) return; e.preventDefault(); try{ ink.setPointerCapture(e.pointerId); }catch(x){} curSt = { c: HCOLS[HL_RDR_.hc], p: [ipos(e)] }; hlRdrInk_().push(curSt); hlRdrInkDraw_(); });
-  ink.addEventListener('pointermove', e => { if(!curSt) return; e.preventDefault(); const q = ipos(e), l = curSt.p[curSt.p.length - 1]; if(Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.002 && curSt.p.length < 3000){ curSt.p.push(q); hlRdrInkDraw_(); } });
+  $('rdHu').addEventListener('click', () => { const p = HL_RDR_.lastInk || HL_RDR_.page, a = hlRdrInk_(p); if(a.length){ a.pop(); hlRdrInkSave_(); hlRdrInkDraw_(p); } });
+  $('rdHx').addEventListener('click', () => { const p = HL_RDR_.page; if(hlRdrInk_(p).length){ HL_RDR_.marks[p] = []; hlRdrInkSave_(); hlRdrInkDraw_(p); } });
+  let curSt = null, curP = 0, curC = null; const ipos = e => { const r = curC.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+  pgs.addEventListener('pointerdown', e => { const c = e.target; if(!HL_RDR_.hOn || !c.classList || !c.classList.contains('rd-ink')) return; e.preventDefault(); try{ c.setPointerCapture(e.pointerId); }catch(x){} curC = c; curP = +c.parentNode.getAttribute('data-p'); curSt = { c: HCOLS[HL_RDR_.hc], p: [ipos(e)] }; hlRdrInk_(curP).push(curSt); HL_RDR_.lastInk = curP; hlRdrInkDraw_(curP); });
+  pgs.addEventListener('pointermove', e => { if(!curSt) return; e.preventDefault(); const q = ipos(e), l = curSt.p[curSt.p.length - 1]; if(Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.002 && curSt.p.length < 3000){ curSt.p.push(q); hlRdrInkDraw_(curP); } });
   const inkEnd = () => { if(curSt){ curSt = null; hlRdrInkSave_(); } };
-  ink.addEventListener('pointerup', inkEnd); ink.addEventListener('pointercancel', inkEnd);
+  pgs.addEventListener('pointerup', inkEnd); pgs.addEventListener('pointercancel', inkEnd);
   // v774: text search, text view and Admin switches for every reader feature
   $('rdSr').addEventListener('click', () => { const row = $('rdSrRow'), on = !row.classList.contains('on'); row.classList.toggle('on', on); $('rdSr').setAttribute('aria-pressed', on ? 'true' : 'false'); if(on) $('rdQ').focus(); else hlRdrSrClear_(); });
   const qRun = () => hlRdrSrRun_($('rdQ').value);
@@ -33350,37 +33510,22 @@ function hlRdrBuild_(){
   if(off('reader_highlighter')){ ['rdHl', 'rdHc', 'rdHu', 'rdHx'].forEach(i => { $(i).style.display = 'none'; }); }
   if(off('reader_theme')){ ['rdTl', 'rdTs', 'rdTd'].forEach(i => { $(i).style.display = 'none'; }); }
   const stage = $('rdStage');
-  stage.addEventListener('touchstart', e => { if(e.touches.length === 1){ HL_RDR_.sx = e.touches[0].clientX; HL_RDR_.sy = e.touches[0].clientY; } }, { passive: true });
-  stage.addEventListener('touchend', e => {
-    if(HL_RDR_.zoom > 1.01 || !e.changedTouches.length) return;
-    const dx = e.changedTouches[0].clientX - HL_RDR_.sx, dy = e.changedTouches[0].clientY - HL_RDR_.sy;
-    if(Math.abs(dx) > 70 && Math.abs(dy) < 50) hlRdrGo_(HL_RDR_.page + (dx < 0 ? 1 : -1));
-  }, { passive: true });
+  let tick = 0; stage.addEventListener('scroll', () => { if(!tick) tick = requestAnimationFrame(() => { tick = 0; hlRdrTrack_(); }); }, { passive: true });
+  window.HLDocSrc.fingers(stage, pgs, { on: () => !!HL_RDR_.doc && !HL_RDR_.hOn && !HL_RDR_.txOn, zoom: () => HL_RDR_.zoom, set: (z, x, y) => hlRdrZoom_(z, [x, y], true) });   // two fingers = zoom, two quick taps = bigger / fit
   // v792: bookmarks
   $('rdBm').addEventListener('click', () => { if(!HL_RDR_.doc) return; const a = hlRdrBmGet_(), i = a.indexOf(HL_RDR_.page); if(i === -1){ if(a.length >= 100) return; a.push(HL_RDR_.page); } else a.splice(i, 1); hlRdrBmSet_(a); hlRdrBmDraw_(); });
   $('rdBl').addEventListener('click', () => { const row = $('rdBmRow'), on = !row.classList.contains('on'); row.classList.toggle('on', on); $('rdBl').setAttribute('aria-pressed', on ? 'true' : 'false'); hlRdrBmDraw_(); });
   if(/^(no|off|false|0)$/i.test(String(hlSetting_('reader_bookmarks', 'Yes') || '').trim())){ $('rdBm').style.display = 'none'; $('rdBl').style.display = 'none'; }
-  // v791: continuous reading. Scroll past the end of a page and the next page opens; scroll past the top and the page before opens (at its bottom). Switch off in App Settings: reader_scrollturn = No.
-  const sEdge = () => ({ top: stage.scrollTop <= 1, bot: stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 2 });
-  const sTurn = dir => {
-    if(off('reader_scrollturn') || HL_RDR_.hOn || HL_RDR_.txOn || !HL_RDR_.doc) return; const now = Date.now(); if(now - (HL_RDR_.lastTurn || 0) < 700) return;
-    const n = HL_RDR_.page + dir; if(n < 1 || n > HL_RDR_.total) return; HL_RDR_.lastTurn = now; hlRdrGo_(n); if(dir < 0) HL_RDR_.wantBottom = true;
-  };
-  stage.addEventListener('wheel', e => { const g = sEdge(); if(e.deltaY > 25 && g.bot) sTurn(1); else if(e.deltaY < -25 && g.top) sTurn(-1); }, { passive: true });
-  let vy0 = 0, vx0 = 0, vEdge = null;
-  stage.addEventListener('touchstart', e => { if(e.touches.length === 1){ vy0 = e.touches[0].clientY; vx0 = e.touches[0].clientX; vEdge = sEdge(); } else vEdge = null; }, { passive: true });
-  stage.addEventListener('touchend', e => {
-    if(!vEdge || !e.changedTouches.length) return; const dy = e.changedTouches[0].clientY - vy0, dx = e.changedTouches[0].clientX - vx0, g = sEdge();
-    if(Math.abs(dy) > 70 && Math.abs(dx) < 45){ if(dy < 0 && vEdge.bot && g.bot) sTurn(1); else if(dy > 0 && vEdge.top && g.top) sTurn(-1); }
-  }, { passive: true });
   document.addEventListener('keydown', e => {
     if(!d.classList.contains('on') || e.target === $('rdNum')) return;
     if(e.key === 'Escape') hlRdrClose_(); else if(e.key === 'ArrowRight') hlRdrGo_(HL_RDR_.page + 1); else if(e.key === 'ArrowLeft') hlRdrGo_(HL_RDR_.page - 1);
   });
-  window.addEventListener('resize', () => { if(d.classList.contains('on') && HL_RDR_.doc) hlRdrDraw_(); });
-  window.addEventListener('orientationchange', () => { setTimeout(() => { if(d.classList.contains('on') && HL_RDR_.doc) hlRdrDraw_(); }, 300); });
+  let rz = 0; const refit = () => { if(!d.classList.contains('on') || !HL_RDR_.doc) return; clearTimeout(rz); rz = setTimeout(() => { const w = stage.clientWidth; if(!w || w === HL_RDR_.lastW || !HL_RDR_.doc) return; HL_RDR_.lastW = w; hlRdrDraw_(); }, 120); };
+  window.addEventListener('resize', refit); window.addEventListener('orientationchange', refit); try{ if(window.ResizeObserver) new ResizeObserver(refit).observe(stage); }catch(e){}
+  window.addEventListener('online', () => { if(d.classList.contains('on') && HL_RDR_.part) HL_RDR_.part.wake(); });
   try{ const zv = $('rdZv'); zv.style.cursor = 'pointer'; zv.title = 'Tap to fit the page to your screen'; zv.setAttribute('role', 'button'); zv.addEventListener('click', () => { HL_RDR_.zoom = 1; zv.textContent = '100%'; const sg = $('rdStage'); if(sg){ sg.scrollLeft = 0; } if(HL_RDR_.doc) hlRdrDraw_(); }); }catch(e){}   // v816: tap the percentage = fit the page to the screen
 }
+function hlRdrNote_(c){ const n = document.getElementById('rdNote'); if(!n) return; n.classList.toggle('bad', !!c); n.dataset.c = c || ''; n.textContent = !c ? (HL_RDR_.total ? 'Page ' + HL_RDR_.page + ' of ' + HL_RDR_.total + ' · ' : '') + 'View only inside the app' : c === 'slow' ? 'Internet is slow or off. Trying again…' : c === 'changed' ? 'This document was updated. Please close it and open it again.' : 'The next pages could not be loaded. Please close the document and open it again.'; }
 function hlRdrMsg_(t){ const m = document.getElementById('rdMsg'); if(m){ m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; } }
 function hlRdrTheme_(t){
   HL_RDR_.theme = (t === 'soft' || t === 'dark') ? t : 'light';
@@ -33388,10 +33533,10 @@ function hlRdrTheme_(t){
   const d = document.getElementById('hlRdr'); d.classList.remove('t-soft', 't-dark'); if(HL_RDR_.theme !== 'light') d.classList.add('t-' + HL_RDR_.theme);
   [['rdTl', 'light'], ['rdTs', 'soft'], ['rdTd', 'dark']].forEach(x => document.getElementById(x[0]).classList.toggle('sel', x[1] === HL_RDR_.theme));
 }
-function hlRdrZoom_(z){
-  HL_RDR_.zoom = Math.max(0.5, Math.min(3, Math.round(z * 4) / 4));
+function hlRdrZoom_(z, at, free){
+  HL_RDR_.zoom = free ? Math.max(0.5, Math.min(4, Math.round(z * 20) / 20)) : Math.max(0.5, Math.min(4, Math.round(z * 4) / 4));
   document.getElementById('rdZv').textContent = Math.round(HL_RDR_.zoom * 100) + '%';
-  if(HL_RDR_.doc) hlRdrDraw_();
+  const sg = document.getElementById('rdStage'); if(HL_RDR_.doc) hlRdrDraw_(at || [sg.clientWidth / 2, sg.clientHeight / 2]);
 }
 // v792: bookmarks (kept on this phone, per document) and the Continue reading list (see Library).
 function hlRdrBmGet_(){ try{ const a = JSON.parse(localStorage.getItem('hl_rdr_bm_' + HL_RDR_.key) || '[]'); return Array.isArray(a) ? a.filter(x => Number.isInteger(x) && x > 0).slice(0, 200) : []; }catch(e){ return []; } }
@@ -33412,21 +33557,66 @@ function hlRdrHist_(){ try{ const a = JSON.parse(localStorage.getItem('hl_rdr_hi
 function hlRdrHistAdd_(d){
   try{ if(!d || !d.fid) return; const keep = hlRdrHist_().filter(x => x.fid !== d.fid); keep.unshift({ fid: String(d.fid).slice(0, 80), title: String(d.title || 'Document').slice(0, 120), premium: !!d.premium, link: String(d.link || '').slice(0, 300) }); localStorage.setItem('hl_rdr_hist', JSON.stringify(keep.slice(0, 8))); }catch(e){}
 }
-function hlRdrGo_(n){
-  if(!HL_RDR_.doc || !isFinite(n)) { document.getElementById('rdNum').value = HL_RDR_.page; return; }
-  n = Math.max(1, Math.min(HL_RDR_.total, Math.floor(n)));
-  HL_RDR_.page = n; HL_RDR_.wantBottom = false; try{ localStorage.setItem('hl_rdr_p_' + HL_RDR_.key, String(n)); }catch(e){}
-  hlRdrDraw_(); document.getElementById('rdStage').scrollTop = 0;
+// v840: ALL PAGES IN ONE SCROLLING COLUMN. Only the pages near the screen are drawn; pages far away are emptied again, so a 300-page document stays light on a phone.
+function hlRdrPageW_(){ const st = document.getElementById('rdStage'); return Math.max(120, Math.floor(Math.min(900, st.clientWidth - 16) * HL_RDR_.zoom)); }
+function hlRdrEmpty_(){   // before another document opens, and when the reader closes
+  const H = HL_RDR_, box = document.getElementById('rdPages'); try{ if(H.io) H.io.disconnect(); }catch(e){} H.io = null; (H.ps || []).forEach(p => { if(!p) return; clearTimeout(p.wait); p.rt++; try{ if(p.task) p.task.cancel(); }catch(e){} }); H.ps = null; H.els = null; H.ratio = 0; if(box) box.textContent = '';
 }
-function hlRdrInk_(){ if(!HL_RDR_.marks) HL_RDR_.marks = {}; return HL_RDR_.marks[HL_RDR_.page] || (HL_RDR_.marks[HL_RDR_.page] = []); }
+function hlRdrDraw_(at){   // lays the pages out (first time, zoom, screen turned) and keeps the place where the student is reading
+  const H = HL_RDR_, doc = H.doc, box = document.getElementById('rdPages'), st = document.getElementById('rdStage'); if(!doc || !box) return;
+  const n = doc.numPages, fresh = !H.els || H.els.length !== n + 1; let a = null;
+  if(fresh){
+    hlRdrEmpty_(); H.els = [null]; H.ps = [null]; const pre = H.pre || '';
+    for(let i = 1; i <= n; i++){ const d = document.createElement('div'); d.className = 'rd-pg'; d.setAttribute('data-p', i); if(i === 1 && pre){ const im = document.createElement('img'); im.className = 'rd-pre'; im.alt = ''; im.src = pre; d.appendChild(im); } box.appendChild(d); H.els.push(d); H.ps.push({ rt: 0, done: false, w: 0, ratio: 0, wait: 0 }); }
+  }else if(!H.txOn) a = window.HLDocSrc.anchor(st, H.els, H.page, at ? at[0] : st.clientWidth / 2, at ? at[1] : 8);
+  const w = hlRdrPageW_(); for(let i = 1; i <= n; i++){ H.els[i].style.width = w + 'px'; H.els[i].style.height = Math.floor(w * (H.ps[i].ratio || H.ratio || 1.414)) + 'px'; }
+  if(a) window.HLDocSrc.restore(st, H.els, a);
+  hlRdrNo_(); if(H.io) H.io.disconnect();
+  H.io = new IntersectionObserver(es => es.forEach(en => { const i = +en.target.getAttribute('data-p'), p = HL_RDR_.ps && HL_RDR_.ps[i]; if(!p) return; clearTimeout(p.wait); p.near = en.isIntersecting; if(!p.near) hlRdrFree_(i); else if(H.first) p.wait = setTimeout(() => hlRdrPage_(i), 90); else if(i === H.page) hlRdrPage_(i); }), { root: st, rootMargin: '900px 0px' });
+  for(let i = 1; i <= n; i++) H.io.observe(H.els[i]);
+}
+function hlRdrPage_(i){   // draws one page
+  const H = HL_RDR_, p = H.ps && H.ps[i], d = H.els && H.els[i], doc = H.doc; if(!p || !d || !doc) return; const w = hlRdrPageW_(); if(p.done && p.w === w) return; const rt = ++p.rt; try{ if(p.task) p.task.cancel(); }catch(e){}
+  const mine = () => doc === HL_RDR_.doc && rt === p.rt;
+  doc.getPage(i).then(pg => {
+    if(!mine()) return; const base = pg.getViewport({ scale: 1 }), ratio = base.height / base.width; if(!H.ratio){ H.ratio = ratio; const h0 = Math.floor(w * ratio) + 'px'; for(let k = 1; k < H.els.length; k++) if(!H.ps[k].ratio) H.els[k].style.height = h0; }
+    const was = d.offsetHeight; p.ratio = ratio; const h = Math.floor(w * ratio); if(h !== was){ const st = document.getElementById('rdStage'), up = d.offsetTop + was <= st.scrollTop; d.style.height = h + 'px'; if(up) st.scrollTop += h - was; }
+    const vp = pg.getViewport({ scale: w / base.width * window.HLDocSrc.sharp(w, h) }), cv = document.createElement('canvas'); cv.className = 'rd-cv'; cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+    p.task = pg.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+    return p.task.promise.then(() => {
+      if(!mine()) return; p.task = null; p.done = true; p.w = w; p.vp = vp; d.textContent = ''; const sv = document.createElement('canvas'), ink = document.createElement('canvas'); sv.className = 'rd-sv'; ink.className = 'rd-ink'; sv.width = ink.width = sv.height = ink.height = 1; d.append(cv, sv, ink); d.classList.add('ok');
+      if(!H.first){ H.first = true; hlRdrMsg_(''); H.ps.forEach((q, k) => { if(q && q.near && k !== i) hlRdrPage_(k); }); hlRdrAhead_(); } hlRdrInkDraw_(i); if((H.matches || []).length) hlRdrPageText_(i).then(() => { if(mine()) hlRdrSrDraw_(i); });
+    });
+  }).catch(e => { if(!mine() || (e && e.name === 'RenderingCancelledException')) return; hlRdrMsg_(''); H.first = true; d.setAttribute('data-bad', '1'); });
+}
+function hlRdrFree_(i){ const H = HL_RDR_, p = H.ps && H.ps[i], d = H.els && H.els[i]; if(!p || !d) return; p.rt++; try{ if(p.task) p.task.cancel(); }catch(e){} p.task = null; if(!p.done) return; p.done = false; d.querySelectorAll('canvas').forEach(c => { c.width = c.height = 1; }); d.textContent = ''; d.classList.remove('ok'); }
+function hlRdrNo_(){   // page number, arrows, bookmark star
+  const H = HL_RDR_, n = H.page, num = document.getElementById('rdNum'); if(document.activeElement !== num) num.value = n; document.getElementById('rdOf').textContent = '/ ' + H.total;
+  document.getElementById('rdPrev').disabled = n <= 1; document.getElementById('rdNext').disabled = n >= H.total; hlRdrBmDraw_(); const nt = document.getElementById('rdNote'); if(nt && !nt.dataset.c) hlRdrNote_('');
+}
+function hlRdrAhead_(){   // the next pages come quietly while the student reads (not on a "save data" or 2G connection)
+  const H = HL_RDR_; if(!H.part || !H.total || !H.first) return; try{ const c = navigator.connection; if(c && (c.saveData || /2g/.test(c.effectiveType || ''))) return; }catch(e){}
+  const z = H.part.size / H.total; H.part.ahead(z * (H.page - 2), z * (H.page + 6) + 262144);
+}
+function hlRdrTrack_(){   // which page is being read now
+  const H = HL_RDR_, st = document.getElementById('rdStage'); if(!H.els || H.txOn || !H.doc) return; const y = st.scrollTop + st.clientHeight * 0.35; let a = 1, z = H.els.length - 1;
+  while(a < z){ const m = (a + z) >> 1, d = H.els[m]; if(d.offsetTop + d.offsetHeight + 10 > y) z = m; else a = m + 1; }
+  if(a !== H.page){ H.page = a; hlRdrNo_(); hlRdrAhead_(); clearTimeout(H.pt); H.pt = setTimeout(() => { try{ localStorage.setItem('hl_rdr_p_' + H.key, String(H.page)); }catch(e){} }, 300); }
+}
+function hlRdrGo_(n){
+  const H = HL_RDR_; if(!H.doc || !H.els || !isFinite(n)){ document.getElementById('rdNum').value = H.page; return; }
+  n = Math.max(1, Math.min(H.total, Math.floor(n))); H.page = n; try{ localStorage.setItem('hl_rdr_p_' + H.key, String(n)); }catch(e){}
+  hlRdrNo_(); hlRdrAhead_(); const st = document.getElementById('rdStage'); if(H.txOn){ st.scrollTop = 0; hlRdrTextView_(); return; } st.scrollTop = n === 1 ? 0 : H.els[n].offsetTop - 6;
+}
+function hlRdrInk_(n){ const H = HL_RDR_; if(!H.marks) H.marks = {}; n = n || H.page; return H.marks[n] || (H.marks[n] = []); }
 function hlRdrInkSave_(){ try{ const o = {}; Object.keys(HL_RDR_.marks || {}).forEach(k => { if(HL_RDR_.marks[k].length) o[k] = HL_RDR_.marks[k]; }); const t = JSON.stringify(o); if(t.length < 400000) localStorage.setItem('hl_rdr_ink_' + HL_RDR_.key, t); }catch(e){} }
 function hlRdrInkLoad_(){ HL_RDR_.marks = {}; try{ const o = JSON.parse(localStorage.getItem('hl_rdr_ink_' + HL_RDR_.key) || '{}'); Object.keys(o).forEach(k => { if(Array.isArray(o[k])) HL_RDR_.marks[k] = o[k].filter(st => st && /^#[0-9A-Fa-f]{6}$/.test(st.c) && Array.isArray(st.p)); }); }catch(e){} }
-function hlRdrInkDraw_(){
-  const cv = document.getElementById('rdCanvas'), ink = document.getElementById('rdInk'); if(!cv || !ink) return;
+function hlRdrInkDraw_(n){
+  const d = HL_RDR_.els && HL_RDR_.els[n], cv = d && d.querySelector('.rd-cv'), ink = d && d.querySelector('.rd-ink'), has = !!((HL_RDR_.marks || {})[n] || []).length; if(!cv || !ink) return;
+  if(!has){ ink.width = ink.height = 1; return; }
   if(ink.width !== cv.width || ink.height !== cv.height){ ink.width = cv.width; ink.height = cv.height; }
-  ink.style.width = cv.style.width; ink.style.height = cv.style.height; ink.style.left = cv.offsetLeft + 'px'; ink.style.top = cv.offsetTop + 'px';
   const c = ink.getContext('2d'); c.clearRect(0, 0, ink.width, ink.height); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 0.38; c.lineWidth = Math.max(8, ink.width * 0.028);
-  ((HL_RDR_.marks || {})[HL_RDR_.page] || []).forEach(st => { if(!st.p.length) return; c.strokeStyle = st.c; c.beginPath(); c.moveTo(st.p[0][0] * ink.width, st.p[0][1] * ink.height); if(st.p.length === 1) c.lineTo(st.p[0][0] * ink.width + 0.1, st.p[0][1] * ink.height); for(let i = 1; i < st.p.length; i++) c.lineTo(st.p[i][0] * ink.width, st.p[i][1] * ink.height); c.stroke(); });
+  ((HL_RDR_.marks || {})[n] || []).forEach(st => { if(!st.p.length) return; c.strokeStyle = st.c; c.beginPath(); c.moveTo(st.p[0][0] * ink.width, st.p[0][1] * ink.height); if(st.p.length === 1) c.lineTo(st.p[0][0] * ink.width + 0.1, st.p[0][1] * ink.height); for(let i = 1; i < st.p.length; i++) c.lineTo(st.p[i][0] * ink.width, st.p[i][1] * ink.height); c.stroke(); });
 }
 // v774: text of a page, search with highlighted matches, and a plain text view
 function hlRdrPageText_(n){
@@ -33437,27 +33627,27 @@ function hlRdrPageText_(n){
     return (H.tx[n] = { items, starts, str, low: str.toLowerCase() });
   });
 }
-function hlRdrSrClear_(){ HL_RDR_.matches = []; HL_RDR_.mi = -1; HL_RDR_.q = ''; HL_RDR_.stok = (HL_RDR_.stok || 0) + 1; const c = document.getElementById('rdQc'); if(c) c.textContent = ''; hlRdrSrDraw_(); }
-function hlRdrSrDraw_(){
-  const cv = document.getElementById('rdCanvas'), sv = document.getElementById('rdSv'); if(!cv || !sv) return;
-  if(sv.width !== cv.width || sv.height !== cv.height){ sv.width = cv.width; sv.height = cv.height; }
-  sv.style.width = cv.style.width; sv.style.height = cv.style.height; sv.style.left = cv.offsetLeft + 'px'; sv.style.top = cv.offsetTop + 'px';
-  const c = sv.getContext('2d'); c.clearRect(0, 0, sv.width, sv.height);
-  const H = HL_RDR_, pd = H.tx && H.tx[H.page]; if(!H.matches || !H.matches.length || !H.vp || H.vpPage !== H.page || !pd) return;
+function hlRdrSrClear_(){ HL_RDR_.matches = []; HL_RDR_.mi = -1; HL_RDR_.q = ''; HL_RDR_.stok = (HL_RDR_.stok || 0) + 1; const c = document.getElementById('rdQc'); if(c) c.textContent = ''; hlRdrSrAll_(); }
+function hlRdrSrAll_(){ const H = HL_RDR_; if(H.ps) for(let i = 1; i < H.ps.length; i++) if(H.ps[i].done) hlRdrSrDraw_(i); }
+function hlRdrSrDraw_(n){
+  const H = HL_RDR_, d = H.els && H.els[n], p = H.ps && H.ps[n], cv = d && d.querySelector('.rd-cv'), sv = d && d.querySelector('.rd-sv'); if(!cv || !sv || !p.done) return; let top = null;
+  const pd = H.tx && H.tx[n]; if(!H.matches || !H.matches.some(m => m.p === n) || !pd){ sv.width = sv.height = 1; return; }
+  sv.width = cv.width; sv.height = cv.height; const c = sv.getContext('2d');
   H.matches.forEach((m, mi) => {
-    if(m.p !== H.page) return; c.fillStyle = mi === H.mi ? 'rgba(249,115,22,.55)' : 'rgba(250,204,21,.5)';
+    if(m.p !== n) return; c.fillStyle = mi === H.mi ? 'rgba(249,115,22,.55)' : 'rgba(250,204,21,.5)';
     pd.items.forEach((it, i) => {
       const st = pd.starts[i], en = st + it.str.length; if(!it.str.length || en <= m.s || st >= m.e) return;
       const tr = it.transform, h = it.height || Math.hypot(tr[2], tr[3]) || 10, a = Math.max(m.s, st) - st, b = Math.min(m.e, en) - st, w = it.width || 0;
-      const r = H.vp.convertToViewportRectangle([tr[4] + w * a / it.str.length, tr[5] - h * 0.2, tr[4] + w * b / it.str.length, tr[5] + h * 0.85]);
-      c.fillRect(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.abs(r[2] - r[0]), Math.abs(r[3] - r[1]));
+      const r = p.vp.convertToViewportRectangle([tr[4] + w * a / it.str.length, tr[5] - h * 0.2, tr[4] + w * b / it.str.length, tr[5] + h * 0.85]);
+      c.fillRect(Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.abs(r[2] - r[0]), Math.abs(r[3] - r[1])); if(mi === H.mi && top === null) top = Math.min(r[1], r[3]) / p.vp.height;
     });
   });
+  if(H.srTo === n && top !== null){ H.srTo = 0; const st = document.getElementById('rdStage'); st.scrollTop = d.offsetTop + top * d.offsetHeight - st.clientHeight * 0.3; }   // the found word comes into view
 }
 function hlRdrSrGo_(d){
   const H = HL_RDR_; if(!H.matches || !H.matches.length) return; H.mi = (H.mi + d + H.matches.length) % H.matches.length;
   document.getElementById('rdQc').textContent = (H.mi + 1) + ' of ' + H.matches.length; const m = H.matches[H.mi];
-  if(m.p !== H.page) hlRdrGo_(m.p); else hlRdrSrDraw_();
+  H.srTo = m.p; if(H.txOn || !H.ps[m.p].done) hlRdrGo_(m.p); hlRdrSrAll_();
 }
 function hlRdrSrRun_(q){
   const H = HL_RDR_, c = document.getElementById('rdQc'); q = String(q || '').trim().slice(0, 80); hlRdrSrClear_(); if(!q || !H.doc) return;
@@ -33471,12 +33661,13 @@ function hlRdrSrRun_(q){
   step();
 }
 function hlRdrTextView_(){
-  const H = HL_RDR_, box = document.getElementById('rdTxBox'), cv = document.getElementById('rdCanvas'), ink = document.getElementById('rdInk'), sv = document.getElementById('rdSv'); if(!box) return;
-  const on = !!H.txOn; box.style.display = on ? 'block' : 'none'; [cv, ink, sv].forEach(x => { x.style.display = on ? 'none' : ''; });
-  if(!on || !H.doc) { if(!on) hlRdrDraw_(); return; }
+  const H = HL_RDR_, box = document.getElementById('rdTxBox'), pgs = document.getElementById('rdPages'); if(!box) return;
+  const on = !!H.txOn; box.style.display = on ? 'block' : 'none'; pgs.hidden = on;
+  if(!on || !H.doc) { if(!on && H.doc){ hlRdrDraw_(); hlRdrGo_(H.page); } return; }
+  const n = H.page; document.getElementById('rdStage').scrollTop = 0;
   box.textContent = '';
-  hlRdrPageText_(H.page).then(pd => {
-    if(!H.txOn) return; box.textContent = '';
+  hlRdrPageText_(n).then(pd => {
+    if(!H.txOn || H.page !== n) return; box.textContent = '';
     if(!pd.str.trim()){ const p = document.createElement('p'); p.textContent = 'This page has no text that can be shown (it is a picture or scan). Switch back to the page view.'; box.appendChild(p); return; }
     const paras = []; let cur = '';
     pd.items.forEach(it => { cur += it.str; if(it.hasEOL){ cur += ' '; if(/[.?!:;\u0964]\s*$/.test(cur) && cur.length > 40){ paras.push(cur.trim()); cur = ''; } } });
@@ -33484,27 +33675,10 @@ function hlRdrTextView_(){
     paras.forEach(t => { const p = document.createElement('p'); p.textContent = t.replace(/\s+/g, ' '); box.appendChild(p); });
   });
 }
-async function hlRdrDraw_(){
-  const doc = HL_RDR_.doc; if(!doc) return;
-  const run = ++HL_RDR_.run, n = HL_RDR_.page;
-  document.getElementById('rdNum').value = n; document.getElementById('rdOf').textContent = '/ ' + HL_RDR_.total; hlRdrBmDraw_();
-  document.getElementById('rdPrev').disabled = n <= 1; document.getElementById('rdNext').disabled = n >= HL_RDR_.total;
-  try{
-    if(HL_RDR_.task){ try{ HL_RDR_.task.cancel(); }catch(e){} HL_RDR_.task = null; }
-    const page = await doc.getPage(n); if(run !== HL_RDR_.run) return;
-    const stage = document.getElementById('rdStage'), base = page.getViewport({ scale: 1 });
-    const fit = Math.min(900, Math.max(120, stage.clientWidth - 24)) / base.width, vp = page.getViewport({ scale: fit * HL_RDR_.zoom });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), cv = document.getElementById('rdCanvas'), ctx = cv.getContext('2d');
-    const rv = page.getViewport({ scale: fit * HL_RDR_.zoom * dpr }); HL_RDR_.vp = rv; HL_RDR_.vpPage = n;
-    cv.width = Math.floor(rv.width); cv.height = Math.floor(rv.height); cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
-    const task = page.render({ canvasContext: ctx, viewport: rv }); HL_RDR_.task = task;
-    await task.promise; if(run === HL_RDR_.run){ HL_RDR_.task = null; hlRdrMsg_(''); cv.classList.remove('rd-wait'); if(HL_RDR_.wantBottom){ HL_RDR_.wantBottom = false; const st0 = document.getElementById('rdStage'); st0.scrollTop = st0.scrollHeight; } const pre = document.getElementById('rdPre'); if(pre) pre.style.display = 'none'; hlRdrInkDraw_(); if((HL_RDR_.matches || []).length) hlRdrPageText_(n).then(() => { if(run === HL_RDR_.run) hlRdrSrDraw_(); }); if(HL_RDR_.txOn) hlRdrTextView_(); }
-  }catch(e){ if(e && e.name === 'RenderingCancelledException') return; hlRdrMsg_('This page could not be drawn.'); }
-}
 function hlRdrClose_(){
   const d = document.getElementById('hlRdr'); if(!d) return;
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
-  HL_RDR_.run++; try{ if(HL_RDR_.task) HL_RDR_.task.cancel(); }catch(e){} HL_RDR_.task = null;
+  HL_RDR_.run++; hlRdrEmpty_(); if(HL_RDR_.part){ HL_RDR_.part.sleep(); HL_RDR_.part = null; } hlRdrNote_('');
   try{ if(HL_RDR_.doc) HL_RDR_.doc.destroy(); }catch(e){} HL_RDR_.doc = null;
   d.classList.remove('on'); document.body.style.overflow = '';
 }
@@ -33528,14 +33702,20 @@ async function hlRdrDiskPut_(key, buf){
 // ======================================================================
 // v839: NOTES WITHOUT INTERNET. A student saves a document (reader button "Save offline", or "Save all" in the Library) and reads it later with no internet, ONLY inside this app.
 // The copy is locked (AES-GCM) with a key that the browser never gives out, so it is not a PDF file that can be opened, sent or copied. It belongs to one account.
-// It opens until Premium ends (at most 30 days without internet, separate documents 15 days). With internet the server is asked again after 24 hours; if it says no, the copy is removed.
+// It opens until Premium ends (at most 7 days without internet; the owner sets the number in Admin > Premium control). With internet the server is asked again after 24 hours; if it says no, the copy is removed.
 // ======================================================================
-const HL_KEEP_MAX_ = 100, HL_KEEP_DAY_ = 86400000;
+const HL_KEEP_MAX_ = 300, HL_KEEP_DAY_ = 86400000;
 let hlKeepDbP_ = null;
-function hlKeepOn_(){ try{ return !hlFeaturesOffSet_().offline_docs && !!window.indexedDB && !!(window.crypto && crypto.subtle); }catch(e){ return false; } }
+function hlKeepCan_(){ try{ return !!window.indexedDB && !!(window.crypto && crypto.subtle); }catch(e){ return false; } }
+function hlKeepOn_(){ try{ return !hlFeaturesOffSet_().offline_docs && hlKeepCan_(); }catch(e){ return false; } }
 function hlKeepDb_(){
   if(hlKeepDbP_) return hlKeepDbP_;
-  hlKeepDbP_ = new Promise((res, rej) => { const r = indexedDB.open('hl_doc_keep', 1); r.onupgradeneeded = () => { r.result.createObjectStore('docs'); r.result.createObjectStore('meta'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  // v840: 'idx' = the list (no contents), so hundreds of saved items are listed at once without opening them
+  hlKeepDbP_ = new Promise((res, rej) => {
+    const r = indexedDB.open('hl_doc_keep', 2);
+    r.onupgradeneeded = e => { const db = r.result, has = n => db.objectStoreNames.contains(n); if(!has('docs')) db.createObjectStore('docs'); if(!has('meta')) db.createObjectStore('meta'); if(!has('idx')){ const ix = db.createObjectStore('idx'); if(e.oldVersion >= 1){ r.transaction.objectStore('docs').openCursor().onsuccess = ev => { const c = ev.target.result; if(!c) return; const v = Object.assign({}, c.value); delete v.data; delete v.iv; ix.put(v, c.key); c.continue(); }; } } };
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); hlKeepDbP_ = null; }; res(r.result); }; r.onerror = () => rej(r.error);
+  });
   hlKeepDbP_.catch(() => { hlKeepDbP_ = null; }); return hlKeepDbP_;
 }
 async function hlKeepTx_(store, mode, f){ const db = await hlKeepDb_(); return new Promise((res, rej) => { const tx = db.transaction(store, mode), rq = f(tx.objectStore(store)); tx.oncomplete = () => res(rq && rq.result); tx.onerror = tx.onabort = () => rej(tx.error || new Error('db')); }); }
@@ -33549,147 +33729,171 @@ function hlKeepNow_(){   // a phone clock that was turned back does not make a c
   const n = Date.now(); let s = 0; try{ s = parseInt(localStorage.getItem('hl_keep_seen') || '0', 10) || 0; if(n > s) localStorage.setItem('hl_keep_seen', String(n)); }catch(e){}
   return n < s - 7200000 ? Infinity : n;
 }
-async function hlKeepUntil_(premium, extra){
-  const n = Date.now(); if(!premium) return n + 180 * HL_KEEP_DAY_; if(extra) return n + 15 * HL_KEEP_DAY_;
-  let end = n + 30 * HL_KEEP_DAY_;
-  try{ const a = await window.getAccessStatus(); const e = a.offer ? hlFreeUntil_() : a.source === 'paid' && a.premiumEndDate ? (window.hlPremEndMs_ ? window.hlPremEndMs_(a.premiumEndDate) : Date.parse(a.premiumEndDate)) : 0; if(e) end = Math.min(end, e); }catch(e){}
-  return end;
-}
-async function hlKeepGet_(kind, id){   // -> { rec, bytes } or null (not saved, another account, or the time is over)
+function hlKeepMs_(e){ if(window.hlPremEndMs_) return window.hlPremEndMs_(e) || 0; const d = /^\d{4}-\d\d-\d\d$/.test(e), ms = Date.parse(d ? e + 'T00:00:00+05:45' : e); return isFinite(ms) ? ms + (d ? HL_KEEP_DAY_ : 0) : 0; }   // a date that cannot be read never means "for ever"
+function hlKeepPremEnd_(exams){   // when the Premium of this exam ends (ms); 0 = no Premium now; Infinity = no end. Works without internet: the app remembers the dates of the account
   try{
-    if(!hlKeepOn_() || !hlKeepUid_()) return null;
-    const r = await hlKeepTx_('docs', 'readonly', s => s.get(hlKeepId_(kind, id))); if(!r || r.uid !== hlKeepUid_() || !(hlKeepNow_() < r.until)) return null;
-    return { rec: r, bytes: new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, await hlKeepKey_(), r.data)) };
+    if(hlIsOwnerRaw_()) return Infinity; const ks = (exams || []).filter(Boolean), any = !ks.length || ks.includes('*'); let end = 0;
+    String(localStorage.getItem(uk('hl_paid_exams')) || '').split(';').forEach(x => { const i = x.indexOf('='); if(i < 1) return; const k = x.slice(0, i), e = x.slice(i + 1); if((k === '*' || any || ks.includes(k)) && hlExRun_(e)) end = Math.max(end, e ? hlKeepMs_(e) : Infinity); }); return end;
+  }catch(e){ return 0; }
+}
+function hlKeepDays_(){ const n = parseInt(hlSetting_('offline_days', '7'), 10); return n >= 1 && n <= 30 ? n : 7; }   // v841: how many days saved Premium material opens without connecting once
+function hlKeepDaysText_(){ const n = hlKeepDays_(); return n === 7 ? 'once a week' : n === 1 ? 'once a day' : 'once in ' + n + ' days'; }
+async function hlKeepLate_(kind, id){   // a saved copy that is closed now: why (or '')
+  try{
+    const r = hlKeepUid_() && await hlKeepTx_('idx', 'readonly', s => s.get(hlKeepId_(kind, id))); if(!r || !r.premium || hlKeepNow_() < r.until) return '';
+    return r.extra || hlKeepPremEnd_(r.exams) ? 'Saved material needs the internet ' + hlKeepDaysText_() + '. Please connect to the internet and open the app. Then it opens again without internet.' : 'Your Premium has ended, so this saved copy is closed.';
+  }catch(e){ return ''; }
+}
+async function hlKeepUntil_(premium, extra, exams){   // the last moment a copy opens without internet
+  const n = Date.now(); if(!premium) return n + 180 * HL_KEEP_DAY_; const cap = n + hlKeepDays_() * HL_KEEP_DAY_; if(extra) return cap;
+  const p = hlKeepPremEnd_(exams); if(p) return Math.min(cap, p);
+  try{ const a = await window.getAccessStatus(); if(a.offer) return Math.min(cap, hlFreeUntil_() || n); if(a.source === 'trial') return Math.min(cap, n + (a.trialHoursLeft || 1) * 3600000); if(a.source === 'paid'){ const e = a.premiumEndDate ? (window.hlPremEndMs_ ? window.hlPremEndMs_(a.premiumEndDate) : Date.parse(a.premiumEndDate)) : 0; return e ? Math.min(cap, e) : cap; } }catch(e){}
+  return n + HL_KEEP_DAY_;
+}
+async function hlKeepSyncRun_(){   // with internet, after the account was read: Premium renewed = saved items open longer; Premium ended or taken back = they close now; closed for 30 days = removed, so the space is free again
+  try{
+    if(!hlKeepCan_() || !hlKeepUid_() || navigator.onLine === false) return; await hlOffMove_(); const n = Date.now(), all = await hlKeepAll_(); if(!all.length) return; let st = null; const old = [];
+    for(const r of all){
+      if(!r.premium){ if(r.until < n - 30 * HL_KEEP_DAY_) old.push(r); continue; }
+      if(r.extra){   // a document paid separately: the server is asked, at most once a day
+        if(n - r.checked < HL_KEEP_DAY_ && r.until > n && r.until <= n + hlKeepDays_() * HL_KEEP_DAY_) continue; const d = await hlRdrAsk_(r.kind, { Id: r.id });
+        if(d && d.ok === true) await hlKeepTx_('idx', 'readwrite', s => s.put(Object.assign({}, r, { until: n + hlKeepDays_() * HL_KEEP_DAY_, checked: n }), r.key)); else if(d && /^(limit|notFound)$/.test(d.error)) old.push(r); continue;
+      }
+      const p = hlKeepPremEnd_(r.exams); let u = r.until; if(p) u = Math.min(p, n + hlKeepDays_() * HL_KEEP_DAY_); else { if(!st) st = await window.getAccessStatus(); if(st.source === 'none') u = Math.min(u, n); }
+      if(u < n - 30 * HL_KEEP_DAY_){ old.push(r); continue; }
+      if(Math.abs(u - r.until) > 3600000 || (u <= n && r.until > n)) await hlKeepTx_('idx', 'readwrite', s => s.put(Object.assign({}, r, { until: u }), r.key));
+    }
+    for(const r of old) await hlKeepDel_(r.kind, r.id);
+  }catch(e){}
+}
+function hlKeepSoon_(){ clearTimeout(HL_KEEP_.st); HL_KEEP_.st = setTimeout(hlKeepSyncRun_, 1500); }
+window.hlKeepSoon_ = hlKeepSoon_;
+window.addEventListener('online', () => { setTimeout(() => { try{ if(hlKeepUid_()) window.getAccessStatus(true); }catch(e){} }, 2500); });   // connected again: the account is read now, and the saved material opens for the next days
+async function hlKeepHas_(kind, id){   // -> its line in the list, or null (not saved, another account, or the time is over)
+  try{
+    if(!(/^(set|paper)$/.test(kind) ? hlKeepCan_() : hlKeepOn_()) || !hlKeepUid_()) return null;
+    const r = await hlKeepTx_('idx', 'readonly', s => s.get(hlKeepId_(kind, id))); return r && r.uid === hlKeepUid_() && hlKeepNow_() < r.until ? r : null;
   }catch(e){ return null; }
 }
-async function hlKeepAll_(){ try{ if(!hlKeepUid_()) return []; const a = await hlKeepTx_('docs', 'readonly', s => s.getAll()); return (a || []).filter(r => r.uid === hlKeepUid_()).sort((x, y) => y.at - x.at); }catch(e){ return []; } }
-async function hlKeepDel_(kind, id){ try{ await hlKeepTx_('docs', 'readwrite', s => s.delete(hlKeepId_(kind, id))); }catch(e){} }
-async function hlKeepPut_(kind, id, title, premium, extra, bytes, until){   // throws 'full' | 'space'
-  const key = hlKeepId_(kind, id), all = await hlKeepAll_(), old = all.find(r => r.key === key);
-  if(!old && all.length >= HL_KEEP_MAX_) throw new Error('full');
-  const iv = crypto.getRandomValues(new Uint8Array(12)), data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await hlKeepKey_(), bytes), n = Date.now();
-  try{ await hlKeepTx_('docs', 'readwrite', s => s.put({ key, uid: hlKeepUid_(), kind, id: String(id), title: String(title || 'Document').slice(0, 160), premium: !!premium, extra: !!extra, until, checked: n, at: old ? old.at : n, size: bytes.length, iv, data }, key)); }catch(e){ throw new Error('space'); }
-  if(!old){ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
+async function hlKeepGet_(kind, id){   // -> { rec, bytes } or null
+  try{
+    const r = await hlKeepHas_(kind, id); if(!r) return null; const d = await hlKeepTx_('docs', 'readonly', s => s.get(r.key)); if(!d) return null;
+    return { rec: r, bytes: new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.iv }, await hlKeepKey_(), d.data)) };
+  }catch(e){ return null; }
 }
+async function hlKeepJson_(kind, id){ const g = await hlKeepGet_(kind, id); if(!g) return null; try{ return JSON.parse(new TextDecoder().decode(g.bytes)); }catch(e){ return null; } }
+function hlKeepRange_(){ return IDBKeyRange.bound(hlKeepUid_() + '|', hlKeepUid_() + '|\uffff'); }
+async function hlKeepAll_(){ try{ if(!hlKeepUid_()) return []; const a = await hlKeepTx_('idx', 'readonly', s => s.getAll(hlKeepRange_())); return (a || []).sort((x, y) => y.at - x.at); }catch(e){ return []; } }
+async function hlKeepBoth_(f){ const db = await hlKeepDb_(); return new Promise((res, rej) => { const tx = db.transaction(['docs', 'idx'], 'readwrite'); f(tx.objectStore('docs'), tx.objectStore('idx')); tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error || new Error('db')); }); }
+async function hlKeepDel_(kind, id){ try{ const k = hlKeepId_(kind, id); await hlKeepBoth_((a, b) => { a.delete(k); b.delete(k); }); }catch(e){} }
+const HL_KEEP_DOCS_ = /^(siteDoc|pdfs|sectionNotes|solutions|studyNotes)$/;
+async function hlKeepPut_(kind, id, title, premium, extra, bytes, until, exams){   // throws 'full' | 'space'
+  const key = hlKeepId_(kind, id), old = await hlKeepTx_('idx', 'readonly', s => s.get(key));
+  if(!old && HL_KEEP_DOCS_.test(kind) && (await hlKeepAll_()).filter(r => HL_KEEP_DOCS_.test(r.kind)).length >= HL_KEEP_MAX_) throw new Error('full');
+  const iv = crypto.getRandomValues(new Uint8Array(12)), data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await hlKeepKey_(), bytes), n = Date.now();
+  const rec = { key, uid: hlKeepUid_(), kind, id: String(id), title: String(title || 'Document').slice(0, 160), premium: !!premium, extra: !!extra, exams: exams || (old && old.exams) || [], until, checked: n, at: old ? old.at : n, size: bytes.length };
+  try{ await hlKeepBoth_((a, b) => { a.put({ iv, data }, key); b.put(rec, key); }); }catch(e){ throw new Error('space'); }
+  if(!old && !HL_KEEP_.asked){ HL_KEEP_.asked = true; try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
+}
+async function hlKeepPutJson_(kind, id, title, premium, val, exams){ return hlKeepPut_(kind, id, title, premium, false, new TextEncoder().encode(JSON.stringify(val)), await hlKeepUntil_(premium, false, exams), exams); }
 async function hlKeepWorker_(){   // the PDF engine is kept too, so a saved document opens with no internet even after an app update
-  const u = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
-  try{ const t = await hlKeepTx_('meta', 'readonly', s => s.get('w379')); if(t) return t; }catch(e){}
-  try{ const r = await fetch(u); if(!r.ok) return ''; const t = await r.text(); if(t.length < 100000) return ''; await hlKeepTx_('meta', 'readwrite', s => s.put(t, 'w379')); return t; }catch(e){ return ''; }
+  try{ const t = await hlKeepTx_('meta', 'readonly', s => s.get('w380')); if(t) return t; }catch(e){}
+  for(const u of ['hl-lib-pdf-worker.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs']){ try{ const r = await fetch(u); if(!r.ok) continue; const t = await r.text(); if(t.length < 100000 || t.trim()[0] === '<') continue; await hlKeepTx_('meta', 'readwrite', s => s.put(t, 'w380')); return t; }catch(e){} } return '';
 }
 async function hlKeepEngine_(){
-  try{ if(HL_KEEP_.w || !window.pdfjsLib) return; const t = await hlKeepTx_('meta', 'readonly', s => s.get('w379')); if(!t) return; HL_KEEP_.w = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); window.pdfjsLib.GlobalWorkerOptions.workerSrc = HL_KEEP_.w; }catch(e){}
+  try{ if(HL_KEEP_.w || !window.pdfjsLib) return; const t = await hlKeepTx_('meta', 'readonly', s => s.get('w380')) || await hlKeepTx_('meta', 'readonly', s => s.get('w379')); if(!t) return; HL_KEEP_.w = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); window.pdfjsLib.GlobalWorkerOptions.workerSrc = HL_KEEP_.w; }catch(e){}
 }
 const HL_KEEP_ = { w: '', busy: false, stop: false };
 // the reader asks here for the document: saved copy first (checked in the last 24 hours), then the server, then the saved copy again when there is no internet
-async function hlRdrBytes_(kind, row){
+function hlRdrPost_(b){ return postJsonWithTimeout(b, 60000).then(r => r.json()).catch(() => null); }
+async function hlRdrAsk_(kind, row, part){ const tok = (window.getAiAuthToken ? await window.getAiAuthToken().catch(() => '') : ''), id = String(row.Id || ''), more = part == null ? { rg: 1 } : { part }; return hlRdrPost_(Object.assign(kind === 'siteDoc' ? { action: 'siteDocPdf', fid: id, idToken: tok } : { action: 'secondPaperPdf', idToken: tok, kind, id }, more)); }
+// -> { bytes } (the whole file is here) or { part } (page 1 is here, the rest comes in pieces). Throws 'net', 'limit', 'auth' ...
+async function hlRdrGet_(kind, row){
+  const H = HL_RDR_, key = kind + ':' + row.Id, hit = H.cache[key]; if(hit && !hit.bad) return hit instanceof Uint8Array ? { bytes: hit } : { part: hit }; if(hit) delete H.cache[key];
+  const keep = hlRdrKeep_(row), store = v => { H.cache[key] = v; H.order = H.order.filter(k => k !== key); H.order.push(key); while(H.order.length > 4) delete H.cache[H.order.shift()]; return v; };
+  let first = null;
+  if(keep){ const b = await hlRdrDiskGet_(key); if(b && b.length > 100) return { bytes: store(b) }; const f = await hlRdrDiskGet_('first:' + key); if(f){ try{ first = JSON.parse(new TextDecoder().decode(f)); }catch(e){} } }
+  const got = await window.HLDocSrc.open({ first: () => hlRdrAsk_(kind, row), piece: hlRdrPost_, hit: first });
+  if(got.src){
+    if(keep && !first) hlRdrDiskPut_('first:' + key, new TextEncoder().encode(JSON.stringify(got.first)));
+    got.src.onfull = b => { if(keep) hlRdrDiskPut_(key, b); }; return { part: store(got.src) };
+  }
+  return { bytes: store(await hlRdrOld_(kind, row, got.old, keep, key)) };
+}
+async function hlRdrOld_(kind, row, r0, keep, key){   // a server without pieces (or a file it cannot cut): the whole file, 3 parts at a time
+  const parts = Math.max(1, r0.parts | 0), out = [window.HLDocSrc.b64(r0.data)]; let next = 1;
+  const work = async () => { while(next < parts){ const p = next++, r = await hlRdrAsk_(kind, row, p); if(!r) throw new Error('net'); if(r.ok !== true) throw new Error(r.error || 'fail'); out[p] = window.HLDocSrc.b64(r.data); } };
+  await Promise.all([work(), work(), work()]); const buf = new Uint8Array(out.reduce((n, c) => n + c.length, 0)); let at = 0; out.forEach(c => { buf.set(c, at); at += c.length; });
+  if(r0.size && buf.length !== r0.size) throw new Error('fail'); if(keep) hlRdrDiskPut_(key, buf); return buf;
+}
+async function hlRdrBytesNet_(kind, row, prog){ const g = await hlRdrGet_(kind, row); if(g.bytes) return g.bytes; g.part.onprog = prog || null; try{ return await g.part.all(); }finally{ g.part.onprog = null; } }
+// the reader asks here: saved copy first (checked in the last 24 hours), then the server, then the saved copy again when there is no internet
+async function hlRdrGetOff_(kind, row){
   const id = String(row.Id || ''), sv = await hlKeepGet_(kind, id); HL_RDR_.offl = false;
-  if(sv && Date.now() - sv.rec.checked < HL_KEEP_DAY_){ HL_RDR_.offl = true; return sv.bytes; }
+  if(sv && Date.now() - sv.rec.checked < HL_KEEP_DAY_){ HL_RDR_.offl = true; return { bytes: sv.bytes }; }
   try{
-    const b = await hlRdrBytesNet_(kind, row);
-    if(sv){ try{ await hlKeepSave_(kind, id, sv.rec.title, sv.rec.premium, sv.rec.extra, b); HL_RDR_.offl = true; }catch(e){} }
-    return b;
+    const g = await hlRdrGet_(kind, row); if(!sv) return g;
+    const same = g.bytes ? g.bytes.length === sv.bytes.length : g.part.size === sv.bytes.length && g.part.buf.subarray(0, 262144).every((v, i) => v === sv.bytes[i]);   // the server said yes and the file is the same: no need to download it again
+    const save = b => hlKeepSave_(kind, id, sv.rec.title, sv.rec.premium, sv.rec.extra, b).then(hlKeepBtn_).catch(() => {});
+    if(same){ save(sv.bytes); HL_RDR_.offl = true; return { bytes: sv.bytes }; }
+    if(g.bytes) save(g.bytes); else g.part.all().then(save, () => {}); return g;
   }catch(e){
-    if(sv && e.message === 'net'){ HL_RDR_.offl = true; return sv.bytes; }
+    if(sv && e.message === 'net'){ HL_RDR_.offl = true; return { bytes: sv.bytes }; }
     if(sv && (e.message === 'limit' || e.message === 'notFound')) await hlKeepDel_(kind, id);
     throw e;
   }
 }
-async function hlKeepSave_(kind, id, title, premium, extra, bytes){ await hlKeepWorker_(); const until = await hlKeepUntil_(premium, extra); return hlKeepPut_(kind, id, title, premium, extra, bytes, until); }
+async function hlKeepSave_(kind, id, title, premium, extra, bytes, exams){ await hlKeepWorker_(); if(!exams){ const o = await hlKeepHas_(kind, id); exams = o && o.exams && o.exams.length ? o.exams : hlKeepExamsOf_(kind, id); } return hlKeepPut_(kind, id, title, premium, extra, bytes, await hlKeepUntil_(premium, extra, exams), exams); }
+function hlKeepExamsOf_(kind, id){ try{ if(kind === 'siteDoc'){ const d = (HL_LIB_.docs || []).find(x => x.fid === id), m = { hal: 'ha_license', bph: 'bph_license' }; if(d){ const k = hlLibCats_(d).map(x => m[x] || x).filter(x => EXAM_TYPES.some(t => t.key === x)); if(k.length) return k; } } const s = getSelectedPosts()[0]; return s ? [s] : []; }catch(e){ return []; } }
 function hlKeepMB_(b){ return b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB'; }
 const HL_KEEP_ERR_ = { full: 'You already saved ' + HL_KEEP_MAX_ + ' documents. Remove some first.', space: 'Your phone does not have enough free space.', busy: 'Many documents were opened today. Please try again tomorrow.', net: 'No internet. Please try again when you are connected.', limit: 'This one needs Premium for its exam.' };
 function hlKeepErr_(e){ return HL_KEEP_ERR_[e && e.message] || 'Could not save. Please try again.'; }
 async function hlKeepBtn_(){   // the button inside the reader
   const b = document.getElementById('rdOff'), s = HL_RDR_.src; if(!b) return; b.parentNode.style.display = s && HL_RDR_.doc && hlKeepOn_() && hlKeepUid_() ? '' : 'none'; if(!s) return;
-  const on = !!(await hlKeepGet_(s.kind, s.row.Id)); if(HL_RDR_.src !== s) return; b.disabled = false; b.textContent = on ? 'Saved offline ✓' : 'Save offline'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const on = !!(await hlKeepHas_(s.kind, s.row.Id)); if(HL_RDR_.src !== s) return; b.disabled = false; b.textContent = on ? 'Saved offline ✓' : 'Save offline'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 async function hlKeepTap_(){
   const b = document.getElementById('rdOff'), s = HL_RDR_.src; if(!s || b.disabled) return;
   if(b.getAttribute('aria-pressed') === 'true'){ if(confirm('Remove this document from your phone? You can save it again when you have internet.')){ await hlKeepDel_(s.kind, s.row.Id); hlKeepBtn_(); hlKeepList_(); } return; }
   b.disabled = true; b.textContent = 'Saving…';
-  try{ await hlKeepSave_(s.kind, s.row.Id, s.title, /prem/i.test(String(s.row.Access || '')) || s.row.Locked === true, !!s.row.Extra, await hlRdrBytes_(s.kind, s.row)); hlKeepList_(); }catch(e){ alert(hlKeepErr_(e)); }
+  try{ await hlKeepSave_(s.kind, s.row.Id, s.title, /prem/i.test(String(s.row.Access || '')) || s.row.Locked === true, !!s.row.Extra, await hlRdrBytesNet_(s.kind, s.row, p => { if(HL_RDR_.src === s) b.textContent = 'Saving ' + Math.floor(p * 100) + '%'; })); hlKeepList_(); }catch(e){ alert(hlKeepErr_(e)); }
   hlKeepBtn_();
 }
-async function hlKeepOpen_(r){ let ok = false; try{ ok = await hlRdrOpen_(r.kind, { Id: r.id, Access: r.premium ? 'Premium' : 'Free', Extra: r.extra }, r.title); }catch(e){} if(!ok) alert(HL_RDR_.err === 'limit' ? 'Your Premium for this document has ended.' : 'This saved copy must be checked once. Please connect to the internet and open it again.'); hlKeepList_(); }
+async function hlKeepOpen_(r){ let ok = false; try{ ok = await hlRdrOpen_(r.kind, { Id: r.id, Access: r.premium ? 'Premium' : 'Free', Extra: r.extra }, r.title); }catch(e){} if(!ok) alert(HL_RDR_.err === 'limit' ? 'Your Premium for this document has ended.' : await hlKeepLate_(r.kind, r.id) || 'This saved copy must be checked once. Please connect to the internet and open it again.'); hlKeepList_(); }
 function hlKeepMine_(){   // the documents of the student's exam that can be saved now and are not saved yet
   return (HL_LIB_.docs || []).filter(d => d.fid && !d.extra && (!HL_LIB_.mine || hlLibCats_(d).includes(HL_LIB_.mine)));
 }
 async function hlKeepList_(){   // the box "Read without internet" in the Library (hidden when there is nothing to save or to read)
   const box = document.getElementById('hlLibOff'); if(!box) return; if(HL_KEEP_.busy) return;
   if(!hlKeepOn_() || !hlKeepUid_()){ box.textContent = ''; return; }
-  const all = (await hlKeepAll_()).filter(r => r.kind !== 'note'), has = {}; all.forEach(r => { has[r.kind + ':' + r.id] = 1; });
+  const all = (await hlKeepAll_()).filter(r => HL_KEEP_DOCS_.test(r.kind)), has = {}; all.forEach(r => { has[r.kind + ':' + r.id] = 1; });
   let paid = false; try{ const a = await window.getAccessStatus(); paid = a.source === 'paid' || !!a.offer; }catch(e){}
   const todo = hlKeepMine_().filter(d => (!d.premium || paid) && !has['siteDoc:' + d.fid]); box.textContent = ''; if(!all.length && !todo.length) return;
   const el = (t, c, x) => { const e = document.createElement(t); if(c) e.style.cssText = c; if(x != null) e.textContent = x; return e; };
-  const d = el('details', 'border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:0 0 10px;background:var(--t-plain,transparent);'); d.open = box.dataset.open === '1'; d.addEventListener('toggle', () => { box.dataset.open = d.open ? '1' : ''; });
+  const d = el('details', 'border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:10px 0;background:var(--t-plain,transparent);'); d.open = box.dataset.open === '1'; d.addEventListener('toggle', () => { box.dataset.open = d.open ? '1' : ''; });
   const sm = el('summary', 'cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:13.5px;color:var(--ink);', 'Read without internet' + (all.length ? ' (' + all.length + ' saved)' : '')); const pm = el('span', 'margin-left:auto;font-size:20px;font-weight:500;color:var(--ink-soft);', d.open ? '\u2212' : '+'); pm.setAttribute('aria-hidden', 'true'); sm.style.listStyle = 'none'; sm.appendChild(pm); d.addEventListener('toggle', () => { pm.textContent = d.open ? '\u2212' : '+'; }); d.appendChild(sm);
   const inn = el('div', 'padding:0 0 12px;display:grid;gap:8px;'); d.appendChild(inn);
-  inn.appendChild(el('div', 'font-size:12.5px;color:var(--ink-soft);line-height:1.5;', 'Save while you have internet, then read inside this app without internet. The app does not give a PDF file. Connect once a month so that your access can be checked.'));
+  inn.appendChild(el('div', 'font-size:12.5px;color:var(--ink-soft);line-height:1.5;', 'Documents you saved open here without internet, only inside this app.'));
   const st = el('div', 'font-size:12.5px;font-weight:700;color:var(--ink);'); st.setAttribute('role', 'status'); st.hidden = true;
-  if(todo.length){ const b = el('button', 'margin:0;width:100%;', 'Save all documents of my exam (' + todo.length + ')'); b.type = 'button'; b.className = 'btn-secondary'; b.addEventListener('click', () => hlKeepAllRun_(todo, b, st)); inn.appendChild(b); }
+  if(todo.length || all.length){ const b = el('button', 'margin:0;width:100%;', 'Save documents, notes and questions for offline'); b.type = 'button'; b.className = 'btn-secondary'; b.addEventListener('click', () => hlOffCentre_()); inn.appendChild(b); }
   inn.appendChild(st);
   all.forEach(r => {
     const w = el('div', 'display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line);'), t = el('div', 'flex:1;min-width:0;'), left = Math.ceil((r.until - Date.now()) / HL_KEEP_DAY_);
-    t.appendChild(el('div', 'font-size:13px;font-weight:650;color:var(--ink);overflow-wrap:anywhere;', r.title)); t.appendChild(el('div', 'font-size:12px;color:var(--ink-soft);', hlKeepMB_(r.size) + ' · ' + (left > 0 ? 'opens offline for ' + left + (left === 1 ? ' day' : ' days') : 'connect once to open again'))); w.appendChild(t);
+    t.appendChild(el('div', 'font-size:13px;font-weight:650;color:var(--ink);overflow-wrap:anywhere;', r.title)); t.appendChild(el('div', 'font-size:12px;color:var(--ink-soft);', hlKeepMB_(r.size) + ' · ' + (left > 0 ? 'opens offline for ' + left + (left === 1 ? ' day' : ' days') : 'connect to the internet to open again'))); w.appendChild(t);
     const o = el('button', 'margin:0;width:auto;padding:7px 14px;font-size:13px;flex:none;', 'Open'), x = el('button', 'margin:0;width:auto;padding:7px 10px;font-size:13px;flex:none;', 'Remove'); o.type = x.type = 'button'; o.className = x.className = 'btn-secondary'; x.setAttribute('aria-label', 'Remove ' + r.title + ' from the phone');
     o.addEventListener('click', () => hlKeepOpen_(r)); x.addEventListener('click', async () => { await hlKeepDel_(r.kind, r.id); hlKeepList_(); }); w.appendChild(o); w.appendChild(x); inn.appendChild(w);
   });
   box.appendChild(d);
-}
-async function hlKeepAllRun_(todo, b, st){
-  if(HL_KEEP_.busy){ HL_KEEP_.stop = true; b.textContent = 'Stopping…'; return; }
-  HL_KEEP_.busy = true; HL_KEEP_.stop = false; st.hidden = false; b.textContent = 'Stop'; let n = 0, skip = 0, end = '';
-  for(const d of todo){
-    if(HL_KEEP_.stop) break; st.textContent = 'Saving ' + (n + skip + 1) + ' of ' + todo.length + ': ' + d.title;
-    const row = { Id: d.fid, Access: d.premium ? 'Premium' : 'Free' };
-    try{ const by = await hlRdrBytesNet_('siteDoc', row); if(by[0] !== 37 || by[1] !== 80) throw new Error('kind'); await hlKeepSave_('siteDoc', d.fid, d.title, d.premium, false, by); n++; }
-    catch(e){ if(['full', 'space', 'busy', 'net', 'auth'].includes(e.message)){ end = hlKeepErr_(e); break; } skip++; }
-  }
-  HL_KEEP_.busy = false; const box = document.getElementById('hlLibOff'); if(box) box.dataset.open = '1'; await hlKeepList_();
-  const s2 = document.querySelector('#hlLibOff [role=status]'); if(s2){ s2.hidden = false; s2.textContent = n + (n === 1 ? ' document' : ' documents') + ' saved.' + (skip ? ' ' + skip + ' could not be saved.' : '') + (end ? ' ' + end : ''); }
-}
-async function hlRdrBytesNet_(kind, row){
-  const key = kind + ':' + row.Id;
-  if(HL_RDR_.cache[key]) return HL_RDR_.cache[key];
-  const keep = hlRdrKeep_(row);
-  if(keep){ const hit = await hlRdrDiskGet_(key); if(hit && hit.length > 100){ HL_RDR_.cache[key] = hit; HL_RDR_.order.push(key); return hit; } }
-  // v786: part 1 tells how many parts there are; the others come together (3 at a time) and the message shows the percentage
-  const getPart = async (p, total) => {
-    let d = null;
-    try{
-      const tok = (window.getAiAuthToken ? await window.getAiAuthToken() : '');
-      const body = kind === 'siteDoc' ? { action: 'siteDocPdf', fid: String(row.Id || ''), part: p, idToken: tok } : { action: 'secondPaperPdf', idToken: tok, kind: kind, id: String(row.Id || ''), part: p };
-      const res = await postJsonWithTimeout(body, 60000);
-      d = await res.json();
-    }catch(e){ throw new Error('net'); }
-    if(!d || d.ok !== true || typeof d.data !== 'string') throw new Error((d && d.error) || 'fail');
-    const bn = atob(d.data), u = new Uint8Array(bn.length); for(let i = 0; i < bn.length; i++) u[i] = bn.charCodeAt(i);
-    return { u: u, parts: Math.max(1, d.parts | 0), size: d.size | 0 };
-  };
-  hlRdrMsg_('Opening…');
-  const first = await getPart(0), parts = first.parts, chunks = new Array(parts); chunks[0] = first.u;
-  let doneN = 1; const say = () => { if(parts > 1) hlRdrMsg_('Opening… ' + Math.min(99, Math.round(doneN * 100 / parts)) + '%'); };
-  say();
-  let next = 1, failed = null;
-  const worker = async () => { while(!failed){ const p = next++; if(p >= parts) return; try{ const r = await getPart(p); chunks[p] = r.u; doneN++; say(); }catch(e){ failed = e; } } };
-  if(parts > 1) await Promise.all([worker(), worker(), worker()]);
-  if(failed) throw failed;
-  let tot = 0; chunks.forEach(c => { tot += c ? c.length : 0; });
-  if(kind !== 'siteDoc' && first.size && tot !== first.size) throw new Error('fail');
-  const buf = new Uint8Array(tot); let at = 0; chunks.forEach(c => { buf.set(c, at); at += c.length; });
-  if(keep) hlRdrDiskPut_(key, buf);
-  HL_RDR_.cache[key] = buf; HL_RDR_.order.push(key);
-  while(HL_RDR_.order.length > 2){ delete HL_RDR_.cache[HL_RDR_.order.shift()]; }
-  return buf;
 }
 // -> true when the reader showed the PDF; false when the old viewer should be used instead
 async function hlRdrOpen_(kind, row, title){
   if(!row || !row.Id) return false;
   hlRdrBuild_(); HL_RDR_.err = ''; HL_RDR_.src = { kind: kind, row: row, title: title || 'Document' }; hlKeepBtn_();
   const d = document.getElementById('hlRdr'); let th = 'light'; try{ th = localStorage.getItem('hl_rdr_theme') || 'light'; }catch(e){}
-  HL_RDR_.key = kind + ':' + row.Id; hlRdrInkLoad_(); HL_RDR_.hOn = false; try{ document.getElementById('rdHl').setAttribute('aria-pressed', 'false'); document.getElementById('rdInk').classList.remove('on'); }catch(e){} HL_RDR_.doc = null; HL_RDR_.page = 1; HL_RDR_.total = 0; HL_RDR_.zoom = 1; hlRdrZoom_(1); hlRdrTheme_(th);
-  HL_RDR_.tx = {}; HL_RDR_.txOn = false; hlRdrSrClear_(); try{ document.getElementById('rdTx').setAttribute('aria-pressed', 'false'); document.getElementById('rdTxBox').style.display = 'none'; ['rdCanvas', 'rdInk', 'rdSv'].forEach(i => { const x = document.getElementById(i); x.style.display = ''; }); document.getElementById('rdSrRow').classList.remove('on'); document.getElementById('rdBmRow').classList.remove('on'); document.getElementById('rdBl').setAttribute('aria-pressed', 'false'); document.getElementById('rdSr').setAttribute('aria-pressed', 'false'); document.getElementById('rdQ').value = ''; }catch(e){}
+  HL_RDR_.key = kind + ':' + row.Id; hlRdrInkLoad_(); HL_RDR_.hOn = false; try{ document.getElementById('rdHl').setAttribute('aria-pressed', 'false'); document.getElementById('rdPages').classList.remove('hl-on'); }catch(e){} HL_RDR_.doc = null; hlRdrEmpty_(); HL_RDR_.first = false; HL_RDR_.pre = ''; HL_RDR_.lastInk = 0; HL_RDR_.lastW = 0; HL_RDR_.srTo = 0; HL_RDR_.part = null; hlRdrNote_(''); HL_RDR_.page = 1; HL_RDR_.total = 0; HL_RDR_.zoom = 1; hlRdrZoom_(1); hlRdrTheme_(th);
+  HL_RDR_.tx = {}; HL_RDR_.txOn = false; hlRdrSrClear_(); try{ document.getElementById('rdTx').setAttribute('aria-pressed', 'false'); document.getElementById('rdTxBox').style.display = 'none'; document.getElementById('rdPages').hidden = false; document.getElementById('rdSrRow').classList.remove('on'); document.getElementById('rdBmRow').classList.remove('on'); document.getElementById('rdBl').setAttribute('aria-pressed', 'false'); document.getElementById('rdSr').setAttribute('aria-pressed', 'false'); document.getElementById('rdQ').value = ''; }catch(e){}
   document.getElementById('rdTitle').textContent = title || 'PDF';
-  const cv = document.getElementById('rdCanvas'); cv.width = 1; cv.height = 1; cv.style.width = '0px'; cv.style.height = '0px'; cv.classList.add('rd-wait'); try{ const pr = document.getElementById('rdPre'); pr.style.display = 'none'; pr.removeAttribute('src'); }catch(e){}
+  const run = ++HL_RDR_.run;
   document.getElementById('rdNum').value = '1'; document.getElementById('rdOf').textContent = '/ 1';
   d.classList.add('on'); document.body.style.overflow = 'hidden'; hlRdrMsg_('Loading…');
   try{
@@ -33699,17 +33903,20 @@ async function hlRdrOpen_(kind, row, title){
       const myKey = HL_RDR_.key;
       try{ fetch(SHEET_API_URL + '?action=siteDocThumb&fid=' + encodeURIComponent(String(row.Id || ''))).then(r => r.json()).then(j => {
         if(!j || !j.ok || !/^image\/(png|jpeg)$/.test(j.mime || '') || typeof j.data !== 'string' || HL_RDR_.key !== myKey || HL_RDR_.doc || !d.classList.contains('on')) return;
-        const pr = document.getElementById('rdPre'); if(pr){ pr.src = 'data:' + j.mime + ';base64,' + j.data; pr.style.display = 'block'; }
+        HL_RDR_.pre = 'data:' + j.mime + ';base64,' + j.data; const bx = document.getElementById('rdPages'), pg = document.createElement('div'), im = document.createElement('img'), w = hlRdrPageW_(); if(bx.firstChild) return; pg.className = 'rd-pg ok'; pg.style.cssText = 'width:' + w + 'px;height:' + Math.floor(w * 1.414) + 'px'; im.className = 'rd-pre'; im.alt = ''; im.src = HL_RDR_.pre; pg.appendChild(im); bx.appendChild(pg);
       }).catch(() => {}); }catch(e){}
     }
-    const bytes = await hlRdrBytes_(kind, row); if(HL_RDR_.offl) await hlKeepEngine_();
-    const doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
-    if(!d.classList.contains('on')){ try{ doc.destroy(); }catch(e){} return true; }
+    const got = await hlRdrGetOff_(kind, row); if(HL_RDR_.offl) await hlKeepEngine_();
+    const gone = () => run !== HL_RDR_.run || !d.classList.contains('on'); if(gone()) return true;
+    if(got.part){ const pt = got.part; HL_RDR_.part = pt; pt.onwait = c => { if(HL_RDR_.part === pt) hlRdrNote_(c); if(c === 'changed'){ try{ caches.open('hl-docs-v1').then(x => x.delete('/hl-doc/' + encodeURIComponent('first:' + HL_RDR_.key))); }catch(e){} } }; pt.wake(); }
+    const task = got.part ? got.part.task(lib) : lib.getDocument({ data: got.bytes.slice(0) }), doc = await task.promise;
+    if(gone()){ try{ doc.destroy(); }catch(e){} return true; }
     HL_RDR_.doc = doc; HL_RDR_.total = doc.numPages; hlKeepBtn_();
     let p = 1; try{ p = parseInt(localStorage.getItem('hl_rdr_p_' + HL_RDR_.key), 10) || 1; }catch(e){}
-    HL_RDR_.page = Math.max(1, Math.min(doc.numPages, p)); hlRdrMsg_('Loading…'); hlRdrDraw_();
+    HL_RDR_.page = Math.max(1, Math.min(doc.numPages, p)); hlRdrMsg_(HL_RDR_.pre ? '' : 'Loading…'); { const p0 = HL_RDR_.page; HL_RDR_.lastW = document.getElementById('rdStage').clientWidth; hlRdrDraw_(); if(p0 > 1) hlRdrGo_(p0); else document.getElementById('rdStage').scrollTop = 0; }
     return true;
   }catch(err){
+    if(run !== HL_RDR_.run) return true;
     const code = err && err.message ? err.message : ''; HL_RDR_.err = code;
     hlRdrClose_();
     if(code === 'auth'){ alert('Please close the app completely and open it again, then try once more.'); return true; }
@@ -33756,7 +33963,7 @@ function hlLibBuild_(){
   st.textContent = '#hlLibScreen .hl-lib-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:8px -4px 10px;padding:2px 4px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}#hlLibScreen .hl-lib-chips::-webkit-scrollbar{display:none}#hlLibScreen .hl-lib-chip{flex:none;white-space:nowrap}#hlLibScreen .hl-lib-chip{--c:#0F766E;font:inherit;font-weight:700;font-size:13px;padding:7px 12px 7px 24px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 45%,#CBD5E1);background:#fff;color:#0B1F3A;position:relative;cursor:pointer}#hlLibScreen .hl-lib-chip::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c)}#hlLibScreen .hl-lib-chip[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}#hlLibScreen .hl-lib-chip[aria-pressed="true"]::before{background:#fff}#hlLibScreen .hl-lib-q{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid #CBD5E1;font:inherit;font-size:14px}#hlLibScreen .hl-lib-list{display:grid;gap:10px;grid-template-columns:1fr}#hlLibScreen .hl-lib-card{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid #E2E8F0;border-top:4px solid var(--c,#0F766E);background:#fff;color:#0B1F3A;cursor:pointer;overflow-wrap:anywhere}#hlLibScreen .hl-lib-card b{font-size:14.5px;line-height:1.35}#hlLibScreen .hl-lib-card span{font-size:12px;color:#475569}#hlLibScreen .hl-lib-prem{align-self:flex-start;font-size:11px;font-weight:800;color:#92400E;background:#FEF3C7;border-radius:99px;padding:2px 8px}';
   document.head.appendChild(st);
   const st2 = document.createElement('style');
-  st2.textContent = '#hlLibScreen .hl-lib-card{display:flex !important;flex-direction:row;align-items:center;gap:12px;text-align:left}#hlLibScreen .hl-lib-th{flex:none;width:62px;height:82px;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,var(--c,#0F766E),#0B1F3A);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;border:1px solid rgba(15,23,42,.12)}#hlLibScreen .hl-lib-th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;background:#fff}#hlLibScreen .hl-lib-tx{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}';
+  st2.textContent = '#hlLibScreen .hl-lib-gh{grid-column:1/-1;margin:10px 0 0;font-size:15px;font-weight:750;line-height:1.35;color:var(--ink)}#hlLibScreen .hl-lib-gh:first-child{margin-top:0}#hlLibScreen .hl-lib-card{display:flex !important;flex-direction:row;align-items:center;gap:12px;text-align:left}#hlLibScreen .hl-lib-th{flex:none;width:62px;height:82px;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,var(--c,#0F766E),#0B1F3A);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;border:1px solid rgba(15,23,42,.12)}#hlLibScreen .hl-lib-th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;background:#fff}#hlLibScreen .hl-lib-tx{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}';
   document.head.appendChild(st2);
   const sc = document.createElement('div'); sc.className = 'screen'; sc.id = 'hlLibScreen';
   sc.innerHTML = '<div class="back-link" data-back="studyResources">← Back</div><div class="home-body"><div class="section-title">Library</div><div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">Syllabus, books, guidelines and notes. New documents appear here as soon as they are added.</div><input class="hl-lib-q" id="hlLibQ" type="search" placeholder="Search title, group or note" autocomplete="off"><div id="hlLibRecent"></div><div id="hlLibOff"></div><div class="hl-lib-chips" id="hlLibChips" role="group" aria-label="Category"></div><div class="hl-lib-chips hl-lib-papers" id="hlLibPapers" role="group" aria-label="First Paper or Second Paper"></div><button type="button" class="btn-secondary" id="hlLibToSp" style="margin:0 0 8px;width:100%;text-align:left;">Second Paper: notes, solutions and PDFs &rarr;</button><div id="hlLibCount" style="font-size:12.5px;color:var(--ink-soft);margin:2px 0 8px;"></div><div class="hl-lib-list" id="hlLibList"></div><button class="btn-secondary" id="hlLibMore" type="button" style="display:none;margin:12px 0;">Show more</button></div>';
@@ -33818,7 +34025,10 @@ function hlLibDraw_(keep){
   if(!HL_LIB_.docs){ cnt.textContent = 'Loading…'; more.style.display = 'none'; return; }
   if(!keep) hlLibPapers_();
   const res = HL_LIB_.docs.filter(d => hlLibInSel_(d) && (HL_LIB_.acc === 'All' || (HL_LIB_.acc === 'Premium') === !!d.premium) && (HL_LIB_.pp === 'All' || hlLibPaperOf_(d) === HL_LIB_.pp || hlLibPaperOf_(d) === 'Both Papers'));
+  const grp = !/^(no|off|false|0)$/i.test(String(hlSetting_('library_free_first', 'Yes') || '').trim()), rank = d => !d.premium ? 0 : d.extra && !window.HL_PLAY_ ? 2 : 1, num = [0, 0, 0]; if(grp){ res.sort((x, y) => rank(x) - rank(y)); res.forEach(d => { num[rank(d)]++; }); }   // v840: the newest-first order stays inside each group
+  const heads = grp && num.filter(Boolean).length > 1, HN = ['Free documents', 'Premium documents', 'Paid separately']; let last = -1;
   res.slice(0, HL_LIB_.shown).forEach(d => {
+    if(heads && rank(d) !== last){ last = rank(d); const h = document.createElement('h3'); h.className = 'hl-lib-gh'; h.textContent = HN[last] + ' (' + num[last] + ')'; list.appendChild(h); }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hl-gcard' + (d.premium ? ' hl-prem' : '') + (d.premium && d.extra ? ' hl-sep' : '');
     const th = document.createElement('span'); th.className = 'hl-gth'; th.textContent = (String(d.section || d.title).trim().charAt(0) || 'D').toUpperCase(); b.appendChild(th);
     const tx = document.createElement('span'); tx.className = 'hl-gtx'; b.appendChild(tx);
@@ -33876,7 +34086,7 @@ function hlLibWarm_(res){
         const rd = document.getElementById('hlRdr'); if(rd && rd.classList.contains('on')) return;
         if(!document.getElementById('hlLibScreen').classList.contains('active')) return;
         HL_LIB_.warm[d.fid] = 1; n++;
-        try{ await hlRdrBytes_('siteDoc', { Id: d.fid, Access: 'Free' }); }catch(e){}
+        try{ await hlRdrGet_('siteDoc', { Id: d.fid, Access: 'Free' }); }catch(e){}   // v840: only the first piece
       }
     }catch(e){}
   }, 1200);
@@ -33940,8 +34150,9 @@ async function hlLibOpenDoc_(d, btn){
   if(!d.fid){ window.open(d.link, '_blank', 'noopener'); return; }
   const W = { trial: { en: 'Your free trial is for practice. This document opens with Premium.', ne: 'Free trial अभ्यासका लागि हो। यो document Premium बाट खुल्छ।' }, free: { en: 'This document is for Premium students. Choose a plan to open it.', ne: 'यो document Premium विद्यार्थीका लागि हो। खोल्न plan छान्नुहोस्।' }, exam: { en: 'Your Premium is for another exam. To open this document, add its exam.', ne: 'तपाईंको Premium अर्को परीक्षाको हो। यो खोल्न यसको परीक्षा थप्नुहोस्।' }, sep: { en: 'This document has its own fee and is not part of Premium.', ne: 'यो document को छुट्टै शुल्क छ, Premium भित्र पर्दैन।' } };
   const buy = k => { const c = hlLibCats_(d).map(x => ({ hal:'ha_license', bph:'bph_license' })[x] || x).find(x => EXAM_TYPES.some(t => t.key === x)), mine = getSelectedPosts()[0]; return hlOpenBuy_(Object.assign({ doc: { fid: d.fid, title: d.title, extra: !!d.extra }, why: W[k] }, c && !d.extra && !hlSpExamKeys_(d.exam || '').includes(mine) ? { exam: c } : {})); };
-  if(d.premium && !d.extra && !(await hlKeepGet_('siteDoc', d.fid))){
+  if(d.premium && !d.extra && !(await hlKeepHas_('siteDoc', d.fid))){
     let src = 'none'; try{ const a = window.getAccessStatus ? await window.getAccessStatus() : null; src = a ? (a.offer ? 'paid' : a.source) : 'none'; }catch(e){}
+    if(src !== 'paid' && navigator.onLine === false){ const late = await hlKeepLate_('siteDoc', d.fid); if(late){ alert(late); return; } }
     if(src !== 'paid'){ buy(src === 'trial' ? 'trial' : 'free'); return; }
   }
   hlRdrHistAdd_(d);
@@ -33949,7 +34160,7 @@ async function hlLibOpenDoc_(d, btn){
   let ok = false; try{ ok = await hlRdrOpen_('siteDoc', { Id: d.fid, Access: d.premium ? 'Premium' : 'Free', Extra: d.extra }, d.title); }catch(e){}
   if(btn) btn.style.opacity = old;
   if(!ok){
-    if(HL_RDR_.err === 'net' && navigator.onLine === false){ alert('No internet. Only the documents you saved open without internet: Library, "Read without internet".'); return; }
+    if(HL_RDR_.err === 'net' && navigator.onLine === false){ alert(await hlKeepLate_('siteDoc', d.fid) || 'No internet. Only the documents you saved open without internet: Library, "Read without internet".'); return; }
     if(!d.premium){ window.open(d.link, '_blank', 'noopener'); return; }
     if(HL_RDR_.err === 'limit') buy(d.extra ? 'sep' : 'exam'); else alert('The document could not be loaded. Please check your internet and try again in a minute.');
   }
@@ -34835,7 +35046,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v839'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v841'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -40794,7 +41005,7 @@ if ('serviceWorker' in navigator) {
     + '.pbx button,.pbx a.px-b{font:inherit;font-weight:650;margin:0;width:auto;min-height:44px;padding:9px 16px;border-radius:12px;border:1px solid var(--pbx-line);background:var(--t-plain);color:var(--t-ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:none}.pbx button[aria-pressed="true"]{background:#0F766E;border-color:#0F766E;color:#fff}.pbx button.px-go{background:#0F766E;border-color:#0F766E;color:#fff;width:100%;min-height:50px;font-size:15px}.pbx button:disabled{opacity:.6}.pbx button.px-sm{min-height:36px;padding:5px 12px;font-size:12.5px}'
     + '.pbx .px-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.pbx button.px-plan{display:grid;justify-items:start;gap:2px;padding:12px;text-align:left;align-content:start;justify-content:start;background:var(--t-plain);border:1px solid var(--pbx-line);color:var(--t-ink);transform:none}.pbx button.px-plan b{font-size:18px}.pbx button.px-plan s{opacity:.7;font-weight:500}.pbx button.px-plan small{font-size:12px;font-weight:500}.pbx button.px-plan[aria-pressed="true"]{background:#0F766E;border-color:#0F766E;color:#fff}'
     + '.pbx .px-card{display:grid;gap:8px;padding:14px;border-radius:12px;background:var(--t-plain);border:1px solid var(--pbx-line)}.pbx .px-kv{display:flex;justify-content:space-between;align-items:center;gap:10px}.pbx .px-kv span{color:var(--t-sub);font-size:12.5px;display:block}.pbx .px-kv b{font-size:15px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.pbx .px-amt{font-size:20px;font-weight:800}.pbx .px-qr{width:min(240px,100%);height:auto;border-radius:10px;background:#fff;justify-self:center}'
-    + '.pbx label.px-f{display:grid;gap:4px;font-weight:650;font-size:13px;color:var(--t-ink)}.pbx input{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--pbx-line);background:var(--pbx-in);color:var(--t-ink);font:inherit;font-weight:500;margin:0}.pbx label .px-sub{font-weight:500}.pbx ul{margin:0;padding-left:20px}.pbx li{margin:3px 0;color:var(--t-ink)}.pbx .px-inc{list-style:none;padding:0;display:grid;gap:6px}.pbx .px-inc li{display:flex;gap:10px;margin:0}.pbx .px-inc li::before{content:"\\2713";color:var(--pbx-ok);font-weight:800}.pbx .px-ln{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--pbx-line)}.pbx .px-ln span{color:var(--t-sub);flex:none}.pbx .px-ln b{text-align:right;overflow-wrap:anywhere;min-width:0}.pbx label.px-ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:650;cursor:pointer}.pbx label.px-ck input{width:22px;height:22px;min-height:0;flex:none;accent-color:#0F766E;padding:0}.pbx summary{cursor:pointer;font-weight:650;min-height:40px;display:flex;align-items:center;justify-content:space-between;list-style:none}.pbx summary::-webkit-details-marker{display:none}.pbx summary::after{content:"+";font-size:20px;color:var(--t-sub)}.pbx details[open] summary::after{content:"\\2212"}.pbx .px-how{list-style:none;padding:0;margin:4px 0 0;counter-reset:h;display:grid;gap:12px}.pbx .px-how li{counter-increment:h;display:flex;gap:12px;margin:0}.pbx .px-how li::before{content:counter(h);flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--pbx-ok);color:var(--pbx-ok);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}.pbx .px-how.px-ne li::before{content:counter(h,devanagari)}.pbx .px-how li>div{min-width:0}.pbx .px-how b{display:block;font-weight:650}.pbx .px-how span{color:var(--t-sub);font-size:13px}.pbx-sh:focus{outline:none}.pbx-sh .pbx .px-top{position:sticky;top:-18px;z-index:3;background:var(--pbx-bg);margin:-18px 0 0;padding:14px 0 10px}@media (min-width:700px){.pbx-sh .pbx .px-top{top:-24px;margin-top:-24px;padding-top:20px}}.pbx .px-warn{border-color:#D97706;border-width:1.5px}.pbx .px-warn b{color:var(--t-ink)}.pbx .px-kv b.px-user{font-size:18px;letter-spacing:.06em;font-weight:800}.pbx .px-kv>div{min-width:0}.pbx .px-kv button{flex:none}.pbx .px-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pbx .px-err{color:var(--pbx-err);font-weight:650}.pbx .px-st{font-weight:700}.pbx .px-st.px-approved{color:var(--pbx-ok)}.pbx .px-st.px-rejected{color:var(--pbx-err)}'
+    + '.pbx label.px-f{display:grid;gap:4px;font-weight:650;font-size:13px;color:var(--t-ink)}.pbx input{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--pbx-line);background:var(--pbx-in);color:var(--t-ink);font:inherit;font-weight:500;margin:0}.pbx label .px-sub{font-weight:500}.pbx ul{margin:0;padding-left:20px}.pbx li{margin:3px 0;color:var(--t-ink)}.pbx .px-inc{list-style:none;padding:0;display:grid;gap:6px}.pbx .px-inc li{display:flex;gap:10px;margin:0}.pbx .px-inc li::before{content:"\\2713";color:var(--pbx-ok);font-weight:800}.pbx .px-ln{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--pbx-line)}.pbx .px-ln span{color:var(--t-sub);flex:none}.pbx .px-ln b{text-align:right;overflow-wrap:anywhere;min-width:0}.pbx label.px-ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:650;cursor:pointer}.pbx label.px-ck input{width:22px;height:22px;min-height:0;flex:none;accent-color:#0F766E;padding:0}.pbx summary{cursor:pointer;font-weight:650;min-height:40px;display:flex;align-items:center;justify-content:space-between;list-style:none}.pbx summary::-webkit-details-marker{display:none}.pbx summary::after{content:"+";font-size:20px;color:var(--t-sub)}.pbx details[open] summary::after{content:"\\2212"}.pbx .px-how{list-style:none;padding:0;margin:4px 0 0;counter-reset:h;display:grid;gap:12px}.pbx .px-how li{counter-increment:h;display:flex;gap:12px;margin:0}.pbx .px-how li::before{content:counter(h);flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--pbx-ok);color:var(--pbx-ok);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}.pbx .px-how.px-ne li::before{content:counter(h,devanagari)}.pbx .px-how li>div{min-width:0}.pbx .px-how b{display:block;font-weight:650}.pbx .px-how span{color:var(--t-sub);font-size:13px}.pbx-sh:focus{outline:none}.pbx-sh .pbx .px-top{position:sticky;top:-18px;z-index:3;background:var(--pbx-bg);margin:-18px 0 0;padding:14px 0 10px}@media (min-width:700px){.pbx-sh .pbx .px-top{top:-24px;margin-top:-24px;padding-top:20px}}.pbx .px-warn{border-color:#D97706;border-width:1.5px}.pbx .px-offer{border-color:#0F766E;border-width:1.5px}.pbx .px-warn b{color:var(--t-ink)}.pbx .px-kv b.px-user{font-size:18px;letter-spacing:.06em;font-weight:800}.pbx .px-kv>div{min-width:0}.pbx .px-kv button{flex:none}.pbx .px-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pbx .px-err{color:var(--pbx-err);font-weight:650}.pbx .px-st{font-weight:700}.pbx .px-st.px-approved{color:var(--pbx-ok)}.pbx .px-st.px-rejected{color:var(--pbx-err)}'
     + '.pbx-bk{position:fixed;inset:0;z-index:2147482000;background:rgba(5,12,24,.62);display:flex;align-items:flex-end;justify-content:center}.pbx-sh{width:min(560px,100%);max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:18px 18px calc(22px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:var(--pbx-bg)}@media (min-width:700px){.pbx-bk{align-items:center;padding:20px}.pbx-sh{border-radius:18px;padding:24px}}'
     + ':root{--pbx-bg:#FFFFFF;--pbx-in:#FFFFFF;--pbx-line:rgba(20,35,58,.18);--pbx-err:#B42318;--pbx-ok:#0F766E}.pbx-dark{--pbx-bg:#101E34;--pbx-in:#0C182B;--pbx-line:rgba(255,255,255,.18);--pbx-err:#FCA5A5;--pbx-ok:#5EEAD4}';
   function el(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; }
@@ -40894,12 +41105,22 @@ if ('serviceWorker' in navigator) {
       if(d.open === false){ var cl = el('div', 'px-card'); cl.appendChild(el('p', null, d.closedMsg || t.shut)); var cq = contact(hello()); if(cq) cl.appendChild(cq); box.appendChild(cl); return; }
       if(!d.item && !d.plans.length){ box.appendChild(el('p', 'px-sub', t.noPlan)); return; }
       var pr = el('div'), am = el('p', 'px-amt'), low = d.item ? d.item : d.plans.slice().sort(function(a, b){ return a.price - b.price; })[0];
-      am.textContent = (d.item || d.plans.length < 2 ? '' : t.from + ' ') + rs(low.price); if(low.base > low.price){ am.appendChild(document.createTextNode('  ')); am.appendChild(el('s', 'px-sub', rs(low.base))); } pr.appendChild(am); if(d.item) pr.appendChild(el('p', 'px-sub', t.valid + ': ' + (d.item.days ? d.item.days + ' ' + t.days : t.life))); box.appendChild(pr);
+      am.textContent = (d.item || d.plans.length < 2 ? '' : t.from + ' ') + rs(low.price); if(low.base > low.price){ am.appendChild(document.createTextNode('  ')); am.appendChild(el('s', 'px-sub', rs(low.base))); } pr.appendChild(am); if(d.item) pr.appendChild(el('p', 'px-sub', t.valid + ': ' + (d.item.days ? d.item.days + ' ' + t.days : t.life))); box.appendChild(pr); offerLine(d);
       box.appendChild(btn('px-go', t.buy, function(){ go(1); }));
       var hw = el('details'), ol = el('ol', 'px-how' + (lang() === 'ne' ? ' px-ne' : '')), ne = lang() === 'ne', own = o.how ? (ne ? (o.how.ne.length ? o.how.ne : o.how.en) : (o.how.en.length ? o.how.en : o.how.ne)) : []; hw.open = S.how !== false; hw.addEventListener('toggle', function(){ S.how = hw.open; }); hw.appendChild(el('summary', null, sep ? t.howD : t.how));
       (own.length && !sep ? own.map(function(x){ return ['', x]; }) : steps(ne, sep, !sep && !!o.autoPay && (d.auto || []).length > 0)).forEach(function(z){ var li = el('li'), w = el('div'); if(z[0]) w.appendChild(el('b', null, z[0])); w.appendChild(el('span', null, z[1])); li.appendChild(w); ol.appendChild(li); }); hw.appendChild(ol); if(o.noHow){ ol.hidden = true; hw.hidden = !d.video; } if(d.video){ var va = el('a', 'px-b', t.vid); va.href = d.video; va.target = '_blank'; va.rel = 'noopener noreferrer'; va.style.marginTop = '8px'; hw.appendChild(va); } box.appendChild(hw);
       if(d.group){ var g = sec(t.grp); g.appendChild(el('p', 'px-sub', d.group)); } if(d.refund){ var rf = sec(t.ref); rf.appendChild(el('p', 'px-sub', d.refund)); }
       var c = contact(hello()); if(c){ var q = sec(t.ask); q.appendChild(c); } box.appendChild(el('p', 'px-sub', t.safe));
+    }
+    /* the owner's limited offer: how much, until when, how many places are left (real numbers from the server) */
+    function offerLine(d){
+      var f = d && d.offer; if(!f || !f.pct || (d.item)) return; var ne = lang() === 'ne', c = el('div', 'px-card px-offer'), nm = ne ? f.ne || f.en : f.en || f.ne, a = [], dt = '';
+      if(f.until){ var q = f.until.split('-'); dt = Number(q[2]) + ' ' + (ne ? ['जनवरी','फेब्रुअरी','मार्च','अप्रिल','मे','जुन','जुलाई','अगस्ट','सेप्टेम्बर','अक्टोबर','नोभेम्बर','डिसेम्बर'] : ['January','February','March','April','May','June','July','August','September','October','November','December'])[q[1] - 1] + ' ' + q[0]; }
+      c.appendChild(el('b', null, (nm ? nm + ': ' : '') + (ne ? f.pct + '% छुट' : f.pct + '% off')));
+      if(f.kept) a.push(ne ? 'यो मूल्य तपाईंका लागि केही समय मात्र रहन्छ।' : 'This price stays for you for a short time only.');
+      if(dt) a.push(ne ? dt + ' सम्म मात्र।' : 'Until ' + dt + '.');
+      if(f.left) a.push(ne ? 'अब ' + f.left + ' जनाका लागि मात्र बाँकी।' : f.left === 1 ? 'Only 1 place left.' : 'Only ' + f.left + ' places left.');
+      if(a.length) c.appendChild(el('p', 'px-sub', a.join(' '))); box.appendChild(c);
     }
     /* a limit was reached: what happened, the rule, when it opens again, what to do until then */
     function limitCard(t){
@@ -40925,6 +41146,7 @@ if ('serviceWorker' in navigator) {
       box.appendChild(el('h3', null, t.st1));
       if(d.item){ var c0 = el('div', 'px-card'); c0.appendChild(el('b', null, d.item.title)); c0.appendChild(el('p', 'px-amt', rs(d.item.price))); box.appendChild(c0); }
       else {
+        offerLine(d);
         var e1 = sec(t.exs), r1 = el('div', 'px-row'); o.exams.forEach(function(x){ var on = S.exams.indexOf(x[0]) >= 0; r1.appendChild(btn('px-sm', (on ? '\u2713 ' : '') + x[1], function(){ keep(); S.exams = on ? S.exams.filter(function(k){ return k !== x[0]; }) : S.exams.concat([x[0]]); S.msg = ''; draw(); }, on)); }); e1.appendChild(r1);
         var cb = [d.combo2 ? '2: ' + d.combo2 + t.off : '', d.combo3 ? '3+: ' + d.combo3 + t.off : ''].filter(Boolean); if(cb.length){ var cp = el('p', 'px-sub', cb.join('  \u00B7  ')); cp.style.marginTop = '6px'; e1.appendChild(cp); }
         var p1 = sec(t.s2), g = el('div', 'px-plans');
@@ -40980,7 +41202,7 @@ if ('serviceWorker' in navigator) {
     }
     function copyBtn(t, text, lab){ var b = btn('px-sm', lab, function(){ try{ navigator.clipboard.writeText(text).then(function(){ b.textContent = t.copied; }, function(){}); }catch(e){} }); return b; }
     function done(t, d){ var ok = el('div', 'px-card'); ok.setAttribute('role', 'status'); ok.appendChild(el('h3', null, t.ok)); ok.appendChild(el('p', 'px-sub', S.done)); var ur = userRow(t); if(ur) ok.appendChild(ur); ok.appendChild(el('h4', null, t.tell)); para(ok, own('after', t.aft)); var c0 = contact(hello(S.done)), hp = el('p', 'px-sub', t.waH); if(c0){ ok.appendChild(c0); hp.setAttribute('role', 'status'); ok.appendChild(hp); Array.prototype.forEach.call(c0.querySelectorAll('a'), function(x){ x.addEventListener('click', function(){ hp.textContent = x.textContent === 'Viber' ? t.vbH : t.waH; }); }); } ok.appendChild(copyBtn(t, hello(S.done), t.cpm)); box.appendChild(ok); mine(t, d); }
-    function mine(t, d){ var q = d.requests || []; if(!q.length) return; var s = sec(t.mine), l = el('div'); l.style.cssText = 'display:grid;gap:8px'; q.slice(0, 3).forEach(function(r){ var c = el('div', 'px-card'), k = el('div', 'px-kv'), a = el('div'); a.appendChild(el('b', null, r.item + (r.exam ? ', ' + r.exam : ''))); a.appendChild(el('span', null, rs(r.amount) + ' \u00B7 ' + r.method + ' \u00B7 ' + r.time.slice(0, 10) + ' \u00B7 ' + r.id)); k.appendChild(a); k.appendChild(el('span', 'px-st px-' + r.status, t[r.status] || r.status)); c.appendChild(k); if(r.reason) c.appendChild(el('p', 'px-sub', r.reason)); l.appendChild(c); }); s.appendChild(l); var w = q.filter(function(r){ return r.status === 'pending'; })[0]; if(w && !S.done){ S.sent = { item: w.item, amount: w.amount, exam: w.exam, txn: '' }; var id0 = S.done; S.done = w.id; var tx = own('after', t.aft); S.done = id0; var c0 = contact(hello(w.id)); if(c0){ var g = el('div'); g.style.cssText = 'display:grid;gap:8px;margin-top:10px'; g.appendChild(el('p', 'px-sub', tx)); g.appendChild(c0); s.appendChild(g); } } }
+    function mine(t, d){ var q = d.requests || []; if(!q.length) return; var s = sec(t.mine), l = el('div'); l.style.cssText = 'display:grid;gap:8px'; q.slice(0, 3).forEach(function(r){ var c = el('div', 'px-card'), k = el('div', 'px-kv'), a = el('div'); a.appendChild(el('b', null, r.item + (r.exam ? ', ' + r.exam : ''))); a.appendChild(el('span', null, rs(r.amount) + ' \u00B7 ' + r.method + ' \u00B7 ' + r.time.slice(0, 10) + ' \u00B7 ' + r.id)); k.appendChild(a); k.appendChild(el('span', 'px-st px-' + r.status, t[r.status] || r.status)); c.appendChild(k); if(r.reason) c.appendChild(el('p', 'px-sub', r.reason)); if(r.status === 'approved' && o.offline && !sep) c.appendChild(btn(null, lang() === 'ne' ? 'Offline पढ्नका लागि save गर्नुहोस्' : 'Save for offline study', function(){ if(o.close) o.close(); o.offline(); })); l.appendChild(c); }); s.appendChild(l); var w = q.filter(function(r){ return r.status === 'pending'; })[0]; if(w && !S.done){ S.sent = { item: w.item, amount: w.amount, exam: w.exam, txn: '' }; var id0 = S.done; S.done = w.id; var tx = own('after', t.aft); S.done = id0; var c0 = contact(hello(w.id)); if(c0){ var g = el('div'); g.style.cssText = 'display:grid;gap:8px;margin-top:10px'; g.appendChild(el('p', 'px-sub', tx)); g.appendChild(c0); s.appendChild(g); } } }
     if(o.limit && o.limit.only){ S.d = {}; draw(); } else load(); return { reload: load, draw: draw };
   }
   function open(o){   /* the same thing in a sheet over the page */
@@ -41002,13 +41224,15 @@ window.HLPremCtl = function(host, o){
   if(!document.getElementById('pctCss')){ var st = el('style'); st.id = 'pctCss'; st.textContent = '.pct{--pc-line:rgba(128,140,160,.35);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;color:var(--t-ink);font-size:14px;line-height:1.5;text-align:left}.pct p,.pct h4{margin:0}.pct h4{font-size:16px;color:var(--t-ink)}.pct .pc-sub{color:var(--t-sub);font-size:13px}.pct .pc-card{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:16px;border-radius:14px;background:var(--t-plain);border:1px solid var(--pc-line)}.pct .pc-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--pc-line)}.pct .pc-row>div:first-child{min-width:0;flex:1 1 auto}.pct .pc-row b{display:block;font-weight:650}.pct .pc-in{padding-left:16px}.pct .pc-dim{opacity:.55}.pct button{font:inherit;font-weight:650;margin:0;width:auto;min-height:42px;padding:8px 16px;border-radius:12px;border:1px solid rgba(128,140,160,.45);background:transparent;color:var(--t-ink);cursor:pointer}.pct button.pc-go{background:#0F766E;border-color:#0F766E;color:#fff}.pct button:disabled{opacity:.55;cursor:default}.pct button.pc-sw{flex:none;position:relative;width:52px;min-height:30px;height:30px;padding:0;border-radius:15px;background:rgba(128,140,160,.45);border:0;transition:background .15s}.pct button.pc-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.pct button.pc-sw[aria-checked=true]{background:#0F766E}.pct button.pc-sw[aria-checked=true]::after{transform:translateX(22px)}.pct .pc-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.pct .pc-seg button{min-height:40px;padding:6px 8px;font-size:13px}.pct .pc-seg button[aria-pressed=true]{background:#0F766E;border-color:#0F766E;color:#fff}.pct .pc-f{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--pc-line)}.pct .pc-n{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px}.pct input,.pct textarea{box-sizing:border-box;min-height:42px;margin:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(128,140,160,.5);background:transparent;color:var(--t-ink);font:inherit;font-weight:500;width:100%}.pct input.pc-num{width:84px;text-align:center}.pct input[type=date]{width:auto;max-width:100%}body:not(.light-mode) .hlov-box .pct input{color-scheme:dark}.pct input[type=number]{-moz-appearance:textfield;appearance:textfield}.pct input::-webkit-inner-spin-button,.pct input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.pct label.pc-l{display:grid;gap:4px;font-weight:650;font-size:13px;min-width:0}.pct .pc-g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.pct .pc-r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pct .pc-warn{padding:10px 12px;border-radius:10px;border:1px solid #D97706;color:var(--t-ink);font-size:13.5px}.pct .pc-ln{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--pc-line)}.pct .pc-ln span{color:var(--t-sub);flex:none;max-width:45%}.pct .pc-ln b{font-weight:650;text-align:right;min-width:0;overflow-wrap:anywhere}.pct .pc-save{position:sticky;bottom:var(--pc-bottom,0px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 12px;box-shadow:0 -4px 14px rgba(0,0,0,.18);border-radius:14px;background:var(--t-plain);border:1px solid var(--pc-line);z-index:2}.pct button:focus-visible,.pct input:focus-visible,.pct textarea:focus-visible{outline:3px solid rgba(20,184,166,.55);outline-offset:2px}@media (max-width:420px){.pct .pc-card{padding:14px 12px}.pct .pc-seg button{font-size:12.5px;padding:6px 4px}}@media (prefers-reduced-motion:reduce){.pct *{transition:none!important}}'; document.head.appendChild(st); }
   var box = el('div', 'pct'), S = null, W = null; host.textContent = ''; host.appendChild(box);
   var copy = function(x){ return JSON.parse(JSON.stringify(x)); };
-  var err = function(d){ return d && d.message ? d.message : d && d.error === 'notAdmin' ? 'Only the owner can use this page.' : d && d.error === 'auth' ? 'Please sign in again.' : d && d.error === 'locked' ? 'The Admin lock is on. Turn it off in Security center first.' : d && d.error === 'invalid' ? 'This needs the newest backend (v162). Please install it first.' : 'Could not reach the server. Please try again.'; };
+  var err = function(d){ return d && d.message ? d.message : d && d.error === 'notAdmin' ? 'Only the owner can use this page.' : d && d.error === 'auth' ? 'Please sign in again.' : d && d.error === 'locked' ? 'The Admin lock is on. Turn it off in Security center first.' : d && d.error === 'invalid' ? 'This needs the newest backend (v165). Please install it first.' : 'Could not reach the server. Please try again.'; };
   function pick(d){ return { control: copy(d.control), access: copy(d.access), trialHours: d.trialHours, free: copy(d.free), practice: copy(d.practice), plans: copy(d.plans) }; }
   function load(){ box.textContent = ''; box.appendChild(el('p', 'pc-sub', 'Loading…')); o.api({ action: 'adminPremiumControl', mode: 'read' }).then(got, function(){ got(null); }); }
   function got(d){
     if(!d || !d.ok || !d.control){ box.textContent = ''; box.appendChild(el('p', null, err(d))); var b = el('button', null, 'Try again'); b.type = 'button'; b.addEventListener('click', load); box.appendChild(b); return; }
     S = d; W = pick(d); draw();
   }
+  function eff(p){ var f = W.control.offer; return f && f.on && f.pct > Number(p.off || 0) ? Math.round(Number(p.base || 0) * (1 - f.pct / 100)) : fin(p); }   /* the price while the offer runs */
+  function offerEnds(f){ return [f.until ? 'until ' + nice(f.until) : '', f.max ? 'for the first ' + f.max + (Number(f.max) === 1 ? ' student' : ' students') : ''].filter(Boolean).join(', '); }
   function dirty(){ return JSON.stringify(W) !== JSON.stringify(pick(S)); }
   function sw(on, name, f, off){ var b = el('button', 'pc-sw'); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.setAttribute('aria-label', name); b.disabled = !!off; b.addEventListener('click', function(){ f(!on); draw(name); }); return b; }
   function row(p, name, note, on, f, cls, off){ var r = el('div', 'pc-row' + (cls ? ' ' + cls : '') + (off ? ' pc-dim' : '')), d = el('div'); d.appendChild(el('b', null, name)); if(note) d.appendChild(el('span', 'pc-sub', note)); r.appendChild(d); r.appendChild(sw(on, name, f, off)); p.appendChild(r); }
@@ -41033,17 +41257,20 @@ window.HLPremCtl = function(host, o){
     if(!W.plans.some(function(p){ return p.show; })) out.push('No plan is shown. Students cannot buy Premium until you show one.');
     if(c.freeUntil && c.freeUntil >= today()) out.push('Premium is free for everybody until ' + nice(c.freeUntil) + '. Nobody needs to buy a plan before that.');
     if(c.pay && c.sets === 'free' && c.rapid === 'free' && c.mock === 'free' && c.past === 'free') out.push('Sets, Rapid Fire, Mock Tests and past papers are all free. Students will have little reason to buy Premium.');
+    var of = c.offer; if(of && of.on && !of.until && !of.max) out.push('Choose when the offer ends: a last day, a number of students, or both.');
+    if(of && of.on && S.control.offer && S.control.offer.on && !S.offerRuns && !dirty()) out.push('The offer is finished now. Students see the normal price. Turn it off, or give it a new end.');
     var pr = W.practice.sets; if(c.sets === 'limit' && W.access.freeSets > 0 && pr.premium && (!pr.free || pr.free.n / pr.free.hours > pr.premium.n / pr.premium.hours)) out.push('A free student can open more sets than a Premium student.');
     return out;
   }
   function summary(){
     var c = W.control, a = W.access, f = W.free, p = W.practice, lim = function(r, w){ return r ? r.n + ' ' + w + ' every ' + r.hours + (r.hours === 1 ? ' hour' : ' hours') : 'no limit'; }, m = function(k, t){ return c[k] === 'free' ? 'Free, no limit' : c[k] === 'premium' ? 'Premium only' : t; };
-    return [['Sets', m('sets', 'Sets 1 to ' + a.freeSets + ' of each subject, ' + lim(p.sets.free, p.sets.free && p.sets.free.n === 1 ? 'set' : 'sets'))], ['Rapid Fire', m('rapid', lim(p.rapid.free, p.rapid.free && p.rapid.free.n === 1 ? 'round' : 'rounds'))], ['Mock Tests', m('mock', f.mockFree + ' at the start, then ' + f.mockWeekly + ' every week')], ['Past papers', m('past', f.pastFree + ' papers')], ['Revision Mode', m('revision', 'free for ' + a.revisionDays + ' days')], ['Live Class', a.liveClassPremium ? 'Premium only' : 'Free'], ['Recorded classes', a.recordedPremium ? 'Premium only' : 'Free'], ['Question sets as a PDF file', !c.setPdf ? 'Off' : a.setPdfPremium ? 'Premium only' : 'Free'], ['Plans on sale', !c.pay ? 'closed' : W.plans.filter(function(x){ return x.show; }).map(function(x){ return x.label + ' ' + rs(fin(x)); }).join(', ') || 'none']];
+    return [['Sets', m('sets', 'Sets 1 to ' + a.freeSets + ' of each subject, ' + lim(p.sets.free, p.sets.free && p.sets.free.n === 1 ? 'set' : 'sets'))], ['Rapid Fire', m('rapid', lim(p.rapid.free, p.rapid.free && p.rapid.free.n === 1 ? 'round' : 'rounds'))], ['Mock Tests', m('mock', f.mockFree + ' at the start, then ' + f.mockWeekly + ' every week')], ['Past papers', m('past', f.pastFree + ' papers')], ['Revision Mode', m('revision', 'free for ' + a.revisionDays + ' days')], ['Live Class', a.liveClassPremium ? 'Premium only' : 'Free'], ['Recorded classes', a.recordedPremium ? 'Premium only' : 'Free'], ['Question sets as a PDF file', !c.setPdf ? 'Off' : a.setPdfPremium ? 'Premium only' : 'Free'], ['Plans on sale', !c.pay ? 'closed' : W.plans.filter(function(x){ return x.show; }).map(function(x){ return x.label + ' ' + rs(eff(x)); }).join(', ') || 'none']].concat(c.offer && c.offer.on ? [['Limited offer', (c.offer.pct || 0) + '% off ' + offerEnds(c.offer)]] : []);
   }
   function changes(){
-    var a = pick(S), out = [], N = { pay: 'Take payments', online: 'Online payment', offline: 'Offline payment', auto: 'Automatic payment', docs: 'Sell separate documents', esewa: 'eSewa', khalti: 'Khalti', qr: 'QR', bank: 'Bank', cash: 'Cash', sets: 'Sets', rapid: 'Rapid Fire', mock: 'Mock Tests', past: 'Past papers', revision: 'Revision Mode', closedMsg: 'Message when closed', setPdf: 'Question sets as a PDF file', freeUntil: 'Free for everybody until' }, w = { free: 'Free', limit: 'Free, with a limit', premium: 'Premium only' };
+    var a = pick(S), out = [], N = { pay: 'Take payments', online: 'Online payment', offline: 'Offline payment', auto: 'Automatic payment', docs: 'Sell separate documents', esewa: 'eSewa', khalti: 'Khalti', qr: 'QR', bank: 'Bank', cash: 'Cash', sets: 'Sets', rapid: 'Rapid Fire', mock: 'Mock Tests', past: 'Past papers', revision: 'Revision Mode', closedMsg: 'Message when closed', setPdf: 'Question sets as a PDF file', freeUntil: 'Free for everybody until', freeFirst: 'Free documents first in the Library', offlineDays: 'Days without internet' }, w = { free: 'Free', limit: 'Free, with a limit', premium: 'Premium only' };
     Object.keys(N).forEach(function(k){ var x = W.control[k]; if(x !== a.control[k]) out.push(N[k] + ': ' + (x === true ? 'On' : x === false ? 'Off' : w[x] || x || 'none')); });
     [['liveClassPremium', 'Live Class'], ['recordedPremium', 'Recorded classes'], ['setPdfPremium', 'Set PDF']].forEach(function(x){ if(W.access[x[0]] !== a.access[x[0]]) out.push(x[1] + ': ' + (W.access[x[0]] ? 'Premium only' : 'Free')); });
+    if(JSON.stringify(W.control.offer) !== JSON.stringify(a.control.offer)) out.push(W.control.offer.on ? 'Limited offer: ' + (W.control.offer.pct || 0) + '% off ' + (offerEnds(W.control.offer) || '(no end chosen)') : 'Limited offer: Off');
     if(W.trialHours !== a.trialHours) out.push('Free trial: ' + hoursText(W.trialHours));
     if([W.access.freeSets, W.access.revisionDays, W.free, W.practice].map(function(x){ return JSON.stringify(x); }).join() !== [a.access.freeSets, a.access.revisionDays, a.free, a.practice].map(function(x){ return JSON.stringify(x); }).join()) out.push('The numbers of the free limits');
     if(JSON.stringify(W.plans) !== JSON.stringify(a.plans)) out.push('Plans: ' + (W.plans.map(function(p){ return p.label + ' ' + rs(fin(p)) + (p.show ? '' : ' (hidden)'); }).join(', ') || 'none'));
@@ -41092,6 +41319,8 @@ window.HLPremCtl = function(host, o){
     feature(c2, 'Revision Mode', '', c.revision, THREE, mode('revision'), function(r){ if(c.revision === 'limit') say(r, ['First', num(A.revisionDays, 'Revision Mode free days', 0, 365, function(v){ A.revisionDays = v; }), 'days after sign-up']); });
     [['liveClassPremium', 'Live Class'], ['recordedPremium', 'Recorded classes']].forEach(function(x){ feature(c2, x[1], '', A[x[0]] ? 'premium' : 'free', TWO, function(v){ A[x[0]] = v === 'premium'; }); });
     feature(c2, 'Question sets as a PDF file', 'Off: students practise only inside the app.', !c.setPdf ? 'off' : A.setPdfPremium ? 'premium' : 'free', [['off', 'Off'], ['free', 'Free'], ['premium', 'Premium only']], function(v){ c.setPdf = v !== 'off'; if(c.setPdf) A.setPdfPremium = v === 'premium'; });
+    if(typeof c.freeFirst === 'boolean') row(c2, 'Free documents first in the Library', c.freeFirst ? 'Order: free, then Premium, then paid separately. Newest first inside each.' : 'Off: all documents together, newest first.', c.freeFirst, function(v){ c.freeFirst = v; });
+    if(c.offlineDays !== undefined){ var od1 = el('div', 'pc-f'); od1.appendChild(el('b', null, 'Saved material without internet')); say(od1, ['A Premium student must connect once in', num(c.offlineDays, 'Days without internet', 1, 30, function(v){ c.offlineDays = v; }), 'days']); od1.appendChild(el('span', 'pc-sub', 'If the student does not connect, the saved Premium material closes. It opens again after connecting.')); c2.appendChild(od1); }
     var it = el('div', 'pc-f'); it.appendChild(el('b', null, 'One document, note or special set')); it.appendChild(el('span', 'pc-sub', 'Choose Free, Included in Premium or Paid separately when you add or edit that item.')); if(o.go){ var g2 = el('button', null, 'Open the documents'); g2.type = 'button'; g2.style.justifySelf = 'start'; g2.addEventListener('click', function(){ o.go('docs'); }); it.appendChild(g2); } c2.appendChild(it);
     /* 3 */
     var c3 = card('3. Plans and prices', 'The price is for one exam. A change is for new buyers only.');
@@ -41102,13 +41331,27 @@ window.HLPremCtl = function(host, o){
       var d = el('button', null, 'Delete this plan'); d.type = 'button'; d.style.justifySelf = 'start'; d.addEventListener('click', function(){ W.plans.splice(i, 1); draw(); }); r.appendChild(d); c3.appendChild(r);
     });
     var ad = el('button', null, 'Add a plan'); ad.type = 'button'; ad.style.justifySelf = 'start'; ad.style.marginTop = '8px'; ad.disabled = W.plans.length >= 12; ad.addEventListener('click', function(){ W.plans.push({ row: 0, label: '', months: 1, base: '', off: 0, show: true }); draw(); var q = box.querySelectorAll('.pc-g'); if(q.length) q[q.length - 1].querySelector('input').focus(); }); c3.appendChild(ad);
+    /* limited offer */
+    if(c.offer){
+      var f0 = c.offer, was = S.control.offer || {}, c6 = card('4. Limited offer', 'A discount on every plan for a short time, or for the first students. It ends by itself.');
+      row(c6, 'Offer', !f0.on ? 'Off. Students see the normal price.' : was.on ? (S.offerRuns ? 'Running now. ' : 'Finished. ') + S.offerUsed + (S.offerUsed === 1 ? ' student has' : ' students have') + ' bought in this offer.' : 'Starts when you press Save.', f0.on, function(v){ f0.on = v; if(v && !f0.pct){ f0.pct = 60; } if(v && !f0.until && !f0.max) f0.max = 100; });
+      if(f0.on){
+        var b1 = el('div', 'pc-f'); b1.appendChild(el('b', null, 'Discount')); say(b1, [num(f0.pct || '', 'Offer discount in percent', 1, 90, function(v){ f0.pct = v; prices(); }), '% off the full price']); c6.appendChild(b1);
+        var b2 = el('div', 'pc-f'); b2.appendChild(el('b', null, 'When does it end?')); b2.appendChild(el('span', 'pc-sub', 'Use one or both. With both, it ends at whichever comes first.'));
+        var od = el('input'); od.type = 'date'; od.min = today(); od.max = today(365); od.value = f0.until; od.setAttribute('aria-label', 'Last day of the offer'); od.addEventListener('change', function(){ f0.until = od.value; foot(); }); var cx = el('button', null, 'No date'); cx.type = 'button'; cx.addEventListener('click', function(){ f0.until = ''; draw(); }); say(b2, f0.until ? ['Last day', od, cx] : ['Last day', od]);
+        say(b2, ['First', num(f0.max || '', 'How many students get the offer', 1, 100000, function(v){ f0.max = v === '' ? 0 : v; }), 'students (empty = no number)']); c6.appendChild(b2);
+        var b3 = el('div', 'pc-f'); b3.appendChild(el('b', null, 'Name of the offer (you may leave it empty)')); var g3 = el('div', 'pc-g'); [['ne', 'In Nepali', 'नयाँ वर्षको छुट'], ['en', 'In English', 'New Year offer']].forEach(function(x){ var L = el('label', 'pc-l', x[1]), i = el('input'); i.type = 'text'; i.maxLength = 80; i.value = f0[x[0]] || ''; i.placeholder = x[2]; i.addEventListener('input', function(){ f0[x[0]] = i.value; foot(); }); L.appendChild(i); g3.appendChild(L); }); b3.appendChild(g3); c6.appendChild(b3);
+        var b4 = el('div', 'pc-f'); b4.appendChild(el('b', null, 'What students pay')); var pl = el('div'); b4.appendChild(pl); b4.appendChild(el('span', 'pc-sub', 'The bigger discount is used: this offer or the plan\'s own discount. The discount for several exams waits while the offer runs. A student who saw the offer price can still pay it for 2 hours, so 1 or 2 more students than your number may get it.')); c6.appendChild(b4);
+        var prices = function(){ pl.textContent = ''; W.plans.filter(function(x){ return x.show; }).forEach(function(x){ var l = el('div', 'pc-ln'); l.appendChild(el('span', null, x.label || 'New plan')); var v = el('b'); if(eff(x) < Number(x.base)){ var o1 = el('s', 'pc-sub', rs(x.base)); v.appendChild(o1); v.appendChild(document.createTextNode('  ')); } v.appendChild(document.createTextNode(rs(eff(x)))); l.appendChild(v); pl.appendChild(l); }); }; prices();
+      }
+    }
     /* 4 */
-    var c4 = card('4. Free trial and free days');
+    var c4 = card('5. Free trial and free days');
     var tr = el('div', 'pc-f'); tr.appendChild(el('b', null, 'Free trial for a new student')); var D = Math.floor(W.trialHours / 24), H = W.trialHours % 24, tset = function(){ W.trialHours = (Number(D) || 0) * 24 + (Number(H) || 0); }; say(tr, [num(D, 'Trial days', 0, 30, function(v){ D = v; tset(); }), 'days', num(H, 'Trial hours', 0, 23, function(v){ H = v; tset(); }), 'hours']); c4.appendChild(tr);
     var fr = el('div', 'pc-f'), on = !!c.freeUntil, fh = el('div', 'pc-row'); fh.style.cssText = 'border:0;padding:0'; var fd = el('div'); fd.appendChild(el('b', null, 'Open Premium free for everybody')); fd.appendChild(el('span', 'pc-sub', 'For a festival or an exam week. It closes by itself at midnight. "Paid separately" documents and AI limits do not change.')); fh.appendChild(fd); fh.appendChild(sw(on, 'Open Premium free for everybody', function(v){ c.freeUntil = v ? today(2) : ''; })); fr.appendChild(fh);
     if(on){ var di = el('input'); di.type = 'date'; di.min = today(); di.max = today(90); di.value = c.freeUntil; di.setAttribute('aria-label', 'Last free day'); di.addEventListener('change', function(){ c.freeUntil = di.value; foot(); }); say(fr, ['Last free day', di]); } c4.appendChild(fr);
     /* 5 */
-    var c5 = card('5. Check: what a student without Premium gets'), ob = el('div', 'pc-out'); c5.appendChild(ob); out(ob);
+    var c5 = card('6. Check: what a student without Premium gets'), ob = el('div', 'pc-out'); c5.appendChild(ob); out(ob);
     ft = el('div', 'pc-save'); box.appendChild(ft); foot();
     if(focus){ var fb = Array.prototype.filter.call(box.querySelectorAll('button'), function(b){ return b.getAttribute('aria-label') === focus && b.getAttribute('role') === 'switch' || b.dataset.k === focus; })[0]; if(fb) try{ fb.focus({ preventScroll: true }); }catch(e){} }
   }
