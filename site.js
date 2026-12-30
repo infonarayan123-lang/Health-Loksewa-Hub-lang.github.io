@@ -560,6 +560,8 @@
     if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
     return import('./hl-pdfjs.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc = new URL('hl-pdfjs-worker.mjs', location.href).href; window.pdfjsLib = m; return m; });
   }
+  var srcP = null;
+  function srcLib(){ if(window.HLDocSrc) return Promise.resolve(window.HLDocSrc); if(!srcP) srcP = new Promise(function(res, rej){ var sc = document.createElement('script'); sc.src = 'docsrc.js'; sc.onload = function(){ res(window.HLDocSrc); }; sc.onerror = function(){ srcP = null; rej(new Error('net')); }; document.head.appendChild(sc); }); return srcP; }   /* a document in pieces: page 1 first (the same file as in the app) */
   function b64Bytes(b64){ var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for(var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
   /* ---------- the reader: every page in one scrolling column (drawn only near the screen), one compact toolbar ---------- */
   function buildViewer(){
@@ -578,9 +580,10 @@
     var stage = el('div', 'dvw-stage'); stage.tabIndex = 0; var msg = el('p', 'dvw-msg', ''); msg.setAttribute('aria-live', 'polite');
     var wall = el('div', 'dvw-wall'); wall.hidden = true; var pages = el('div', 'dvw-pages');
     var tp = el('div', 'dvw-text'); tp.hidden = true; var th = el('div', 'dvw-thead'), tprev = mk('Previous page'), tnext = mk('Next page'), tlab = el('span', 'dvw-n', ''), tbody = el('div', 'dvw-tbody'); [tprev, tlab, tnext].forEach(function(x){ th.appendChild(x); }); tp.appendChild(th); tp.appendChild(tbody);
+    var note = el('div', 'dvw-net', ''); note.hidden = true; note.setAttribute('role', 'status');
     stage.appendChild(msg); stage.appendChild(wall); stage.appendChild(pages); stage.appendChild(tp);
-    root.appendChild(bar); root.appendChild(tools); root.appendChild(sr); root.appendChild(stage); document.body.appendChild(root);
-    viewer = { root: root, title: title, tools: tools, sr: sr, stage: stage, msg: msg, wall: wall, pages: pages, tpanel: tp, tbody: tbody, tlab: tlab, dl: dl, hl: hl, col: col, un: un, clr: clr, bSearch: bSearch, bText: bText, bTheme: bTheme, bFit: bFit, bFull: bFull, zv: zv, pnum: pnum, pof: pof, srCount: cnt, inp: inp };
+    root.appendChild(bar); root.appendChild(tools); root.appendChild(sr); root.appendChild(note); root.appendChild(stage); document.body.appendChild(root);
+    viewer = { note: note, root: root, title: title, tools: tools, sr: sr, stage: stage, msg: msg, wall: wall, pages: pages, tpanel: tp, tbody: tbody, tlab: tlab, dl: dl, hl: hl, col: col, un: un, clr: clr, bSearch: bSearch, bText: bText, bTheme: bTheme, bFit: bFit, bFull: bFull, zv: zv, pnum: pnum, pof: pof, srCount: cnt, inp: inp };
     var COLS = [['Yellow', '#FACC15'], ['Green', '#4ADE80'], ['Pink', '#F472B6'], ['Blue', '#38BDF8']]; VS.cols = COLS; VS.ci = 0; VS.stok = 0; col.style.borderColor = COLS[0][1];
     hl.addEventListener('click', function(){ VS.hlOn = !VS.hlOn; hl.setAttribute('aria-pressed', VS.hlOn ? 'true' : 'false'); hl.classList.toggle('on', VS.hlOn); pages.classList.toggle('hl-on', VS.hlOn); });
     col.addEventListener('click', function(){ VS.ci = ((VS.ci || 0) + 1) % COLS.length; col.textContent = COLS[VS.ci][0]; col.style.borderColor = COLS[VS.ci][1]; });
@@ -596,8 +599,10 @@
     var endStroke = function(){ if(cur){ cur = null; hlSave(); } }; pages.addEventListener('pointerup', endStroke); pages.addEventListener('pointercancel', endStroke);
     var noMenu = function(e){ e.preventDefault(); }; root.addEventListener('contextmenu', noMenu); root.addEventListener('dragstart', noMenu);
     close.addEventListener('click', closeViewer);
-    dl.addEventListener('click', function(){ if(!VS.bytes || !VS.canDl) return; try{ var u = URL.createObjectURL(new Blob([VS.bytes], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = String(VS.name || 'document').replace(/[^A-Za-z0-9 _.-]+/g, '').slice(0, 80) + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }catch(e){} });
-    zo.addEventListener('click', function(){ setZoom(VS.zoom - 0.25); }); zi.addEventListener('click', function(){ setZoom(VS.zoom + 0.25); }); bFit.addEventListener('click', function(){ VS.zoom = 1; layoutPages(true); try{ stage.scrollLeft = 0; }catch(e){} });
+    dl.addEventListener('click', function(){ if(!VS.canDl || dl.disabled) return; var name = String(VS.name || 'document').replace(/[^A-Za-z0-9 _.-]+/g, '').slice(0, 80) + '.pdf'; dl.disabled = true; dl.textContent = 'Preparing\u2026';
+      (VS.bytes ? Promise.resolve(VS.bytes) : VS.src.all()).then(function(b){ var u = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }).catch(function(){ vMsg(''); netNote('slow'); }).then(function(){ dl.disabled = false; dl.textContent = 'Download'; }); });
+    zo.addEventListener('click', function(){ setZoom(VS.zoom - 0.25); }); zi.addEventListener('click', function(){ setZoom(VS.zoom + 0.25); }); bFit.addEventListener('click', function(){ setZoom(1); try{ stage.scrollLeft = 0; }catch(e){} });
+    srcLib().then(function(h){ h.fingers(stage, pages, { on: function(){ return !!VS.doc && !VS.hlOn && !VS.textOn; }, zoom: function(){ return VS.zoom; }, set: function(z, x, y){ setZoom(z, [x, y], true); } }); }).catch(function(){}); window.addEventListener('online', function(){ if(!root.hidden && VS.src) VS.src.wake(); });
     var jump = function(){ var n = parseInt(pnum.value, 10); if(isFinite(n)) goPage(n); else pnum.value = VS.page; }; pnum.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); jump(); pnum.blur(); } }); pnum.addEventListener('change', jump); pnum.addEventListener('focus', function(){ try{ pnum.select(); }catch(e){} });
     bFull.addEventListener('click', function(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else if(root.requestFullscreen) root.requestFullscreen(); }catch(e){} });
     var tick = 0; stage.addEventListener('scroll', function(){ if(tick) return; tick = requestAnimationFrame(function(){ tick = 0; trackPage(); }); }, { passive: true });
@@ -624,7 +629,7 @@
     return viewer;
   }
   function viewerReset(d){
-    var v = viewer; v.title.textContent = d.title; v.wall.hidden = true; v.pages.hidden = false; v.tools.hidden = false; v.tpanel.hidden = true; clear(v.pages); VS.els = null; VS.ps = null; VS.ratio = 0;
+    var v = viewer; v.title.textContent = d.title; v.wall.hidden = true; v.pages.hidden = false; v.tools.hidden = false; v.tpanel.hidden = true; clear(v.pages); VS.els = null; VS.ps = null; VS.ratio = 0; v.note.hidden = true; if(VS.src){ VS.src.sleep(); VS.src = null; }
     VS.tx = {}; VS.textOn = false; VS.stok++; VS.matches = []; VS.mi = -1; VS.q = ''; v.srCount.textContent = ''; v.inp.value = ''; v.sr.hidden = true; v.bSearch.classList.remove('on'); v.bSearch.setAttribute('aria-pressed', 'false'); v.bText.classList.remove('on'); v.bText.setAttribute('aria-pressed', 'false');
     v.hl.classList.remove('on'); v.hl.setAttribute('aria-pressed', 'false'); v.pages.classList.remove('hl-on'); v.dl.hidden = true; v.pnum.value = ''; v.pof.textContent = ''; v.zv.textContent = '100%';
     VS.bytes = null; VS.canDl = false; VS.name = d.title; applyFeatureSwitches(); v.root.hidden = false; document.body.classList.add('dvw-open'); vMsg('Opening the document\u2026');
@@ -639,55 +644,65 @@
     var c = ov.getContext('2d'); c.clearRect(0, 0, ov.width, ov.height); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 0.38; c.lineWidth = Math.max(8, ov.width * 0.028);
     (VS.marks && VS.marks[p] || []).forEach(function(st){ if(!st.p.length) return; c.strokeStyle = st.c; c.beginPath(); c.moveTo(st.p[0][0] * ov.width, st.p[0][1] * ov.height); if(st.p.length === 1) c.lineTo(st.p[0][0] * ov.width + 0.1, st.p[0][1] * ov.height); for(var i = 1; i < st.p.length; i++) c.lineTo(st.p[i][0] * ov.width, st.p[i][1] * ov.height); c.stroke(); });
   }
+  function netNote(c, d, fid){
+    var n = viewer.note; n.hidden = !c; n.textContent = c === 'slow' ? 'Internet is slow or off. Trying again\u2026' : c === 'changed' ? 'This document was updated. Please close it and open it again.' : c ? 'The next pages could not be loaded. Please close the document and open it again.' : '';
+    if(c && c !== 'slow'){ delete PC['f:' + fid]; try{ caches.open(DOCS_CACHE).then(function(x){ x.delete('/hl-doc/f:' + fid); }); }catch(e){} }
+  }
   function vMsg(t){ viewer.msg.textContent = t || ''; viewer.msg.hidden = !t; }
   function closeViewer(){
-    if(!viewer) return; VS.token++; viewer.root.hidden = true; document.body.classList.remove('dvw-open'); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+    if(!viewer) return; VS.token++; if(VS.src){ VS.src.sleep(); VS.src = null; } viewer.note.hidden = true; viewer.root.hidden = true; document.body.classList.remove('dvw-open'); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
     try{ if(VS.io) VS.io.disconnect(); }catch(e){} VS.io = null; try{ if(VS.doc) VS.doc.destroy(); }catch(e){} VS.doc = null; clear(viewer.pages); VS.els = null; VS.ps = null;
     if(VS.opener && VS.opener.focus) try{ VS.opener.focus(); }catch(e){}
   }
   function showPageNo(){ var v = viewer; if(document.activeElement !== v.pnum) v.pnum.value = VS.page; v.tlab.textContent = 'Page ' + VS.page + ' of ' + (VS.doc ? VS.doc.numPages : ''); }
   function pageW(){ var sw = viewer.stage.clientWidth, dw = document.documentElement.clientWidth || sw; return Math.max(240, Math.min(Math.min(sw, dw) - 16, 1100)) * VS.zoom; }   /* fit = the real width of the screen, never wider */
-  function layoutPages(keep){
-    var v = viewer, doc = VS.doc; if(!doc) return; var n = doc.numPages, frac = 0, cur = VS.page;
-    if(keep && VS.els && VS.els[cur]){ var r = VS.els[cur].getBoundingClientRect(), s = v.stage.getBoundingClientRect(); frac = (s.top - r.top) / Math.max(1, r.height); }
+  function layoutPages(keep, at){
+    var v = viewer, doc = VS.doc; if(!doc) return; var n = doc.numPages, H = window.HLDocSrc, an = null;
+    if(keep && VS.els && VS.els.length === n + 1 && !VS.textOn) an = H.anchor(v.stage, VS.els, VS.page, at ? at[0] : v.stage.clientWidth / 2, at ? at[1] : 8);
     if(!VS.els || VS.els.length !== n + 1){
       clear(v.pages); VS.els = [null]; VS.ps = [null];
-      for(var i = 1; i <= n; i++){ var d = el('div', 'dvw-pg'); d.setAttribute('data-p', i); var cv = document.createElement('canvas'); cv.className = 'dvw-cv'; var sv = document.createElement('canvas'); sv.className = 'dvw-sv'; var ov = document.createElement('canvas'); ov.className = 'dvw-ov'; d.appendChild(cv); d.appendChild(sv); d.appendChild(ov); v.pages.appendChild(d); VS.els.push(d); VS.ps.push({ rt: 0, done: false, w: 0, ratio: 0 }); }
+      for(var i = 1; i <= n; i++){ var d = el('div', 'dvw-pg'); d.setAttribute('data-p', i); var cv = document.createElement('canvas'); cv.className = 'dvw-cv'; var sv = document.createElement('canvas'); sv.className = 'dvw-sv'; var ov = document.createElement('canvas'); ov.className = 'dvw-ov'; d.appendChild(cv); d.appendChild(sv); d.appendChild(ov); if(i === 1 && VS.pre){ var im = document.createElement('img'); im.className = 'dvw-pre'; im.alt = ''; im.src = VS.pre; d.appendChild(im); } v.pages.appendChild(d); VS.els.push(d); VS.ps.push({ rt: 0, done: false, w: 0, ratio: 0 }); }
     }
     var w = Math.floor(pageW());
     for(var j = 1; j <= n; j++){ var p = VS.ps[j]; VS.els[j].style.width = w + 'px'; VS.els[j].style.height = Math.floor(w * (p.ratio || VS.ratio || 1.414)) + 'px'; }
     v.zv.textContent = Math.round(VS.zoom * 100) + '%'; try{ showPageNo(); }catch(e){}
-    if(keep && VS.els[cur]){ var r2 = VS.els[cur].getBoundingClientRect(), s2 = v.stage.getBoundingClientRect(); v.stage.scrollTop += (r2.top - s2.top) + frac * r2.height; }
+    if(an) H.restore(v.stage, VS.els, an);
     try{ if(VS.io) VS.io.disconnect(); }catch(e){}
-    VS.io = new IntersectionObserver(function(es){ es.forEach(function(en){ var i = parseInt(en.target.getAttribute('data-p'), 10); if(en.isIntersecting) renderPage(i); else releasePage(i); }); }, { root: v.stage, rootMargin: '1200px 0px' });
+    VS.io = new IntersectionObserver(function(es){ es.forEach(function(en){ var i = parseInt(en.target.getAttribute('data-p'), 10), p = VS.ps && VS.ps[i]; if(!p) return; clearTimeout(p.wait); p.near = en.isIntersecting; if(!p.near) releasePage(i); else if(VS.first) p.wait = setTimeout(function(){ renderPage(i); }, 90); else if(i === VS.page) renderPage(i); }); }, { root: v.stage, rootMargin: '900px 0px' });
     for(var k = 1; k <= n; k++) VS.io.observe(VS.els[k]);
   }
+  function firstDone(i){ if(VS.first) return; VS.first = true; vMsg(''); VS.ps.forEach(function(q, k){ if(q && q.near && k !== i) renderPage(k); }); ahead(); }   /* page 1 (or the page read last) first, then its neighbours */
+  function ahead(){   /* the next pages come quietly while the student reads (not on a "save data" or 2G connection) */
+    if(!VS.src || !VS.doc || !VS.first) return; try{ var c = navigator.connection; if(c && (c.saveData || /2g/.test(c.effectiveType || ''))) return; }catch(e){}
+    var z = VS.src.size / VS.doc.numPages; VS.src.ahead(z * (VS.page - 2), z * (VS.page + 6) + 262144);
+  }
   function renderPage(i){
-    var ps = VS.ps && VS.ps[i], div = VS.els && VS.els[i], doc = VS.doc; if(!ps || !div || !doc) return; var w = Math.floor(pageW()); if(ps.done && ps.w === w) return; var rt = ++ps.rt;
+    var ps = VS.ps && VS.ps[i], div = VS.els && VS.els[i], doc = VS.doc; if(!ps || !div || !doc) return; var w = Math.floor(pageW()); if(ps.done && ps.w === w) return; var rt = ++ps.rt; try{ if(ps.task) ps.task.cancel(); }catch(e){}
+    var mine = function(){ return doc === VS.doc && rt === ps.rt; };
     doc.getPage(i).then(function(pg){
-      if(doc !== VS.doc || rt !== ps.rt) return;
-      var base = pg.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pg.getViewport({ scale: (w / base.width) * dpr }), cv = div.firstChild;
-      ps.ratio = base.height / base.width; if(!VS.ratio) VS.ratio = ps.ratio; div.style.height = Math.floor(w * ps.ratio) + 'px';
-      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      if(!mine()) return;
+      var base = pg.getViewport({ scale: 1 }), ratio = base.height / base.width, st = viewer.stage; if(!VS.ratio){ VS.ratio = ratio; for(var k = 1; k < VS.els.length; k++) if(!VS.ps[k].ratio) VS.els[k].style.height = Math.floor(w * ratio) + 'px'; }
+      var was = div.offsetHeight, h = Math.floor(w * ratio); ps.ratio = ratio; if(h !== was){ var up = div.getBoundingClientRect().bottom <= st.getBoundingClientRect().top; div.style.height = h + 'px'; if(up) st.scrollTop += h - was; }
+      var vp = pg.getViewport({ scale: w / base.width * window.HLDocSrc.sharp(w, h) }), cv = document.createElement('canvas'); cv.className = 'dvw-cv'; cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
       ps.task = pg.render({ canvasContext: cv.getContext('2d'), viewport: vp });
-      return ps.task.promise.then(function(){ if(rt !== ps.rt || doc !== VS.doc) return; ps.done = true; ps.w = w; ps.vp = vp; vMsg(''); hlDraw(i); if(VS.matches && VS.matches.length) ptxt(i).then(function(){ if(rt === ps.rt) srDrawPage(i); }); });
-    }).catch(function(e){ if(e && e.name === 'RenderingCancelledException') return; });
+      return ps.task.promise.then(function(){ if(!mine()) return; ps.task = null; ps.done = true; ps.w = w; ps.vp = vp; div.replaceChild(cv, div.firstChild); var pr = div.querySelector('.dvw-pre'); if(pr) div.removeChild(pr); div.classList.add('ok'); firstDone(i); hlDraw(i); if(VS.matches && VS.matches.length) ptxt(i).then(function(){ if(mine()) srDrawPage(i); }); });
+    }).catch(function(e){ if(!mine() || (e && e.name === 'RenderingCancelledException')) return; div.setAttribute('data-bad', '1'); firstDone(i); });
   }
   function releasePage(i){
-    var ps = VS.ps && VS.ps[i], div = VS.els && VS.els[i]; if(!ps || !div) return; ps.rt++; try{ if(ps.task) ps.task.cancel(); }catch(e){} if(!ps.done) return; ps.done = false;
+    var ps = VS.ps && VS.ps[i], div = VS.els && VS.els[i]; if(!ps || !div) return; ps.rt++; try{ if(ps.task) ps.task.cancel(); }catch(e){} ps.task = null; if(!ps.done) return; ps.done = false; div.classList.remove('ok');
     Array.prototype.forEach.call(div.querySelectorAll('canvas'), function(c){ c.width = 1; c.height = 1; });
   }
   function trackPage(){
     var v = viewer; if(!VS.els || VS.textOn) return; var s = v.stage.getBoundingClientRect(), mid = s.top + s.height * 0.35, f = VS.els.length - 1;
     for(var i = 1; i < VS.els.length; i++){ if(VS.els[i].getBoundingClientRect().bottom > mid){ f = i; break; } }
-    if(f !== VS.page){ VS.page = f; showPageNo(); try{ localStorage.setItem('hl:pg:' + VS.fid, String(f)); }catch(e){} }
+    if(f !== VS.page){ VS.page = f; showPageNo(); ahead(); try{ localStorage.setItem('hl:pg:' + VS.fid, String(f)); }catch(e){} }
   }
   function goPage(n){
-    if(!VS.doc || !VS.els) return; n = Math.max(1, Math.min(VS.doc.numPages, n)); VS.page = n; showPageNo();
+    if(!VS.doc || !VS.els) return; n = Math.max(1, Math.min(VS.doc.numPages, n)); VS.page = n; showPageNo(); ahead();
     if(VS.textOn){ textRender(); return; }
     var r = VS.els[n].getBoundingClientRect(), s = viewer.stage.getBoundingClientRect(); viewer.stage.scrollTop += r.top - s.top - 6;
   }
-  function setZoom(z){ var nz = Math.max(0.6, Math.min(3, Math.round(z * 4) / 4)); if(nz === VS.zoom || !VS.doc) return; VS.zoom = nz; layoutPages(true); }
+  function setZoom(z, at, free){ var nz = Math.max(0.6, Math.min(4, free ? Math.round(z * 20) / 20 : Math.round(z * 4) / 4)); if(nz === VS.zoom || !VS.doc) return; VS.zoom = nz; layoutPages(true, at || [viewer.stage.clientWidth / 2, viewer.stage.clientHeight / 2]); }
   /* ---------- reader features: text search, text view, theme (each can be switched off from App Settings) ---------- */
   function ptxt(n){
     if(!VS.tx) VS.tx = {};
@@ -791,17 +806,18 @@
       }).catch(function(){});
     }catch(e){}
   }
-  function fetchPart(d, fid, i, idTok){
-    var free = d.access !== 'Premium', ck = fid + ':' + i;
-    if(free && PC[ck]) return PC[ck];
-    var req = (free ? docCacheGet_(ck) : Promise.resolve(null)).then(function(hit){
-      if(hit) return hit;
-      return rawPost({ action: 'siteDocPdf', fid: fid, part: i, idToken: idTok || '' }, 60000).then(function(r){ if(free) docCachePut_(ck, r); return r; });
-    });
-    if(free){
-      PC[ck] = req; PCK.push(ck); while(PCK.length > 6){ delete PC[PCK.shift()]; }
-      req.then(function(r){ if(!r || !r.ok) delete PC[ck]; }, function(){ delete PC[ck]; });
-    }
+  function askDoc(d, fid, part){   /* rg = 1: the first piece; a number: one part of the whole file (old server) */
+    return (d.access === 'Premium' ? authToken() : Promise.resolve('')).then(function(tk){ var b = { action: 'siteDocPdf', fid: fid, idToken: tk || '' }; if(part == null) b.rg = 1; else b.part = part; return rawPost(b, 60000); });
+  }
+  /* -> { src } (page 1 is here, the rest comes in pieces) or { old, first } (old server: first part of the whole file). Free documents: the first piece is kept on this device for 6 hours. */
+  function getSrc(d, fid){
+    var free = d.access !== 'Premium', ck = 'f:' + fid;
+    if(PC[ck]) return PC[ck];
+    var req = Promise.all([srcLib(), free ? docCacheGet_(ck) : null]).then(function(a){
+      return a[0].open({ first: function(){ return askDoc(d, fid); }, piece: function(b){ return rawPost(b, 60000); }, hit: a[1] && a[1].tk ? a[1] : null });
+    }).then(function(g){ if(g.src && free) docCachePut_(ck, g.first); return g; });
+    PC[ck] = req; PCK.push(ck); while(PCK.length > 5) delete PC[PCK.shift()];
+    var drop = function(){ if(PC[ck] === req) delete PC[ck]; }; req.then(function(g){ if(!g.src || !free) drop(); }, drop);
     return req;
   }
   /* quietly get the first part of the first few free documents on the page, one after another, once the page is idle */
@@ -811,7 +827,7 @@
     try{ var cn = navigator.connection; if(cn && (cn.saveData || /(^|-)2g$/.test(cn.effectiveType || ''))){ return; } }catch(e){}
     var n = 0, next = function(){
       if(n >= 4 || !PQ.length) return; var it = PQ.shift(); n++;
-      var p; try{ p = fetchPart(it.d, it.fid, 0, ''); }catch(e){ p = Promise.resolve(); }
+      var p; try{ p = getSrc(it.d, it.fid); }catch(e){ p = Promise.resolve(); }
       p.then(function(){ setTimeout(next, 600); }, function(){ setTimeout(next, 600); });
     };
     setTimeout(next, 2500);
@@ -819,38 +835,27 @@
   var libWarm = false;
   function warmLib(){ if(libWarm) return; libWarm = true; var go = function(){ try{ pdfLib().catch(function(){}); }catch(e){} }; if('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200); }
   function openViewer(d, fid, opener){
-    var v = buildViewer(); VS.opener = opener; VS.doc = null; VS.page = 1; VS.zoom = 1; VS.fid = fid; VS.hlOn = false; VS.lastInk = 0; hlLoad(); var tok = ++VS.token; viewerReset(d);
-    try{ var pli = opener && opener.closest ? opener.closest('li') : null, pim = pli && pli.querySelector('.dthumb img'); if(pim && pim.getAttribute('src')){ var pv = el('div', 'dvw-prev'), pi2 = document.createElement('img'); pi2.alt = ''; pi2.src = pim.getAttribute('src'); pv.appendChild(pi2); viewer.pages.appendChild(pv); } }catch(e){}
+    var v = buildViewer(); VS.opener = opener; VS.doc = null; VS.page = 1; VS.zoom = 1; VS.fid = fid; VS.hlOn = false; VS.lastInk = 0; hlLoad(); var tok = ++VS.token; viewerReset(d); VS.pre = '';
+    try{ var pli = opener && opener.closest ? opener.closest('li') : null, pim = pli && pli.querySelector('.dthumb img'); if(pim && pim.getAttribute('src')){ VS.pre = pim.getAttribute('src'); var pv = el('div', 'dvw-prev'), pi2 = document.createElement('img'); pi2.alt = ''; pi2.src = VS.pre; pv.appendChild(pi2); viewer.pages.appendChild(pv); } }catch(e){}
     var fail = function(code){
       if(tok !== VS.token) return;
       if(code === 'notPdf' || code === 'notFound' || code === 'unreadable'){ closeViewer(); window.open(d.link, '_blank', 'noopener,noreferrer'); return; }
       vMsg(code === 'tooBig' ? 'This document is too large to open here.' : code === 'busy' ? 'Many students are reading right now. Please try again in a little while.' : 'The document could not be opened. Please check your internet and try again.');
     };
-    var chunks = [], parts = 1, idTok = '';
-    var getPart = function(i){
-      var ask = (i === 0 && d.access === 'Premium') ? authToken().then(function(t){ idTok = t; }) : Promise.resolve();
-      return ask.then(function(){ return fetchPart(d, fid, i, idTok); }).then(function(r){
-        if(tok !== VS.token) throw new Error('stop');
-        if(!r || !r.ok){ var e = new Error(r && r.error ? r.error : 'net'); e.info = r && r.info; throw e; }
-        if(i === 0) VS.canDl = r.dl === 'Yes';
-        parts = r.parts || 1; chunks[i] = b64Bytes(r.data);
-        if(i === 0 && parts > 1){   /* a big document: ask for all the other parts at the same time (not one after another) */
-          var got = 1, rest = []; vMsg('Loading the document\u2026 1 of ' + parts + ' parts');
-          for(var k = 1; k < parts; k++) rest.push(getPart(k).then(function(){ got++; if(tok === VS.token) vMsg('Loading the document\u2026 ' + got + ' of ' + parts + ' parts'); }));
-          return Promise.all(rest);
-        }
-      });
+    var oldWay = function(r0){   /* a server without pieces: all parts, then open */
+      var parts = Math.max(1, r0.parts | 0), out = [b64Bytes(r0.data)], jobs = [], got = 1; VS.canDl = r0.dl === 'Yes'; if(parts > 1) vMsg('Loading the document\u2026 1 of ' + parts + ' parts');
+      for(var k = 1; k < parts; k++) (function(k){ jobs.push(askDoc(d, fid, k).then(function(r){ if(!r || !r.ok) throw new Error(r && r.error ? r.error : 'net'); out[k] = b64Bytes(r.data); got++; if(tok === VS.token) vMsg('Loading the document\u2026 ' + got + ' of ' + parts + ' parts'); })); })(k);
+      return Promise.all(jobs).then(function(){ var total = 0, at = 0; out.forEach(function(c){ total += c.length; }); var all = new Uint8Array(total); out.forEach(function(c){ all.set(c, at); at += c.length; }); VS.bytes = VS.canDl ? all : null; return all; });
     };
-    setTimeout(function(){ try{ if(tok === VS.token && viewer && !viewer.msg.hidden && /^Opening the document/.test(viewer.msg.textContent)) vMsg('Opening the document\u2026 a big file can take up to 20 seconds the first time. Next time it opens at once.'); }catch(e){} }, 5000);
-    Promise.all([pdfLib(), getPart(0)]).then(function(res){
-      var total = 0; chunks.forEach(function(c){ total += c.length; }); var all = new Uint8Array(total), at = 0; chunks.forEach(function(c){ all.set(c, at); at += c.length; });
-      VS.bytes = VS.canDl ? all : null; viewer.dl.hidden = !VS.canDl;
-      return res[0].getDocument({ data: all.slice(0) }).promise;
+    Promise.all([pdfLib(), getSrc(d, fid)]).then(function(res){
+      if(tok !== VS.token) throw new Error('stop'); var g = res[1]; if(!g.src) return oldWay(g.old).then(function(all){ if(tok !== VS.token) throw new Error('stop'); viewer.dl.hidden = !VS.canDl; return res[0].getDocument({ data: all.slice(0) }).promise; });
+      var src = VS.src = g.src; VS.canDl = g.first.dl === 'Yes'; viewer.dl.hidden = !VS.canDl; src.onwait = function(c){ if(VS.src === src) netNote(c, d, fid); }; src.wake(); return src.task(res[0]).promise;
     }).then(function(doc){
       if(tok !== VS.token){ try{ doc.destroy(); }catch(e){} return; }
-      VS.doc = doc; vMsg(''); var saved = 1; try{ saved = parseInt(localStorage.getItem('hl:pg:' + fid), 10) || 1; }catch(e){} saved = Math.max(1, Math.min(doc.numPages, saved)); viewer.pof.textContent = 'of ' + doc.numPages; VS.page = 1; showPageNo(); layoutPages(false); if(saved > 1) setTimeout(function(){ if(tok === VS.token) goPage(saved); }, 60); try{ viewer.stage.focus(); }catch(e){}
+      VS.doc = doc; VS.first = false; VS.lastW = viewer.stage.clientWidth; if(!VS.pre) vMsg('Opening the document\u2026'); var saved = 1; try{ saved = parseInt(localStorage.getItem('hl:pg:' + fid), 10) || 1; }catch(e){} saved = Math.max(1, Math.min(doc.numPages, saved)); viewer.pof.textContent = 'of ' + doc.numPages; VS.page = saved; showPageNo(); layoutPages(false); if(saved > 1) goPage(saved); else viewer.stage.scrollTop = 0; try{ viewer.stage.focus({ preventScroll: true }); }catch(e){}
     }).catch(function(e){ if(e && e.message === 'stop') return; if(e && (e.message === 'auth' || e.message === 'limit') && tok === VS.token){ showWall(d, e.info, e.message); return; } fail(e && e.message); });
   }
+  function docRank(d){ return d.access !== 'Premium' ? 0 : d.extra === 'Yes' ? 2 : 1; }
   function docRow(d, showWhere){
     var li = el('li', 'docitem' + (d.access === 'Premium' ? ' isprem' : '')), a = el('a', 'dtitle', d.title); a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
     var fid = driveIdOf(d.link);
@@ -860,7 +865,7 @@
       var openIt = function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openViewer(d, fid, e.currentTarget); };
       a.addEventListener('click', openIt); tb.addEventListener('click', openIt);
       warmLib(); if(d.access !== 'Premium' && PQ.length < 12){ PQ.push({ d: d, fid: fid }); pqRun(); }
-      if(d.access !== 'Premium'){ var pt = null, pre = function(){ clearTimeout(pt); pt = setTimeout(function(){ try{ fetchPart(d, fid, 0, ''); }catch(e){} }, 120); }; li.addEventListener('pointerenter', pre); li.addEventListener('touchstart', pre, { passive: true }); li.addEventListener('focusin', pre); li.addEventListener('pointerleave', function(){ clearTimeout(pt); }); }
+      if(d.access !== 'Premium'){ var pt = null, pre = function(){ clearTimeout(pt); pt = setTimeout(function(){ getSrc(d, fid).catch(function(){}); }, 120); }; li.addEventListener('pointerenter', pre); li.addEventListener('touchstart', pre, { passive: true }); li.addEventListener('focusin', pre); li.addEventListener('pointerleave', function(){ clearTimeout(pt); }); }
       tb.setAttribute('data-ph', d.section || 'Document'); ti.addEventListener('load', function(){ tb.classList.add('ready'); });
       if(d.image && DRIVE_IMG_RE.test(d.image)){ ti.addEventListener('error', function(){ ti.removeAttribute('src'); watchThumb(tb, ti, fid); }, { once: true }); ti.src = d.image; } else watchThumb(tb, ti, fid);
     }
@@ -884,7 +889,7 @@
   }
   var libList = document.getElementById('libList');
   if(libList){
-    var libState = { q: '', pp: 'All', sec: 'All', exam: 'All', letter: 'All', acc: 'All', shown: 30, sort: 'new', note: '' }, libAll = [], libDocOpened = false; var libInit = false;
+    var libState = { q: '', pp: 'All', sec: 'All', exam: 'All', letter: 'All', acc: 'All', shown: 30, sort: 'new', note: '', grp: true }, libAll = [], libDocOpened = false; var libInit = false;
     /* categories: the 7 exams are always there (full names); more (Books, Guidelines ...) come from the Admin: App Settings > library_categories, separated by commas */
     var LIB_EXAMS = [['pho','Public Health Officer (PHO)',/\bpho\b|public health officer/i,'#0F766E'],['ha','Health Assistant (HA)',/\bha\b|health assistant/i,'#1D4ED8'],['sn','Staff Nurse (SN)',/staff nurse|\bsn\b|nursing/i,'#4338CA'],['ahw','Auxiliary Health Worker (AHW)',/\bahw\b|auxiliary health worker/i,'#0369A1'],['anm','Auxiliary Nurse Midwife (ANM)',/\banm\b|auxiliary nurse/i,'#6D28D9'],['hal','Health Assistant Licence (NHPC)',null,'#15803D'],['bph','BPH Licence (NHPC)',null,'#0E7490']];
     var LIB_HAL = /health assistant licen[cs]e|\bha[- ]licen[cs]e/i, LIB_BPH = /bph[- ]licen[cs]e|bachelor.{0,24}public health.{0,24}licen/i;
@@ -923,6 +928,7 @@
           if(!dx) return 1; if(!dy) return -1;      /* a document with no date goes last */
           return so === 'old' ? (dx < dy ? -1 : 1) : (dx < dy ? 1 : -1);
         });
+        if(libState.grp) base.sort(function(x, y){ return docRank(x.d) - docRank(y.d); });   /* v840: free first, then Premium, then the ones paid separately; the chosen order stays inside each group */
         return base.map(function(x){ return x.d; });
       }
       /* while something is typed in the search box the whole Library is searched (the exam, type and letter buttons are not used), so a document can never be hidden by a button */
@@ -965,7 +971,8 @@
     var libDraw = function(keep){
       if(keep !== true) libPapers();
       var list = libFiltered(); clear(libList);
-      list.slice(0, libState.shown).forEach(function(d){ libList.appendChild(docRow(d, true)); });
+      var num = [0, 0, 0], last = -1; list.forEach(function(d){ num[docRank(d)]++; }); var heads = libState.grp && !qTokens(libState.q).length && num.filter(Boolean).length > 1;
+      list.slice(0, libState.shown).forEach(function(d){ var k = docRank(d); if(heads && k !== last){ last = k; libList.appendChild(el('li', 'docgh', ['Free documents', 'Premium documents', 'Paid separately'][k] + ' (' + num[k] + ')')); } libList.appendChild(docRow(d, true)); });
       libCount.textContent = list.length ? 'Showing ' + Math.min(list.length, libState.shown) + ' of ' + list.length + (list.length === 1 ? ' document' : ' documents') + (libState.note ? '. ' + libState.note : '') + (libState.mine ? '. ' + libState.mine : '') : '';
       libEmpty.hidden = list.length > 0; libMore.hidden = list.length <= libState.shown;
       /* nothing shown while buttons are chosen: say how many documents exist overall and offer one press to clear the buttons */
@@ -1027,7 +1034,7 @@
           try{ var ud = new URLSearchParams(location.search).get('doc'); if(ud && !libDocOpened && /^[A-Za-z0-9_-]{15,80}$/.test(ud)){ for(var di = 0; di < libAll.length; di++){ if(driveIdOf(libAll[di].link) === ud){ libDocOpened = true; (function(dd){ setTimeout(function(){ openViewer(dd, ud, null); }, 300); })(libAll[di]); break; } } } }catch(e2){}
         }catch(e){}
       };
-      buildExamChips({}); getPremCfg().then(buildExamChips, function(){});
+      buildExamChips({}); getPremCfg().then(buildExamChips, function(){}); getPremCfg().then(function(c){ if(/^(no|off|false|0)$/i.test(String((c && c.library_free_first) || '').trim())){ libState.grp = false; libDraw(true); } }, function(){});
       /* FREE / PREMIUM buttons: only when the Library has both kinds */
       try{
         var accBox = document.getElementById('libAccess'), accL = document.getElementById('libAccL'), nP = 0; docs.forEach(function(d){ if(d.access === 'Premium') nP++; });
@@ -1075,6 +1082,7 @@
         var inSec = list.filter(function(d){ return d.section.toLowerCase() === w; }); if(!inSec.length) return;
         var sec = el('div', 'dsection'); sec.appendChild(el('h3', null, inSec[0].section));
         var groups = [], gi = Object.create(null);
+        inSec = inSec.map(function(d, i){ return { d: d, i: i }; }).sort(function(x, y){ return docRank(x.d) - docRank(y.d) || x.i - y.i; }).map(function(x){ return x.d; });
         inSec.forEach(function(d){ var gname = d.group || 'General', k = gname.toLowerCase(); if(!(k in gi)){ gi[k] = groups.length; groups.push({ name: gname, items: [] }); } groups[gi[k]].items.push(d); });
         groups.forEach(function(g){
           var det = el('details', 'dgroup'); if(groups.length === 1) det.open = true;

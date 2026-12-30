@@ -2508,4 +2508,13 @@ main:not(#_) .dprice strong{color:var(--t-ink,var(--ink)) !important}
 main:not(#_)>section.pagehero .btn-primary,main:not(#_)>section.hero .btn-primary{color:#06101F}
 .pm-paybox{max-width:620px;padding:20px;border-radius:16px;background:var(--pbx-bg,#fff);border:1px solid var(--t-line)}
 .dvw-wallbox:has(.pbx){background:var(--pbx-bg,#fff);color:var(--t-ink);border-top:0}
+.dvw-stage{overflow-anchor:none}
+.dvw-pg{overflow:hidden;margin-bottom:10px}
+.dvw-pg:not(.ok)::after{content:"Page " attr(data-p);position:absolute;left:0;right:0;top:min(45%,300px);text-align:center;font-size:.92rem;font-weight:700;color:#5B6B80}
+.dvw-pg[data-bad]:not(.ok)::after{content:"Page " attr(data-p) " could not be drawn"}
+.dvw-pre{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:top;background:#fff}
+.dvw.th-dark .dvw-pg{background:#171C23}.dvw.th-dark .dvw-pg:not(.ok)::after{color:#A9B7C9}.dvw.th-sepia .dvw-pg{background:#F3EAD6}
+.dvw.th-dark .dvw-pre{filter:invert(.92) hue-rotate(180deg)}.dvw.th-sepia .dvw-pre{filter:sepia(.55) brightness(.97)}
+.dvw-net{flex:none;padding:8px 14px;background:#92400E;color:#fff;font-weight:700;font-size:.92rem;text-align:center}.dvw-net[hidden]{display:none}
+.doclist>.docgh{grid-column:1/-1;list-style:none;margin:10px 0 0;font-size:1.08rem;font-weight:750;color:var(--t-ink,var(--ink))}.doclist>.docgh:first-child{margin-top:0}
 /* END EVEN BOXES */
