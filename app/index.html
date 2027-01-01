@@ -25874,7 +25874,7 @@ safeOn('menuRateUs', 'click', async () => {
 
 safeOn('menuPrivacyPolicy', 'click', () => {
   openLegalInfo('Privacy Policy', `
-    <p style="color:var(--ink-soft); font-size:12px;">Last updated: December 2026</p>
+    <p style="color:var(--ink-soft); font-size:12px;">Last updated: January 2027</p>
     <p>Health Loksewa ("the App") is an educational app for Nepal Loksewa health service exam preparation. It is an independent app and is not run by, or connected to, the Public Service Commission or any government body. This policy explains, in simple words, what information the App collects, why, who can see it, and how you can delete it.</p>
 
     <h3>1. Information you give us</h3>
@@ -25917,7 +25917,7 @@ safeOn('menuPrivacyPolicy', 'click', () => {
 
     <h3>6. Payments</h3>
     <p>The Google Play version of the App does not sell anything and does not ask for any payment.</p>
-    <p data-web><b>Website version only:</b> Premium payments are made through <b>eSewa</b> or <b>Khalti</b>. We receive only the information needed to confirm the payment and turn on Premium. We never see or store your wallet password, PIN or card details.</p>
+    <p data-web><b>Website version only:</b> Premium payments are made through <b>eSewa</b>, <b>Khalti</b>, bank or cash, as shown on the payment page. We receive only the information needed to confirm the payment and turn on Premium. When you buy Premium on our website and send us your payment details, we ask for your name, phone number and transaction number (and a note, if you want to write one) only to confirm your payment. We keep this payment record for our accounts, also after you delete your account. To ask about it, please email us. We never see or store your wallet password, PIN or card details.</p>
 
     <h3>7. Services we use</h3>
     <ul>
@@ -35131,7 +35131,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v843'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v844'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
