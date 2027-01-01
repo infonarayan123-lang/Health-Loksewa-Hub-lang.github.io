@@ -2825,6 +2825,7 @@ button,input,select,textarea{font-family:var(--hl-font)}
   #progressScreen #goToBookmarks, #progressScreen #goToStudyGroups, #progressScreen #goToNotes, #progressScreen #goToReminder, #progressScreen #goToRevision{ display:none !important; }
 #offlinePackScreen #offBody{display:grid;gap:12px;margin-top:12px}.off-sub{display:block;margin:0;font-size:13px;line-height:1.5;color:var(--ink-soft)}#offlinePackScreen .off-card{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}#offlinePackScreen .off-big{font-size:18px;color:var(--ink)}#offlinePackScreen .off-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#offlinePackScreen .off-head,#offlinePackScreen .off-line{flex-wrap:nowrap;justify-content:space-between}#offlinePackScreen .off-t{flex:1;min-width:0;color:var(--ink);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}#offlinePackScreen .off-t b{display:block;font-weight:700}#offlinePackScreen .off-line{padding:8px 0;border-top:1px solid var(--line)}#offlinePackScreen .off-line .off-t{font-size:13.5px}#offlinePackScreen #offBody button{margin:0;min-height:42px}#offlinePackScreen .off-row button{width:auto;flex:none;padding:8px 16px;font-size:13.5px}#offlinePackScreen .off-row button:disabled{opacity:.6}#offlinePackScreen .off-row button[aria-pressed=true]{background:#0F766E;border-color:#0F766E;color:#fff}#offlinePackScreen .off-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}#offlinePackScreen .off-bar i{display:block;height:100%;background:#0F766E;border-radius:99px;transition:width .2s}#offlinePackScreen .off-note{margin:0;font-size:13.5px;font-weight:650;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}#offlinePackScreen .off-note[hidden]{display:none}#offlinePackScreen summary{min-height:42px;display:flex;align-items:center;cursor:pointer;font-size:13.5px;font-weight:650;color:var(--ink)}
 #secondNotesScreen .sec-gh{margin:20px 0 10px;font-size:15px;font-weight:750;line-height:1.35;color:var(--ink)}#secondNotesScreen #secNotesBody>.sec-gh:first-child{margin-top:6px}#secondNotesScreen .off-sub{margin:4px 0 12px}#secondNotesScreen .sec-adm{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}#secondNotesScreen button.dash-card{font:inherit;text-align:left;width:100%;margin:0}
+#app{scrollbar-width:thin;scrollbar-color:rgba(128,145,170,.55) transparent}
 </style>
 <style id="spStyle">
 .sp-tabs{ display:flex; gap:8px; margin:6px 0 12px; }
@@ -3854,6 +3855,7 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
             <button type="button" class="hl-chip" data-go="cardTournament"><i class="bi bi-calendar-week"></i><span>Weekly Test</span></button>
             <button type="button" class="hl-chip" data-go="cardRapidFire"><i class="bi bi-lightning"></i><span>Rapid Fire</span></button>
             <button type="button" class="hl-chip" data-go="cardPastQuestions"><i class="bi bi-file-earmark-text"></i><span>Past Questions</span></button>
+            <button type="button" class="hl-chip" id="hlSn2Chip" data-go="goToSecondNotesFromPractice"><i class="bi bi-journal-text"></i><span>Second Paper notes</span></button>
             <button type="button" class="hl-chip" data-go="goToLeaderboard"><i class="bi bi-trophy"></i><span>Leaderboard</span></button>
           </div>
         </div>
@@ -4001,7 +4003,7 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
 
       <div class="app-footer">
         <div class="footer-brand">Health Loksewa Hub</div>
-        © 2026 Health Loksewa Hub. All rights reserved.<br>
+        © <span id="hlYear">2027</span> Health Loksewa Hub. All rights reserved.<br>
         <span id="hlFooterCredit">Developed and maintained by Health Loksewa Hub Team</span><br>
         <span style="opacity:.8;font-size:11.5px;">Independent education platform. Not affiliated with any government body.</span>
       </div>
@@ -8297,7 +8299,7 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
     </div>
   </div>
   <div class="screen" id="secondNotesScreen">
-    <div class="back-link" id="secNotesBack" role="button" tabindex="0">← Back</div>
+    <div class="back-link" id="secNotesBack" data-back="secNotesBack" role="button" tabindex="0">← Back</div>
     <div class="home-body">
       <div class="section-title" id="secNotesTitle">Second Paper notes</div>
       <div id="secNotesBody"></div>
@@ -8435,7 +8437,7 @@ html.hl-play [data-web], html.hl-play #installBanner{ display:none !important; }
   </div>
 
   <div class="screen" id="offlinePackScreen">
-    <div class="back-link" id="offBack" role="button" tabindex="0">← Back</div>
+    <div class="back-link" id="offBack" data-back="offlineBack" role="button" tabindex="0">← Back</div>
     <div class="home-body">
       <div class="section-title">Save for offline study</div>
       <p class="off-sub">Save while you have internet. Then read the notes and practise the questions here without internet. Everything stays inside this app; no file is given.</p>
@@ -23011,7 +23013,6 @@ async function hlOffRun_(items){   // two at a time; the screen stays on; what i
   hlOff_.note = done + (done === 1 ? ' item' : ' items') + ' saved.' + (skip ? ' ' + skip + ' could not be saved.' : '') + (end ? ' ' + W[end] : hlOff_.stop ? ' Stopped.' : ''); hlOffPaint_(); hlKeepList_();
 }
 safeOn('subjectPickOfflineBtn', 'click', () => hlOffOpen_());
-safeOn('offBack', 'click', () => showScreen(hlOff_.back || homeScreen));
 
 // ---------- v669: Auto crop — finds the page in the photo, cuts away the table and straightens a slanted page ----------
 function hlScanFindPage_(img){
@@ -25690,7 +25691,6 @@ function hlDefaultAboutHtml_(){ return `
     <p>Health Loksewa is created and maintained by Narayan Prasad Rimal.</p>
     <p style="margin-top:16px; font-size:12px; color:var(--ink-soft);">Health Loksewa is an independent app and is not affiliated with the Public Service Commission (Lok Sewa Aayog) or the Government of Nepal.</p>
   `; }
-let secondPaperBackTo_ = null;
 let hlAppSettings_ = null, hlAppSettingsAt_ = 0;
 async function hlLoadAppSettings_(){
   const now = Date.now();
@@ -28152,9 +28152,9 @@ function hlNameControls_(root){
 // Load the day's question automatically as soon as the dashboard is ready — no tap needed
 try{ loadQuestionOfDay(); }catch(err){ if(window.showDebugError) showDebugError('Startup step failed: loadQuestionOfDay();\n\n' + (err && err.message ? err.message : String(err))); }
 
-document.querySelectorAll('.back-link').forEach(b => {
-  b.addEventListener('click', async () => {
+const hlBackGo_ = async (b) => {
     const key = b.dataset.back || 'home';
+    if(key === 'secNotesBack' && HL_SN2_.post && hlSn2Posts_().length > 1){ HL_SN2_.post = ''; hlSn2Draw_(); return; }   // one exam -> the list of exams
 
     // Payment flow: confirm before leaving, since a checkout might be mid-flight
     if(key === 'premiumBack'){
@@ -28172,9 +28172,8 @@ document.querySelectorAll('.back-link').forEach(b => {
       navigateBack(docListBackTarget);
     } else if(key === 'comingSoonBack'){
       navigateBack(comingSoonBackTarget);
-    } else if(key === 'secondPaperBack' && secondPaperBackTo_){ const t = secondPaperBackTo_; secondPaperBackTo_ = null; showScreen(t);   // opened from Practice > Second Paper notes
     } else if(key === 'secondPaperBack'){
-      if(hlSp_.tab !== 'menu'){ hlSp_.tab = 'menu'; hlSpPaintTabs_(); hlSpRender_(); } else { navigateBack(homeScreen); }
+      if(hlSp_.tab !== 'menu'){ hlSp_.tab = 'menu'; hlSpPaintTabs_(); hlSpRender_(); return; } navigateBack(navHistoryStack.pop() || homeScreen);
     } else if(key === 'specialSetsBack'){
       navigateBack(mockPostScreen);
     } else if(key === 'secondPaperYearBack'){
@@ -28193,8 +28192,9 @@ document.querySelectorAll('.back-link').forEach(b => {
     // Every branch above corresponds to undoing exactly one prior forward navigation, so keep
     // the real browser/Android history in sync the same way as any other software-triggered back.
     consumeOneRealHistoryEntry();
-  });
-});
+};
+document.querySelectorAll('.back-link').forEach(b => { b.__bk = 1; b.addEventListener('click', () => hlBackGo_(b)); });
+document.addEventListener('click', e => { const b = e.target && e.target.closest ? e.target.closest('.back-link[data-back]') : null; if(b && !b.__bk) hlBackGo_(b); });   // v845: the Library is made after the app starts, so its Back had no action
 
 // ---------- Android/browser hardware Back button — the single, unified handler for the physical
 // device Back button and the browser's own Back gesture/button. Deliberately reuses the SAME
@@ -34403,7 +34403,6 @@ async function hlSpLoad_(){
   if(document.querySelector('.screen.active') === secondPaperYearScreen) hlSpRenderYear_();
 }
 async function hlSpOpen_(){
-  secondPaperBackTo_ = null;
   hlSp_.tab = 'menu'; hlSp_.userPicked = false;
   let cached = null; try{ cached = JSON.parse(localStorage.getItem('hl_cache_secondpaper') || 'null'); }catch(e){}
   hlSp_.data = (cached && Array.isArray(cached.syllabus)) ? hlSpNorm_(cached) : null; hlSp_.failed = false;
@@ -34429,9 +34428,9 @@ function hlSn2Items_(post){   // -> the groups of one exam
 function hlSn2Count_(post){ const x = hlSn2Items_(post); return x.text + x.groups.reduce((n, g) => n + g[2].length, 0); }
 function hlSn2Posts_(){ const m = hlMyExams_(); return HL_SN2_POSTS_.filter(k => !m || m.includes(k)); }
 function hlSn2Tile_(){   // the Practice box: hidden from students while there is nothing for them; the owner always sees it
-  const t = document.getElementById('goToSecondNotesFromPractice'); if(!t) return; if(hlFeaturesOffSet_().second_notes){ t.style.display = 'none'; return; }
+  const t = document.getElementById('goToSecondNotesFromPractice'); if(!t) return; const ch = document.getElementById('hlSn2Chip'), vis = v => { t.style.display = v; if(ch) ch.style.display = v; }; if(hlFeaturesOffSet_().second_notes){ vis('none'); return; }
   hlSn2Cache_(); const known = !!(HL_SN2_.docs && HL_SN2_.raw), n = known ? hlSn2Posts_().reduce((a, k) => a + hlSn2Count_(k), 0) : 0, adm = hlIsAdminUser_();
-  t.style.display = !known || n || adm ? '' : 'none'; const s = t.querySelector('.dc-sub'); if(s) s.textContent = known && !n && adm ? 'Empty, hidden from students' : 'Notes for your exam';
+  vis(!known || n || adm ? '' : 'none'); const s = t.querySelector('.dc-sub'); if(s) s.textContent = known && !n && adm ? 'Empty, hidden from students' : 'Notes for your exam';
 }
 async function hlSn2Load_(){
   if(HL_SN2_.busy) return; HL_SN2_.busy = true; const get = u => fetchWithTimeout(SHEET_API_URL + u).then(r => r.json()).catch(() => null), put = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
@@ -34455,11 +34454,12 @@ function hlSn2Draw_(){
     items.slice(0, max).forEach(d => { const b = hlLibCard_(d); b.addEventListener('click', () => d.spKind ? hlSpOpenPdfRow_(d.spKind, d.row, d.title, document.getElementById('secondNotesScreen')) : hlLibOpenDoc_(d, b)); g.appendChild(b); }); box.appendChild(g);
     if(items.length > max){ const m = el('button', 'btn-secondary', 'Show all ' + items.length); m.type = 'button'; m.style.marginTop = '10px'; m.addEventListener('click', () => { HL_SN2_.more[id] = 1; hlSn2Draw_(); }); box.appendChild(m); }
   });
-  if(x.text && !hlFeaturesOffSet_().second_paper && (adm || getSelectedPosts()[0] === HL_SN2_.post)){ const b = el('button', 'btn-secondary', 'Notes by topic and past questions'); b.type = 'button'; b.style.marginTop = '14px'; b.addEventListener('click', () => { hlSpOpen_(); secondPaperBackTo_ = document.getElementById('secondNotesScreen'); }); box.appendChild(b); }
+  if(x.text && !hlFeaturesOffSet_().second_paper && (adm || getSelectedPosts()[0] === HL_SN2_.post)){ const b = el('button', 'btn-secondary', 'Notes by topic and past questions'); b.type = 'button'; b.style.marginTop = '14px'; b.addEventListener('click', () => { hlSpOpen_(); }); box.appendChild(b); }
   if(!any) box.appendChild(el('p', 'off-sub', 'Second Paper notes for this exam are being prepared. New ones appear here automatically.'));
   if(adm) box.appendChild(el('p', 'off-sub sec-adm', 'Admin: to add a note here, open Admin and tap "Add a document". Choose the exam and set Paper to "Second Paper". It then shows here, in the Library and on the website.'));
 }
-document.getElementById('secNotesBack').addEventListener('click', () => { if(HL_SN2_.post && hlSn2Posts_().length > 1){ HL_SN2_.post = ''; hlSn2Draw_(); } else showScreen(practiceScreen); });
+SCREEN_BY_KEY.secNotesBack = practiceScreen;
+try{ document.getElementById('hlYear').textContent = Math.max(2027, new Date().getFullYear()); }catch(e){}
 safeOn('goToSecondNotesFromPractice', 'click', e => { e.preventDefault(); hlSn2Open_(); });
 // v786: Library and Second Paper link to each other
 safeOn('spToLib', 'click', () => { hlLibOpen_(); });
@@ -35131,7 +35131,7 @@ safeOn('scanTorchBtn', 'click', () => {
 
 // v646: start the Web Portal refresh early (behind the loading and sign-in screens), so the newest links are ready before Home is even shown.
 setTimeout(() => { try{ if(window.renderHomeWebPortal) renderHomeWebPortal(); }catch(e){} }, 400);
-const HL_APP_VERSION_ = 'v844'; // v680: Profile colours
+const HL_APP_VERSION_ = 'v845'; // v680: Profile colours
 const HL_EXPECTED_BACKEND_ = { version: 93, features: {
   'premium-reason': 'Reason box for Premium changes', 'block-students': 'Block and unblock students', 'owner-signins': 'Owner sign-in record (Security center)', 'plan-trial': 'Plan and trial (trial days, Premium daily numbers)', 'access-rules': 'Free and Premium rules (free sets, Revision days, Live Class, PDF)', 'growth-report': 'Growth and reports (graphs)',
   'admin-security': 'Security center (Admin lock, blocked tries)',
@@ -41554,7 +41554,7 @@ window.HLPayDesk = function(host, o){
     const r = orig.apply(this, arguments);
     if(go) go();
     try{ if(el && (el.id === 'postGateScreen' || el.id === 'moodCheckinScreen') && document.getElementById('postGateScreen').classList.contains('active') && getSelectedPosts().length && !hlFeaturesOffSet_()['skip_exam_step']) hlGoAfterExam_(); }catch(e){}
-    try{ if(el && el.id === 'practiceScreen'){ hlSn2Tile_(); if(Date.now() - (HL_SN2_.at || 0) > 300000){ HL_SN2_.at = Date.now(); hlSn2Load_(); } } }catch(e){}
+    try{ if(el && (el.id === 'practiceScreen' || el.id === 'homeScreen')){ hlSn2Tile_(); if(Date.now() - (HL_SN2_.at || 0) > 300000){ HL_SN2_.at = Date.now(); hlSn2Load_(); } } }catch(e){}
     try{ if(el && el.id === 'practiceScreen') hlExSwitch_(); if(el && el.id === 'upgradeScreen') hlManualPay_(); }catch(e){}
     return r;
   };
