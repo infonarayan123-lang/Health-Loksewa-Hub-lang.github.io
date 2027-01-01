@@ -79,11 +79,11 @@
   /* ---------- built-in official links (used until the Site Links tab has rows). Please check each one opens. ---------- */
   var DEFAULT_LINKS = [
     ['Loksewa Aayog','Public Service Commission (federal)','https://psc.gov.np','Notices, syllabus, annual calendar, forms and results for federal service exams.'],
-    ['Loksewa Aayog','Koshi Province Public Service Commission','https://psc.p1.gov.np','Official site of the Koshi Province commission.'],
-    ['Loksewa Aayog','Madhesh Province Public Service Commission','https://ppsc.p2.gov.np','Official site of the Madhesh Province commission.'],
+    ['Loksewa Aayog','Koshi Province Public Service Commission','https://psc.koshi.gov.np','Official site of the Koshi Province commission.'],
+    ['Loksewa Aayog','Madhesh Province Public Service Commission','https://ppsc.madhesh.gov.np','Official site of the Madhesh Province commission.'],
     ['Loksewa Aayog','Bagmati Province Public Service Commission','https://spsc.bagamati.gov.np','Official site of the Bagmati Province commission.'],
     ['Loksewa Aayog','Gandaki Province Public Service Commission','https://ppsc.gandaki.gov.np','Official site of the Gandaki Province commission.'],
-    ['Loksewa Aayog','Lumbini Province Public Service Commission','https://ppsc.p5.gov.np','Official site of the Lumbini Province commission.'],
+    ['Loksewa Aayog','Lumbini Province Public Service Commission','https://ppsc.lumbini.gov.np','Official site of the Lumbini Province commission.'],
     ['Loksewa Aayog','Karnali Province Public Service Commission','https://ppsc.karnali.gov.np','Official site of the Karnali Province commission.'],
     ['Loksewa Aayog','Sudurpashchim Province Public Service Commission','https://psc.sudurpashchim.gov.np','Official site of the Sudurpashchim Province commission.'],
     ['Other service commissions','Tribhuvan University Service Commission','https://tusc.tu.edu.np','Vacancies and notices for Tribhuvan University posts.'],
@@ -887,6 +887,11 @@
     if(fid){ var cb = copyBtn(function(){ return docLink(fid); }, 'copylink copylink-sm', 'Copy link'); li.appendChild(cb); }
     return li;
   }
+  /* exam pages: the link to this exam's Second Paper notes appears only when the Library has one */
+  all('[data-sp2]').forEach(function(p){
+    var k = p.getAttribute('data-sp2');
+    getDocs().then(function(l){ p.hidden = !l.some(function(d){ var pp = d.paper || (String(d.section || '').toLowerCase() === 'second paper' ? 'Second Paper' : ''), ks = docExams(d); return (pp === 'Second Paper' || pp === 'Both Papers') && (!ks.length || ks.indexOf(k) !== -1); }); }).catch(function(){});
+  });
   var libList = document.getElementById('libList');
   if(libList){
     var libState = { q: '', pp: 'All', sec: 'All', exam: 'All', letter: 'All', acc: 'All', shown: 30, sort: 'new', note: '', grp: true }, libAll = [], libDocOpened = false; var libInit = false;
@@ -1029,6 +1034,7 @@
             exBox.appendChild(b); x.btn = b;
           });
           var ue = new URLSearchParams(location.search).get('exam'); if(ue){ exs.forEach(function(x){ if(x[0] === ue && x.btn) x.btn.click(); }); }
+          if(/[?&]paper=second(&|$)/.test(location.search)) libState.pp = 'Second Paper';   /* a link straight to the Second Paper notes of one exam */
           libDraw();
           /* a link from the app (or a shared link) with ?doc=<Drive file id> opens that document in the reader at once */
           try{ var ud = new URLSearchParams(location.search).get('doc'); if(ud && !libDocOpened && /^[A-Za-z0-9_-]{15,80}$/.test(ud)){ for(var di = 0; di < libAll.length; di++){ if(driveIdOf(libAll[di].link) === ud){ libDocOpened = true; (function(dd){ setTimeout(function(){ openViewer(dd, ud, null); }, 300); })(libAll[di]); break; } } } }catch(e2){}
